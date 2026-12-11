@@ -1,6 +1,6 @@
 import type { Language } from './aura-catalog'
 
-// Fixed demo rates in rubles per unit. Hotel prices and booking totals stay in RUB.
+// Fixed site rates in rubles per unit. Hotel prices and booking totals stay in RUB.
 const rubPerUnit = {
   RUB: 1, EUR: 100, USD: 90,
 }
