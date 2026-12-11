@@ -1,0 +1,899 @@
+[
+  {
+    "id": "the-plaza",
+    "name": "The Plaza",
+    "photo": "the-plaza.jpg",
+    "city": "new-york",
+    "cityRu": "Нью-Йорк",
+    "cityEn": "New York",
+    "price": 119000, "catalogueRating": 4.9,
+    "maxGuests": 4,
+    "stars": 5,
+    "type": "hotel",
+    "distance": 1.4,
+    "amenities": ["breakfast", "restaurant", "spa", "fitness", "conference", "airConditioning", "privateBathroom", "metro", "family"],
+    "description": {
+      "ru": "Исторический отель на Пятой авеню у южного входа в Центральный парк. В The Palm Court подают послеобеденный чай.",
+      "en": "A landmark Fifth Avenue hotel at the south entrance to Central Park, with afternoon tea in The Palm Court."
+    }
+  },
+  {
+    "id": "raffles-singapore",
+    "name": "Raffles Singapore",
+    "photo": "raffles-singapore.jpg",
+    "city": "singapore",
+    "cityRu": "Сингапур",
+    "cityEn": "Singapore",
+    "price": 98900, "catalogueRating": 4.9,
+    "maxGuests": 3,
+    "stars": 5,
+    "type": "hotel",
+    "distance": 1.1,
+    "amenities": [
+      "breakfast",
+      "spa",
+      "pool",
+      "parking",
+      "restaurant",
+      "wifi",
+      "fitness",
+      "conference",
+      "airConditioning",
+      "privateBathroom",
+      "metro"
+    ],
+    "description": {
+      "ru": "Исторический отель с внутренними дворами и люксами на Бич-роуд, рядом с деловым центром Сингапура.",
+      "en": "A historic all-suite hotel with courtyards on Beach Road, near central Singapore."
+    },
+    "credit": {
+      "author": "Edogang1",
+      "url": "https://commons.wikimedia.org/wiki/File:Raffles_Hotel_in_Singapore.jpg",
+      "license": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    }
+  },
+  {
+    "id": "marina-bay-sands",
+    "name": "Marina Bay Sands",
+    "photo": "marina-bay-sands.jpg",
+    "city": "singapore",
+    "cityRu": "Сингапур",
+    "cityEn": "Singapore",
+    "price": 73500, "catalogueRating": 4.7,
+    "maxGuests": 4,
+    "stars": 5,
+    "type": "resort",
+    "distance": 2.2,
+    "amenities": [
+      "breakfast",
+      "spa",
+      "pool",
+      "parking",
+      "restaurant",
+      "wifi",
+      "fitness",
+      "conference",
+      "laundry",
+      "airConditioning",
+      "privateBathroom",
+      "accessible",
+      "metro"
+    ],
+    "description": {
+      "ru": "Курортный комплекс на берегу Марина-Бэй с тремя башнями и панорамным бассейном на крыше.",
+      "en": "A waterfront resort with three towers and a skyline-facing infinity pool at Marina Bay."
+    },
+    "credit": {
+      "author": "RoyalCathayan",
+      "url": "https://commons.wikimedia.org/wiki/File:Marina_Bay_Sands_Night_Panorama_2.jpg",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+    }
+  },
+  {
+    "id": "peninsula-hong-kong",
+    "name": "The Peninsula Hong Kong",
+    "photo": "peninsula-hong-kong.jpg",
+    "city": "hong-kong",
+    "cityRu": "Гонконг",
+    "cityEn": "Hong Kong",
+    "price": 65900, "catalogueRating": 4.9,
+    "maxGuests": 3,
+    "stars": 5,
+    "type": "hotel",
+    "distance": 2.4,
+    "amenities": [
+      "breakfast",
+      "spa",
+      "pool",
+      "restaurant",
+      "wifi",
+      "airportTransfer",
+      "fitness",
+      "conference",
+      "laundry",
+      "airConditioning",
+      "privateBathroom",
+      "metro"
+    ],
+    "description": {
+      "ru": "Исторический отель на Солсбери-роуд в районе Чимсачёй, в нескольких минутах от гавани Виктория.",
+      "en": "A historic hotel on Salisbury Road in Tsim Sha Tsui, a short walk from Victoria Harbour."
+    },
+    "credit": {
+      "author": "PrzemekJaczewski",
+      "url": "https://commons.wikimedia.org/wiki/File:Peninsula_Hotel_in_Hong_Kong.jpg",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+    }
+  },
+  {
+    "id": "four-seasons-hong-kong",
+    "name": "Four Seasons Hotel Hong Kong",
+    "photo": "four-seasons-hong-kong.jpg",
+    "city": "hong-kong",
+    "cityRu": "Гонконг",
+    "cityEn": "Hong Kong",
+    "price": 57800, "catalogueRating": 4.7,
+    "maxGuests": 4,
+    "stars": 5,
+    "type": "hotel",
+    "distance": 0.6,
+    "amenities": [
+      "breakfast",
+      "spa",
+      "pool",
+      "parking",
+      "restaurant",
+      "wifi",
+      "airportTransfer",
+      "fitness",
+      "conference",
+      "laundry",
+      "airConditioning",
+      "privateBathroom",
+      "family",
+      "metro"
+    ],
+    "description": {
+      "ru": "Высотный отель у гавани Виктория в районе Сентрал. В отеле есть спа и открытые бассейны.",
+      "en": "A waterfront high-rise in Central, Hong Kong, with a spa and outdoor pools."
+    },
+    "credit": {
+      "author": "Exploringlife",
+      "url": "https://commons.wikimedia.org/wiki/File:Four_Seasons_Hotel_Hong_Kong.jpg",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+    }
+  },
+  {
+    "id": "tokyo-dome-hotel",
+    "name": "Tokyo Dome Hotel",
+    "photo": "tokyo-dome-hotel.jpg",
+    "city": "tokyo",
+    "cityRu": "Токио",
+    "cityEn": "Tokyo",
+    "price": 22500, "catalogueRating": 4.4,
+    "maxGuests": 4,
+    "stars": 4,
+    "type": "hotel",
+    "distance": 3.9,
+    "amenities": [
+      "breakfast",
+      "parking",
+      "restaurant",
+      "wifi",
+      "fitness",
+      "conference",
+      "laundry",
+      "airConditioning",
+      "privateBathroom",
+      "family",
+      "metro"
+    ],
+    "description": {
+      "ru": "Отель в районе Бункё рядом со стадионом Tokyo Dome и станцией Суйдобаси.",
+      "en": "A hotel in Bunkyo beside Tokyo Dome and close to Suidobashi Station."
+    },
+    "credit": {
+      "author": "Syced",
+      "url": "https://commons.wikimedia.org/wiki/File:Tokyo_Dome_Hotel.jpg",
+      "license": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    }
+  },
+  {
+    "id": "bellagio-las-vegas",
+    "name": "Bellagio Las Vegas",
+    "photo": "bellagio-las-vegas.jpg",
+    "city": "las-vegas",
+    "cityRu": "Лас-Вегас",
+    "cityEn": "Las Vegas",
+    "price": 36200, "catalogueRating": 4.6,
+    "maxGuests": 4,
+    "stars": 5,
+    "type": "resort",
+    "distance": 0.5,
+    "amenities": [
+      "breakfast",
+      "spa",
+      "pool",
+      "parking",
+      "restaurant",
+      "wifi",
+      "fitness",
+      "conference",
+      "laundry",
+      "airConditioning",
+      "privateBathroom",
+      "accessible"
+    ],
+    "description": {
+      "ru": "Отель на Лас-Вегас-Стрип с озером и фонтанами, садами и внутренними двориками с бассейнами.",
+      "en": "A Las Vegas Strip resort with a fountain lake, gardens and outdoor pool courtyards."
+    },
+    "credit": {
+      "author": "darwin cruz",
+      "url": "https://commons.wikimedia.org/wiki/File:Bellagio.jpg",
+      "license": "CC BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0/"
+    }
+  },
+  {
+    "id": "sheraton-waikiki",
+    "name": "Sheraton Waikiki Beach Resort",
+    "photo": "sheraton-waikiki.jpg",
+    "city": "honolulu",
+    "cityRu": "Гонолулу",
+    "cityEn": "Honolulu",
+    "price": 43700, "catalogueRating": 4.5,
+    "maxGuests": 4,
+    "stars": 4,
+    "type": "resort",
+    "distance": 4.9,
+    "amenities": [
+      "breakfast",
+      "spa",
+      "pool",
+      "parking",
+      "restaurant",
+      "wifi",
+      "fitness",
+      "conference",
+      "laundry",
+      "beach",
+      "airConditioning",
+      "privateBathroom",
+      "balcony",
+      "family",
+      "accessible"
+    ],
+    "description": {
+      "ru": "Курорт на пляже Вайкики с панорамным бассейном над берегом и видом на Тихий океан.",
+      "en": "A Waikiki Beach resort with an oceanfront infinity pool and views across the Pacific."
+    },
+    "credit": {
+      "author": "Tony Webster",
+      "url": "https://commons.wikimedia.org/wiki/File:Sheraton_Waikiki_Hotel_Resort%2C_Honolulu%2C_Hawaii_%2849538927683%29.jpg",
+      "license": "CC BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0/"
+    }
+  },
+  {
+    "id": "hilton-hawaiian-village",
+    "name": "Hilton Hawaiian Village Waikiki Beach Resort",
+    "photo": "hilton-hawaiian-village.jpg",
+    "city": "honolulu",
+    "cityRu": "Гонолулу",
+    "cityEn": "Honolulu",
+    "price": 32900, "catalogueRating": 4.2,
+    "maxGuests": 5,
+    "stars": 4,
+    "type": "resort",
+    "distance": 4.1,
+    "amenities": [
+      "breakfast",
+      "spa",
+      "pool",
+      "parking",
+      "restaurant",
+      "wifi",
+      "fitness",
+      "conference",
+      "laundry",
+      "beach",
+      "airConditioning",
+      "privateBathroom",
+      "balcony",
+      "family",
+      "accessible"
+    ],
+    "description": {
+      "ru": "Большой курорт на побережье Вайкики с лагуной, несколькими бассейнами и пляжем.",
+      "en": "A large Waikiki beachfront resort with a lagoon, several pools and beach access."
+    },
+    "credit": {
+      "author": "verygreen",
+      "url": "https://commons.wikimedia.org/wiki/File:Hilton_Hawaiian_Village_from_sea%2C_Rainbow_tower_-_panoramio.jpg",
+      "license": "CC BY-SA 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
+    }
+  },
+  {
+    "id": "waldorf-astoria-ny",
+    "name": "Waldorf Astoria New York",
+    "photo": "waldorf-astoria-ny.jpg",
+    "city": "new-york",
+    "cityRu": "Нью-Йорк",
+    "cityEn": "New York",
+    "price": 150000, "catalogueRating": 4.9,
+    "maxGuests": 3,
+    "stars": 5,
+    "type": "hotel",
+    "distance": 1.3,
+    "amenities": [
+      "privateBathroom"
+    ],
+    "description": {
+      "ru": "Отель в стиле ар-деко на Парк-авеню. До рождественской ёлки у Рокфеллер-центра можно дойти пешком.",
+      "en": "An Art Deco hotel on Park Avenue, within walking distance of the Rockefeller Center Christmas tree."
+    },
+    "credit": {
+      "author": "Epicgenius",
+      "url": "https://commons.wikimedia.org/wiki/File:Waldorf_Astoria_New_York_Nov_2025_05.jpg",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+    }
+  },
+  {
+    "id": "st-regis-new-york",
+    "name": "The St. Regis New York",
+    "photo": "st-regis-new-york.jpg",
+    "city": "new-york",
+    "cityRu": "Нью-Йорк",
+    "cityEn": "New York",
+    "price": 139000, "catalogueRating": 4.8,
+    "maxGuests": 3,
+    "stars": 5,
+    "type": "hotel",
+    "distance": 1.2,
+    "amenities": [
+      "privateBathroom"
+    ],
+    "description": {
+      "ru": "Исторический отель на Восточной 55-й улице, рядом с праздничными витринами Пятой авеню.",
+      "en": "A historic hotel on East 55th Street, close to Fifth Avenue’s festive window displays."
+    },
+    "credit": {
+      "author": "Epicgenius",
+      "url": "https://commons.wikimedia.org/wiki/File:5_Av_Dec_2022_77.jpg",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+    }
+  },
+  {
+    "id": "imperial-hotel-tokyo",
+    "name": "Imperial Hotel Tokyo",
+    "photo": "imperial-hotel-tokyo.jpg",
+    "city": "tokyo",
+    "cityRu": "Токио",
+    "cityEn": "Tokyo",
+    "price": 68000, "catalogueRating": 4.9,
+    "maxGuests": 3,
+    "stars": 5,
+    "type": "hotel",
+    "distance": 1.5,
+    "amenities": [
+      "privateBathroom"
+    ],
+    "description": {
+      "ru": "Городской отель рядом с парком Хибия и садами Императорского дворца.",
+      "en": "A city hotel near Hibiya Park and the Imperial Palace gardens."
+    },
+    "credit": {
+      "author": "Ons",
+      "url": "https://commons.wikimedia.org/wiki/File:Imperial_Hotel,_Tokyo.jpg",
+      "license": "CC BY-SA 3.0",
+      "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/"
+    }
+  },
+  {
+    "id": "new-otani-tokyo",
+    "name": "Hotel New Otani Tokyo",
+    "photo": "new-otani-tokyo.jpg",
+    "city": "tokyo",
+    "cityRu": "Токио",
+    "cityEn": "Tokyo",
+    "price": 49500, "catalogueRating": 4.7,
+    "maxGuests": 4,
+    "stars": 5,
+    "type": "hotel",
+    "distance": 3,
+    "amenities": [
+      "privateBathroom"
+    ],
+    "description": {
+      "ru": "Отель в Акасака с собственным японским садом.",
+      "en": "A hotel in Akasaka with its own Japanese garden."
+    },
+    "credit": {
+      "author": "DS80s at Japanese Wikipedia",
+      "url": "https://commons.wikimedia.org/wiki/File:Hotel_New_Otani_-_2007.jpg",
+      "license": "CC BY-SA 3.0",
+      "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/"
+    }
+  },
+  {
+    "id": "copacabana-palace",
+    "name": "Copacabana Palace",
+    "photo": "copacabana-palace.jpg",
+    "city": "rio-de-janeiro",
+    "cityRu": "Рио-де-Жанейро",
+    "cityEn": "Rio de Janeiro",
+    "price": 75000, "catalogueRating": 4.9,
+    "maxGuests": 3,
+    "stars": 5,
+    "type": "hotel",
+    "distance": 8,
+    "amenities": [
+      "privateBathroom"
+    ],
+    "description": {
+      "ru": "Исторический отель на набережной Копакабаны.",
+      "en": "A landmark hotel on the Copacabana waterfront."
+    },
+    "credit": {
+      "author": "Wilfredo Rodríguez (Wilfredor)",
+      "url": "https://commons.wikimedia.org/wiki/File:Hotel_Copacabana_Palace,_Rio_de_Janeiro.jpg",
+      "license": "CC0",
+      "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en"
+    }
+  },
+  {
+    "id": "sheraton-rio",
+    "name": "Sheraton Grand Rio Hotel & Resort",
+    "photo": "sheraton-rio.jpg",
+    "city": "rio-de-janeiro",
+    "cityRu": "Рио-де-Жанейро",
+    "cityEn": "Rio de Janeiro",
+    "price": 35500, "catalogueRating": 4.6,
+    "maxGuests": 4,
+    "stars": 5,
+    "type": "resort",
+    "distance": 14,
+    "amenities": [
+      "privateBathroom"
+    ],
+    "description": {
+      "ru": "Курортный отель у пляжа Видигал между Леблоном и склонами Морру-Дойс-Ирманс.",
+      "en": "A resort on Vidigal Beach, between Leblon and the Dois Irmãos hillside."
+    },
+    "credit": {
+      "author": "Diego Baravelli",
+      "url": "https://commons.wikimedia.org/wiki/File:Sheraton_Grand_Rio_Hotel_%26_Resort_%2B_Praia_do_Vidigal_by_Diego_Baravelli.jpg",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+    }
+  },
+  {
+    "id": "hilton-rio",
+    "name": "Hilton Rio de Janeiro Copacabana",
+    "photo": "hilton-rio.jpg",
+    "city": "rio-de-janeiro",
+    "cityRu": "Рио-де-Жанейро",
+    "cityEn": "Rio de Janeiro",
+    "price": 31500, "catalogueRating": 4.6,
+    "maxGuests": 4,
+    "stars": 5,
+    "type": "hotel",
+    "distance": 8.5,
+    "amenities": [
+      "privateBathroom"
+    ],
+    "description": {
+      "ru": "Высотный отель у восточной оконечности Копакабаны.",
+      "en": "A high-rise hotel at the eastern end of Copacabana Beach."
+    },
+    "credit": {
+      "author": "Hiltoncopacabana",
+      "url": "https://commons.wikimedia.org/wiki/File:Fachada_Hilton_Copacabana.jpg",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+    }
+  },
+  {
+    "id": "dere-suites",
+    "name": "Dere Suites Cappadocia",
+    "photo": "dere-suites.jpg",
+    "city": "urgup",
+    "cityRu": "Ургюп",
+    "cityEn": "Ürgüp",
+    "price": 17900, "catalogueRating": 4.8,
+    "maxGuests": 4,
+    "stars": 0,
+    "type": "boutique",
+    "distance": 0.4,
+    "amenities": [
+      "privateBathroom"
+    ],
+    "description": {
+      "ru": "Каменный бутик-отель с пещерными номерами в старой части Ургюпа.",
+      "en": "A stone boutique hotel with cave rooms in the old part of Ürgüp."
+    },
+    "credit": {
+      "author": "Dere Suites",
+      "url": "https://commons.wikimedia.org/wiki/File:Dere_Suites_Cappadocia.jpg",
+      "license": "CC BY-SA 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0"
+    }
+  },
+  {
+    "id": "sacred-house",
+    "name": "Sacred House",
+    "photo": "sacred-house.jpg",
+    "city": "urgup",
+    "cityRu": "Ургюп",
+    "cityEn": "Ürgüp",
+    "price": 32000, "catalogueRating": 4.8,
+    "maxGuests": 2,
+    "stars": 0,
+    "type": "boutique",
+    "distance": 0.6,
+    "amenities": [
+      "privateBathroom"
+    ],
+    "description": {
+      "ru": "Бутик-отель в историческом каменном особняке в Ургюпе.",
+      "en": "A boutique hotel in a historic stone mansion in Ürgüp."
+    },
+    "credit": {
+      "author": "Dosseman",
+      "url": "https://commons.wikimedia.org/wiki/File:%C3%9Crg%C3%BCp_Sacred_House_hotel_1587.jpg",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+    }
+  },
+  {
+    "id": "el-puente-cave",
+    "name": "El Puente Cave Hotel",
+    "photo": "el-puente-cave.jpg",
+    "city": "ibrahimpasa",
+    "cityRu": "Ибрахимпаша",
+    "cityEn": "İbrahimpaşa",
+    "price": 12500, "catalogueRating": 4.6,
+    "maxGuests": 3,
+    "stars": 0,
+    "type": "boutique",
+    "distance": 0.2,
+    "amenities": [
+      "privateBathroom"
+    ],
+    "description": {
+      "ru": "Небольшой пещерный отель в деревне Ибрахимпаша между Ургюпом и Учисаром.",
+      "en": "A small cave hotel in İbrahimpaşa, between Ürgüp and Uçhisar."
+    },
+    "credit": {
+      "author": "Sanjorgedecappadocia",
+      "url": "https://commons.wikimedia.org/wiki/File:El_puente_Cave_hotel.jpg",
+      "license": "CC BY-SA 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0"
+    }
+  },
+  {
+    "id": "sofitel-munich",
+    "name": "Sofitel Munich Bayerpost",
+    "photo": "sofitel-munich.jpg",
+    "city": "munich",
+    "cityRu": "Мюнхен",
+    "cityEn": "Munich",
+    "price": 35000, "catalogueRating": 4.7,
+    "maxGuests": 3,
+    "stars": 5,
+    "type": "hotel",
+    "distance": 1.5,
+    "amenities": [
+      "privateBathroom"
+    ],
+    "description": {
+      "ru": "Отель в здании бывшей главной почты у вокзала, откуда удобно дойти до Терезиенвизе.",
+      "en": "A hotel in the former main post office near the station, within walking distance of Theresienwiese."
+    },
+    "credit": {
+      "author": "User:Mattes",
+      "url": "https://commons.wikimedia.org/wiki/File:M%C3%BCnchen_%E2%80%94_Bayerstra%C3%9Fe_12_%E2%80%94_vorm._Haupteingang_(Hotel_Sofitel,_ehem._Bayerpost).jpg",
+      "license": "CC BY 3.0 de",
+      "licenseUrl": "https://creativecommons.org/licenses/by/3.0/de/deed.en"
+    }
+  },
+  {
+    "id": "bayerischer-hof",
+    "name": "Hotel Bayerischer Hof",
+    "photo": "bayerischer-hof.jpg",
+    "city": "munich",
+    "cityRu": "Мюнхен",
+    "cityEn": "Munich",
+    "price": 54000, "catalogueRating": 4.8,
+    "maxGuests": 3,
+    "stars": 5,
+    "type": "hotel",
+    "distance": 0.5,
+    "amenities": [
+      "privateBathroom"
+    ],
+    "description": {
+      "ru": "Исторический отель у Променадеплац, в центре Мюнхена.",
+      "en": "A historic hotel on Promenadeplatz in central Munich."
+    },
+    "credit": {
+      "author": "Rosa-Maria Rinkl",
+      "url": "https://commons.wikimedia.org/wiki/File:Hotel_Bayerischer_Hof.jpg",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+    }
+  },
+  {
+    "id": "vier-jahreszeiten-munich",
+    "name": "Hotel Vier Jahreszeiten Kempinski",
+    "photo": "vier-jahreszeiten-munich.jpg",
+    "city": "munich",
+    "cityRu": "Мюнхен",
+    "cityEn": "Munich",
+    "price": 63000, "catalogueRating": 4.8,
+    "maxGuests": 3,
+    "stars": 5,
+    "type": "hotel",
+    "distance": 0.6,
+    "amenities": [
+      "privateBathroom"
+    ],
+    "description": {
+      "ru": "Отель на Максимилианштрассе, рядом с Баварской государственной оперой.",
+      "en": "A hotel on Maximilianstrasse near the Bavarian State Opera."
+    },
+    "credit": {
+      "author": "Henning Schlottmann (User: H-stt)",
+      "url": "https://commons.wikimedia.org/wiki/File:Hotel_Vier_Jahreszeiten_Kempinski_M%C3%BCnchen_0453.jpg",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+    }
+  },
+  {
+    "id": "scandic-ishavshotel",
+    "name": "Scandic Ishavshotel",
+    "photo": "scandic-ishavshotel.jpg",
+    "city": "tromso",
+    "cityRu": "Тромсё",
+    "cityEn": "Tromsø",
+    "price": 26000, "catalogueRating": 4.7,
+    "maxGuests": 4,
+    "stars": 4,
+    "type": "hotel",
+    "distance": 0.4,
+    "amenities": [
+      "privateBathroom"
+    ],
+    "description": {
+      "ru": "Отель на причале с видом на гавань и горы Тромсё.",
+      "en": "A pier-side hotel overlooking Tromsø harbour and the surrounding mountains."
+    },
+    "credit": {
+      "author": "Bjoertvedt",
+      "url": "https://commons.wikimedia.org/wiki/File:Troms%C3%B6_IMG_4989_rica_ishavshotellet.JPG",
+      "license": "CC BY-SA 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0"
+    }
+  },
+  {
+    "id": "radisson-tromso",
+    "name": "Radisson Blu Hotel, Tromsø",
+    "photo": "radisson-tromso.jpg",
+    "city": "tromso",
+    "cityRu": "Тромсё",
+    "cityEn": "Tromsø",
+    "price": 24000, "catalogueRating": 4.6,
+    "maxGuests": 3,
+    "stars": 4,
+    "type": "hotel",
+    "distance": 0.3,
+    "amenities": [
+      "privateBathroom"
+    ],
+    "description": {
+      "ru": "Городской отель рядом с гаванью Тромсё.",
+      "en": "A city hotel close to Tromsø harbour."
+    },
+    "credit": {
+      "author": "Smitra0",
+      "url": "https://commons.wikimedia.org/wiki/File:Radisson_Blu_Hotel_in_Tromso.JPG",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+    }
+  },
+  {
+    "id": "clarion-with-tromso",
+    "name": "Home Hotel With",
+    "photo": "clarion-with-tromso.jpg",
+    "city": "tromso",
+    "cityRu": "Тромсё",
+    "cityEn": "Tromsø",
+    "price": 21800, "catalogueRating": 4.6,
+    "maxGuests": 3,
+    "stars": 4,
+    "type": "hotel",
+    "distance": 0.4,
+    "amenities": [
+      "privateBathroom"
+    ],
+    "description": {
+      "ru": "Гостиница у набережной, ранее известная как Clarion Collection Hotel With.",
+      "en": "A waterfront hotel formerly known as Clarion Collection Hotel With."
+    },
+    "credit": {
+      "author": "Lee Dyer from Preston, Lancashire, United Kingdom",
+      "url": "https://commons.wikimedia.org/wiki/File:Clarion_Collection_Hotel_With.jpg",
+      "license": "CC BY-SA 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0"
+    }
+  },
+  {
+    "id": "mayak-listvyanka",
+    "name": "Маяк (Mayak Hotel)",
+    "photo": "mayak-listvyanka.jpg",
+    "city": "listvyanka",
+    "cityRu": "Листвянка",
+    "cityEn": "Listvyanka",
+    "price": 12600, "catalogueRating": 4.5,
+    "maxGuests": 4,
+    "stars": 0,
+    "type": "hotel",
+    "distance": 0.7,
+    "amenities": [
+      "privateBathroom"
+    ],
+    "description": {
+      "ru": "Гостиница у набережной в центральной части Листвянки.",
+      "en": "A hotel by the lakefront in central Listvyanka."
+    },
+    "credit": {
+      "author": "Newspaper \"Number One\" (photographer Garden_SV)",
+      "url": "https://commons.wikimedia.org/wiki/File:Mayak_Hotel_in_Listvyanka,_Irkutsk_region.jpg",
+      "license": "Public domain",
+      "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/"
+    }
+  },
+  {
+    "id": "legend-baikal",
+    "name": "Легенда Байкала (Legend of Baikal)",
+    "photo": "legend-baikal.jpg",
+    "city": "listvyanka",
+    "cityRu": "Листвянка",
+    "cityEn": "Listvyanka",
+    "price": 15500, "catalogueRating": 4.6,
+    "maxGuests": 4,
+    "stars": 0,
+    "type": "hotel",
+    "distance": 3.1,
+    "amenities": [
+      "privateBathroom"
+    ],
+    "description": {
+      "ru": "Отель у истока Ангары, напротив Шаман-камня.",
+      "en": "A hotel near the source of the Angara River, opposite Shaman Rock."
+    },
+    "credit": {
+      "author": "Tomskyhaha",
+      "url": "https://commons.wikimedia.org/wiki/File:Lake_Baikal_near_Irkutsk_2015-07_08.jpg",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+    }
+  },
+  {
+    "id": "baikal-chalet",
+    "name": "Байкал Шале (Baikal Chalet)",
+    "photo": "baikal-chalet.jpg",
+    "city": "listvyanka",
+    "cityRu": "Листвянка",
+    "cityEn": "Listvyanka",
+    "price": 9000, "catalogueRating": 4.5,
+    "maxGuests": 4,
+    "stars": 0,
+    "type": "boutique",
+    "distance": 1.6,
+    "amenities": [
+      "privateBathroom"
+    ],
+    "description": {
+      "ru": "Гостевой дом в Листвянке недалеко от берега Байкала.",
+      "en": "A guesthouse in Listvyanka near the shore of Lake Baikal."
+    },
+    "credit": {
+      "author": "Clay Gilliland",
+      "url": "https://commons.wikimedia.org/wiki/File:BAIKAL_CHALET_LISTVYANKA_(11532803703).jpg",
+      "license": "CC BY-SA 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0"
+    }
+  },
+  {
+    "id": "manzherok-resort",
+    "name": "Отель 5★ «Манжерок»",
+    "photo": "manzherok-resort.jpg",
+    "city": "ozernoye",
+    "cityRu": "Озёрное",
+    "cityEn": "Ozernoye",
+    "price": 41000, "catalogueRating": 4.8,
+    "maxGuests": 4,
+    "stars": 5,
+    "type": "resort",
+    "distance": 1,
+    "amenities": [
+      "privateBathroom"
+    ],
+    "description": {
+      "ru": "Гостиница всесезонного горного курорта в Озёрном, у склонов Малой Синюхи.",
+      "en": "An all-season mountain resort hotel in Ozernoye, by the slopes of Malaya Sinyukha."
+    },
+    "credit": {
+      "author": "Post Scriptum Soul",
+      "url": "https://commons.wikimedia.org/wiki/File:%D0%9C%D0%B0%D0%BD%D0%B6%D0%B5%D1%80%D0%BE%D0%BA_%D0%93%D0%BB%D0%B0%D0%B2%D0%BD%D1%8B%D0%B9.jpg",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+    },
+    "photoCaption": {
+      "ru": "Вид на курорте",
+      "en": "Resort view"
+    }
+  },
+  {
+    "id": "altay-resort",
+    "name": "Altay Resort",
+    "photo": "altay-resort.jpg",
+    "city": "urlu-aspak",
+    "cityRu": "Урлу-Аспак",
+    "cityEn": "Urlu-Aspak",
+    "price": 34000, "catalogueRating": 4.8,
+    "maxGuests": 4,
+    "stars": 5,
+    "type": "resort",
+    "distance": 3,
+    "amenities": [
+      "privateBathroom"
+    ],
+    "description": {
+      "ru": "Загородный горный курорт рядом с селом Урлу-Аспак.",
+      "en": "A countryside mountain resort near the village of Urlu-Aspak."
+    },
+    "credit": {
+      "author": "RG72",
+      "url": "https://commons.wikimedia.org/wiki/File:Ripozejo_Altay_Resort_03.jpg",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+    }
+  },
+  {
+    "id": "park-hotel-manzherok",
+    "name": "Парк-отель «Манжерок»",
+    "photo": "park-hotel-manzherok.jpg",
+    "city": "manzherok",
+    "cityRu": "Манжерок",
+    "cityEn": "Manzherok",
+    "price": 13000, "catalogueRating": 4.6,
+    "maxGuests": 4,
+    "stars": 0,
+    "type": "resort",
+    "distance": 0.6,
+    "amenities": [
+      "privateBathroom"
+    ],
+    "description": {
+      "ru": "Парк-отель на берегу Катуни в селе Манжерок.",
+      "en": "A park hotel on the banks of the Katun River in the village of Manzherok."
+    },
+    "credit": {
+      "author": "LedyAtlantis",
+      "url": "https://commons.wikimedia.org/wiki/File:%D0%9F%D0%B0%D1%80%D0%BA-%D0%BE%D1%82%D0%B5%D0%BB%D1%8C_%D0%9C%D0%B0%D0%BD%D0%B6%D0%B5%D1%80%D0%BE%D0%BA.jpg",
+      "license": "FAL",
+      "licenseUrl": "http://artlibre.org/licence/lal/en"
+    }
+  }
+]

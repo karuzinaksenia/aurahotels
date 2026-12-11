@@ -1,0 +1,6 @@
+{
+  "hotel": ["breakfast", "wifi", "airportTransfer", "parking", "pool", "fitness", "restaurant", "conference", "spa", "laundry", "ski", "beach", "jacuzzi", "evCharging"],
+  "room": ["airConditioning", "privateBathroom", "kitchen", "balcony"],
+  "policy": ["family", "accessible", "pets", "smoking"],
+  "location": ["metro"]
+}

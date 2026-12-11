@@ -2,8 +2,10 @@
     "compilerOptions": {
         "lib": [
             "dom",
-            "es2017"
+            "dom.iterable",
+            "esnext"
         ],
+        "skipLibCheck": true,
         "outDir": "./dist/",
         "sourceMap": true,
         "esModuleInterop": true,

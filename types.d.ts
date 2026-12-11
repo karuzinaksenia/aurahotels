@@ -3,4 +3,17 @@ declare module '*.svg' {
   export default src
 }
 
-declare const __webpack_public_path__: string
+declare module '*.jpg' {
+  const src: string
+  export default src
+}
+
+declare module '*.woff2' {
+  const src: string
+  export default src
+}
+
+declare module '*.mp4' {
+  const src: string
+  export default src
+}

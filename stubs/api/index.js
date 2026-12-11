@@ -125,4 +125,10 @@ router.get('/card-image/:uuid', async (req, res) => {
   res.sendFile(path.resolve(__dirname, '..', `images/${uuid}.png`))
 })
 
+router.use(require('./assistant'));
+router.use(require('./accounts'));
+router.use(require('./admin'));
+router.use(require('./support'));
+router.use(require('./reviews'));
+
 module.exports = router;

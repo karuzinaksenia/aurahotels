@@ -1,0 +1,56 @@
+import React, { useState } from 'react'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { useLogoutMutation } from '../../__data__/api'
+import type { Account } from '../../__data__/api'
+import { BookingList } from '../../aura-bookings'
+import type { Language } from '../../aura-catalog'
+import { useCatalogue } from '../../aura-live-catalog'
+import { accountCopy } from '../../shared/accountCopy'
+import type { SessionChange } from '../../shared/accountCopy'
+
+export function ProfilePage({ language, base, user, favorites, onSessionChange }: {
+  language: Language
+  base: string
+  user: Account
+  favorites: string[]
+  onSessionChange: SessionChange
+}) {
+  const text = accountCopy[language]
+  const [params, setParams] = useSearchParams()
+  const navigate = useNavigate()
+  const [logout, { isLoading }] = useLogoutMutation()
+  const [error, setError] = useState(false)
+  const showFavorites = params.get('tab') === 'favorites'
+  const { entries } = useCatalogue()
+  const saved = entries.filter(item => favorites.includes(item.id))
+  const catalogue = base + '/hotels'
+
+  async function signOut() {
+    try {
+      await logout().unwrap()
+      await onSessionChange()
+      navigate(base, { replace: true })
+    } catch {
+      setError(true)
+    }
+  }
+
+  return (
+    <section className="aura-section">
+      <div className="aura-profile-heading">
+        <div><h1>{text.profile}</h1><p>{user.name} · {user.email}</p></div>
+        <button type="button" className="aura-quiet-button" onClick={signOut} disabled={isLoading}>{text.logout}</button>
+      </div>
+      {error && <p role="alert" className="aura-booking-error">{text.error}</p>}
+      <div className="aura-profile-tabs">
+        <button type="button" className="aura-quiet-button" aria-pressed={!showFavorites} onClick={() => setParams({})}>{text.bookings}</button>
+        <button type="button" className="aura-quiet-button" aria-pressed={showFavorites} onClick={() => setParams({ tab: 'favorites' })}>{text.favorites}</button>
+      </div>
+      {showFavorites ? (
+        saved.length ? <ul className="aura-favorite-list">{saved.map(hotel => (
+          <li key={hotel.id}><Link to={catalogue + '/' + hotel.id}><img src={hotel.photo} alt="" /><span>{hotel.name}</span></Link></li>
+        ))}</ul> : <div className="aura-empty"><p>{text.empty}</p><Link className="aura-button" to={catalogue}>{text.catalog}</Link></div>
+      ) : <BookingList key={user.id} language={language} catalogUrl={catalogue} accountId={user.id} />}
+    </section>
+  )
+}

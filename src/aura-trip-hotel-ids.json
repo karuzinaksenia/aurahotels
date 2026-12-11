@@ -1,0 +1,42 @@
+{
+  "christmas": [
+    "the-plaza",
+    "waldorf-astoria-ny",
+    "st-regis-new-york"
+  ],
+  "sakura": [
+    "tokyo-dome-hotel",
+    "imperial-hotel-tokyo",
+    "new-otani-tokyo"
+  ],
+  "carnival": [
+    "copacabana-palace",
+    "sheraton-rio",
+    "hilton-rio"
+  ],
+  "cappadocia": [
+    "dere-suites",
+    "sacred-house",
+    "el-puente-cave"
+  ],
+  "oktoberfest": [
+    "sofitel-munich",
+    "bayerischer-hof",
+    "vier-jahreszeiten-munich"
+  ],
+  "aurora": [
+    "scandic-ishavshotel",
+    "radisson-tromso",
+    "clarion-with-tromso"
+  ],
+  "baikal": [
+    "mayak-listvyanka",
+    "legend-baikal",
+    "baikal-chalet"
+  ],
+  "altai": [
+    "manzherok-resort",
+    "altay-resort",
+    "park-hotel-manzherok"
+  ]
+}

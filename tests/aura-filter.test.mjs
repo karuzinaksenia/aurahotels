@@ -1,0 +1,108 @@
+import { readFileSync } from 'node:fs'
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { initialFilters, searchHotels } from '../src/aura-filter.ts'
+import { summarizeRatings } from '../stubs/api/review-store.js'
+import { sampleRooms } from '../src/aura-sample-rooms.cjs'
+
+const catalogue = ['base', 'eu', 'world'].flatMap(region =>
+  JSON.parse(readFileSync(new URL(`../src/aura-hotels-${region}.json`, import.meta.url), 'utf8'))
+)
+const hotels = catalogue.map(hotel => ({ ...hotel, rooms: sampleRooms(hotel), rating: 0 }))
+
+test('all eight travel collections contain three distinct hotels with local photos', () => {
+  const collections = JSON.parse(readFileSync(new URL('../src/aura-trip-hotel-ids.json', import.meta.url), 'utf8'))
+  assert.equal(Object.keys(collections).length, 8)
+  for (const [trip, ids] of Object.entries(collections)) {
+    assert.equal(new Set(ids).size, 3, trip)
+    const matches = hotels.filter(hotel => ids.includes(hotel.id))
+    assert.equal(searchHotels(matches, initialFilters, '', 2).length, 3, trip)
+    for (const hotel of matches) {
+      const photo = readFileSync(new URL(`../src/assets/premium/expanded-world/${hotel.photo}`, import.meta.url))
+      assert.equal(photo.readUInt16BE(), 0xffd8, hotel.id)
+    }
+  }
+})
+
+test('catalogue has at least 20 unique properties and keeps demo scores separate from guest ratings', () => {
+  assert.ok(hotels.length >= 20)
+  assert.equal(new Set(hotels.map(hotel => hotel.id)).size, hotels.length)
+  assert.ok(new Set(hotels.map(hotel => hotel.city)).size >= 10)
+  assert.ok(catalogue.every(hotel => !Object.hasOwn(hotel, 'rating')))
+  assert.ok(catalogue.every(hotel => hotel.catalogueRating >= 1 && hotel.catalogueRating <= 5))
+})
+
+test('destination accepts city names in both languages and rejects a hotel name', () => {
+  const ids = list => list.map(hotel => hotel.id)
+  assert.equal(searchHotels(hotels, initialFilters, 'Ritz Paris').length, 0)
+  assert.deepEqual(ids(searchHotels(hotels, initialFilters, 'London')), ids(searchHotels(hotels, initialFilters, 'Лондон')))
+  assert.ok(searchHotels(hotels, initialFilters, 'paris').some(hotel => hotel.id === 'ritz-paris'))
+})
+
+test('guest capacity, maximum price and selected amenities apply together', () => {
+  const selection = { ...initialFilters, maxPrice: 101000, amenities: ['pool', 'wifi'] }
+  const results = searchHotels(hotels, selection, 'singapore', 4)
+  assert.ok(results.some(hotel => hotel.id === 'fullerton-bay'))
+  assert.ok(results.every(hotel => hotel.price <= selection.maxPrice && hotel.maxGuests >= 4
+    && hotel.amenities.includes('pool') && hotel.amenities.includes('wifi')))
+})
+
+test('Bellagio has bookable categories, and the catalogue links to an eligible room', () => {
+  const bellagio = hotels.find(hotel => hotel.id === 'bellagio-las-vegas')
+  assert.deepEqual(bellagio.rooms.map(({ id, maxGuests }) => [id, maxGuests]), [['standard', 2], ['deluxe', 3], ['suite', 4]])
+  const [match] = searchHotels([bellagio], initialFilters, '', 4)
+  assert.equal(match.matchingRoomId, 'suite')
+  assert.ok(match.price > bellagio.rooms[0].price)
+})
+
+test('stars, type, guest score and distance are independent criteria', () => {
+  const fourStar = searchHotels(hotels, { ...initialFilters, stars: [4] })
+  assert.ok(fourStar.length)
+  assert.ok(fourStar.every(hotel => hotel.stars === 4))
+  const ratedHotels = hotels.map(hotel => ({ ...hotel, rating: hotel.id === 'ritz-paris' ? 4.5 : 0 }))
+  const results = searchHotels(ratedHotels, { ...initialFilters, types: ['hotel', 'boutique'], minRating: 4.5, maxDistance: 3 })
+  assert.ok(results.length > 0)
+  assert.ok(results.every(hotel => ['hotel', 'boutique'].includes(hotel.type) && hotel.rating >= 4.5 && hotel.distance <= 3))
+})
+
+test('the initial score and each published review count once in the hotel rating', () => {
+  const ratings = summarizeRatings([
+    { hotelId: 'ritz-paris', rating: 5 }, { hotelId: 'ritz-paris', rating: 4 },
+    { hotelId: 'fullerton-bay', rating: 3 }, { hotelId: 'ritz-paris', rating: 9 },
+  ], [{ id: 'ritz-paris', catalogueRating: 3 }, { id: 'ritz-london', catalogueRating: 4.9 }, { id: 'new-hotel' }])
+  assert.deepEqual(ratings, {
+    'ritz-paris': { rating: 4, reviewCount: 2 }, 'fullerton-bay': { rating: 3, reviewCount: 1 },
+    'ritz-london': { rating: 4.9, reviewCount: 0 },
+  })
+  assert.equal(ratings['new-hotel'], undefined)
+})
+
+test('sorting by distance leaves the source catalogue order intact', () => {
+  const order = hotels.map(hotel => hotel.id)
+  const sorted = searchHotels(hotels, { ...initialFilters, sort: 'closest' }).map(hotel => hotel.distance)
+  assert.deepEqual(sorted, [...sorted].sort((first, second) => first - second))
+  assert.deepEqual(hotels.map(hotel => hotel.id), order)
+})
+
+test('country selection combines hotels from different cities and still applies guest count', () => {
+  const results = searchHotels(hotels, initialFilters, 'country:ES')
+  assert.deepEqual(new Set(results.map(hotel => hotel.city)), new Set(['madrid', 'barcelona']))
+  assert.equal(searchHotels(hotels, initialFilters, 'country:ES', 50).length, 0)
+})
+
+test('one room must satisfy capacity, price and the selected room amenities', () => {
+  const hotel = {
+    ...hotels[0], price: 6000, maxGuests: 4, amenities: ['pool'],
+    rooms: [
+      { id: 'standard', price: 6000, maxGuests: 2, amenities: ['privateBathroom'] },
+      { id: 'family', price: 11000, maxGuests: 4, amenities: ['kitchen'] },
+    ],
+  }
+  const filters = { ...initialFilters, amenities: ['pool', 'kitchen'] }
+  assert.equal(searchHotels([hotel], { ...filters, maxPrice: 8000 }, '', 4).length, 0)
+  assert.equal(searchHotels([hotel], { ...filters, amenities: ['privateBathroom', 'kitchen'] }, '', 2).length, 0)
+  const [match] = searchHotels([hotel], filters, '', 4)
+  assert.equal(match.price, 11000)
+  assert.equal(match.matchingRoomId, 'family')
+  assert.equal(hotel.price, 6000)
+})

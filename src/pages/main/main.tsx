@@ -127,7 +127,7 @@ const ProductCard = ({ card, imageUuid }: ProductCardProps) => {
 const MemoProductCard = React.memo(ProductCard)
 
 export const MainPage = () => {
-  const { data, invoke, isGenerating } = useGenerate()
+  const { data, invoke, isGenerating } = useGenerate<ProductData>()
   const [generateImage] = useGenerateImageMutation()
   const [generatedImages, setGeneratedImages] = useState<Record<number, string>>({})
   const [currentGeneratingIndex, setCurrentGeneratingIndex] = useState<number | null>(null)
@@ -143,8 +143,8 @@ export const MainPage = () => {
   const generateNextImage = useCallback(async () => {
     if (!data) return
 
-    const cards = (data as ProductData)?.cards
-    const imageStyle = (data as ProductData)?.imagesStyle
+    const cards = data.cards
+    const imageStyle = data.imagesStyle
     
     if (!cards || !imageStyle) return
 
@@ -259,10 +259,10 @@ export const MainPage = () => {
 
       {deferredData && (
         <Box>
-          <Heading size="lg" mb={4}>{(data as ProductData).catalogName}</Heading>
-          <Text color="chakra-body-text" mb={6}>{(data as ProductData).imagesStyle}</Text>
+          <Heading size="lg" mb={4}>{data.catalogName}</Heading>
+          <Text color="chakra-body-text" mb={6}>{data.imagesStyle}</Text>
           <SimpleGrid columns={{ base: 1, md: 2, lg: 3 }} spacing={6}>
-            {(deferredData as ProductData['cards'])?.map((card, index) => (
+            {deferredData.map((card, index) => (
               <MemoProductCard 
                 key={index} 
                 card={card} 
