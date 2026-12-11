@@ -34,14 +34,14 @@ export const homeHeroStyles = `
 `
 
 export const homeSearchContainerStyles = `
-  .aura-home-search {
-    --search-input-inset: .5rem; --search-control-height: 2.5rem;
-    max-width: 25rem; padding: .65rem;
+  .aura-search-wrap.aura-home-search {
+    --search-input-inset: .5rem; --search-control-height: 2.75rem;
+    width: var(--section-width); padding: clamp(.65rem, 1.5vw, 1.2rem);
   }
 `
 
 export const homeSearchFieldStyles = `
-  .aura-home-search .aura-search { gap: .5rem; }
+  .aura-home-search .aura-search { gap: clamp(.5rem, 1vw, 1rem); }
   .aura-home-search :is(.aura-search > label > span, .aura-destination > label) {
     line-height: 1.25rem;
   }

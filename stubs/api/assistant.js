@@ -18,7 +18,7 @@ function catalogueContext(hotels) {
   const amenityOptions = [...amenityKeys, unavailable]
   const searchTool = {
     name: toolName,
-    description: 'Search the Aura Hotels demo catalogue using the guest’s stated preferences.',
+    description: 'Search the Aura Hotels catalogue using the guest’s stated preferences.',
     parameters: {
       type: 'object',
       properties: {
@@ -100,13 +100,13 @@ function matchHotels(hotels, filters) {
 const replies = {
   ru: {
     clarify: 'Подскажите, куда хотите поехать, какой бюджет за ночь или какие удобства для вас важны.',
-    empty: 'В демо-каталоге нет отелей под эти условия. Попробуйте изменить направление, бюджет или удобства.',
-    found: 'Вот отели из демо-каталога, которые подходят по указанным параметрам. Цены ориентировочные, доступность на даты не проверялась.',
+    empty: 'В каталоге нет отелей под эти условия. Попробуйте изменить направление, бюджет или удобства.',
+    found: 'Вот отели из каталога, которые подходят по указанным параметрам. Цены ориентировочные, доступность на даты не проверялась.',
   },
   en: {
     clarify: 'Tell me where you want to go, your nightly budget, or which amenities matter to you.',
-    empty: 'No hotels in the demo catalogue match. Try changing your destination, budget or amenities.',
-    found: 'These hotels in the demo catalogue match your criteria. Rates are illustrative and availability has not been checked.',
+    empty: 'No hotels in the catalogue match. Try changing your destination, budget or amenities.',
+    found: 'These hotels in the catalogue match your criteria. Rates are illustrative and availability has not been checked.',
   },
 }
 

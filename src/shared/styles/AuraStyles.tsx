@@ -41,7 +41,8 @@ const styles = css`
   .aura input:is([type='checkbox'], [type='radio']) { flex: 0 0 1.05rem; width: 1.05rem; height: 1.05rem; accent-color: var(--accent); }
   .aura label { min-width: 0; }
   .aura-main { flex: 1; min-width: 0; }
-  .aura-header, .aura-section, .aura-footer-inner { width: min(100% - 4.25rem, 77rem); margin-inline: auto; }
+  .aura { --section-width: min(100% - 4.25rem, 77rem); }
+  .aura-header, .aura-section, .aura-footer-inner { width: var(--section-width); margin-inline: auto; }
   .aura-header {
     min-height: 5.2rem; display: grid; grid-template-columns: auto minmax(0, 1fr) auto;
     align-items: center; gap: 1.5rem;
@@ -257,7 +258,7 @@ const styles = css`
   .aura-footer ul { list-style: none; }
 
   @media (max-width: 58rem) {
-    .aura-header, .aura-section, .aura-footer-inner { width: calc(100% - 2rem); }
+    .aura { --section-width: calc(100% - 2rem); }
     .aura-header { gap: .8rem; }
     .aura-header nav { gap: .8rem; }
     .aura-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -273,7 +274,6 @@ const styles = css`
     .aura-search .aura-destination { grid-column: 1 / -1; }
   }
   @media (min-width: 44rem) {
-    .aura-home-search { max-width: 55rem; }
     .aura-home-search .aura-search {
       grid-template-columns: minmax(0, 1.45fr) repeat(2, minmax(0, 1fr)) minmax(0, .48fr) auto;
     }

@@ -86,8 +86,8 @@ export function CatalogPage({ language, labels, aiEnabled }: { language: Languag
     <>
       <div className="aura-section aura-catalog-heading">
         {!trip && <h1>{labels.catalog}</h1>}
-        <p className="aura-muted">{labels.sample}{currency !== 'RUB' && (language === 'ru'
-          ? ' · пересчёт по условному курсу' : ' · converted at demo rates')}</p>
+        {currency !== 'RUB' && <p className="aura-muted">{language === 'ru'
+          ? 'Пересчёт по условному курсу' : 'Converted at site rates'}</p>}
       </div>
       <div className="aura-catalog-search"><StaySearch language={language} labels={labels} /></div>
       <div className="aura-search-tools">

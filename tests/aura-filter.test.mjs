@@ -24,7 +24,7 @@ test('all eight travel collections contain three distinct hotels with local phot
   }
 })
 
-test('catalogue has at least 20 unique properties and keeps demo scores separate from guest ratings', () => {
+test('catalogue has at least 20 unique properties and keeps baseline scores separate from guest ratings', () => {
   assert.ok(hotels.length >= 20)
   assert.equal(new Set(hotels.map(hotel => hotel.id)).size, hotels.length)
   assert.ok(new Set(hotels.map(hotel => hotel.city)).size >= 10)

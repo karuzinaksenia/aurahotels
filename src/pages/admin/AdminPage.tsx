@@ -206,7 +206,7 @@ export function AdminPage({ language, base }: { language: Language, base: string
                     </select>
                   </label>
                 </div>
-                {rateCurrency !== 'RUB' && <p>{ru ? 'Цены пересчитываются по условному курсу сайта.' : 'Prices are converted at the site’s demo rates.'}</p>}
+                {rateCurrency !== 'RUB' && <p>{ru ? 'Цены пересчитываются по условному курсу сайта.' : 'Prices are converted at the site’s exchange rates.'}</p>}
                 {rooms.map((id, index) => (
                   <fieldset key={id} className="aura-admin-room">
                     <legend>{ru ? 'Категория' : 'Category'} {index + 1}</legend>
