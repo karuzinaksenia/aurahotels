@@ -1,0 +1,35 @@
+[
+  {
+    "id": "ritz-paris", "name": "Ritz Paris", "photo": "ritz-paris.jpg",
+    "city": "paris", "cityRu": "Париж", "cityEn": "Paris", "price": 156000, "catalogueRating": 4.9,
+    "maxGuests": 3, "stars": 5, "type": "hotel", "distance": 1.7,
+    "amenities": ["breakfast", "spa", "pool", "restaurant", "wifi", "airportTransfer", "fitness", "conference", "laundry", "airConditioning", "privateBathroom", "family", "accessible", "metro", "pets"],
+    "description": {
+      "ru": "Исторический отель на Вандомской площади с французскими интерьерами, рестораном и спа.",
+      "en": "A landmark hotel on Place Vendôme with classic French interiors, a restaurant and a spa."
+    },
+    "credit": {"author": "Quintin Soloviev", "url": "https://commons.wikimedia.org/wiki/File:Hallway_inside_the_Ritz_Paris_hotel.jpg", "license": "CC BY 4.0", "licenseUrl": "https://creativecommons.org/licenses/by/4.0/"}
+  },
+  {
+    "id": "ritz-london", "name": "The Ritz London", "photo": "ritz-london.jpg",
+    "city": "london", "cityRu": "Лондон", "cityEn": "London", "price": 97800, "catalogueRating": 4.8,
+    "maxGuests": 3, "stars": 5, "type": "hotel", "distance": 1.1,
+    "amenities": ["breakfast", "parking", "restaurant", "wifi", "airportTransfer", "fitness", "conference", "laundry", "airConditioning", "privateBathroom", "family", "accessible", "metro"],
+    "description": {
+      "ru": "Классический отель на Пикадилли рядом с Грин-парком. Здесь подают знаменитый послеобеденный чай.",
+      "en": "A classic Piccadilly hotel beside Green Park, known for its afternoon tea."
+    },
+    "credit": {"author": "RT6HPU (Jack Hardy)", "url": "https://commons.wikimedia.org/wiki/File:The_hotel_lobby_mid_res.jpg", "license": "CC BY-SA 4.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"}
+  },
+  {
+    "id": "fullerton-bay", "name": "The Fullerton Bay Hotel", "photo": "fullerton-bay.jpg",
+    "city": "singapore", "cityRu": "Сингапур", "cityEn": "Singapore", "price": 69200, "catalogueRating": 4.7,
+    "maxGuests": 4, "stars": 5, "type": "hotel", "distance": 1.3,
+    "amenities": ["breakfast", "pool", "parking", "restaurant", "wifi", "airportTransfer", "fitness", "conference", "laundry", "airConditioning", "privateBathroom", "balcony", "family", "accessible", "metro"],
+    "description": {
+      "ru": "Отель на набережной Марина-Бэй с террасой и бассейном на крыше.",
+      "en": "A waterfront hotel on Marina Bay with a rooftop pool and terrace."
+    },
+    "credit": {"author": "Basile Morin", "url": "https://commons.wikimedia.org/wiki/File:Lobby_hall_with_couches_and_chandelier_at_The_Fullerton_Bay_Hotel_Singapore.jpg", "license": "CC BY-SA 4.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"}
+  }
+]

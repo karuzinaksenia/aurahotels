@@ -2,8 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 
 import generate from '../../service/generate'
 
-const useGenerate = () => {
-  const [data, setData] = useState<Record<string, any>>({})
+const useGenerate = <Data extends object>() => {
+  const [data, setData] = useState<Partial<Data>>({})
   const [isGenerating, setIsGenerating] = useState(false)
   const closeRef = useRef<() => void>(() => {})
 
@@ -12,7 +12,9 @@ const useGenerate = () => {
       closeRef.current?.()
       setIsGenerating(true)
       closeRef.current = generate({ 
-        onUpdate: setData,
+        onUpdate: update => {
+          if (update && typeof update === 'object') setData(update as Partial<Data>)
+        },
         onClose: () => {
           setIsGenerating(false)
         },

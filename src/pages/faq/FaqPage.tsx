@@ -1,0 +1,44 @@
+import React from 'react'
+import { Link } from 'react-router-dom'
+import { LuArrowRight, LuChevronDown } from 'react-icons/lu'
+import type { Language } from '../../aura-catalog'
+import { supportCopy } from '../../shared/supportCopy'
+
+const questions = {
+  ru: [
+    ['Как забронировать отель?', 'Найди отель в каталоге, открой его страницу и войди в аккаунт. Выбери номер, даты и количество гостей, затем нажми «Забронировать».'],
+    ['Где посмотреть свои бронирования?', 'Войди в аккаунт и открой «Профиль» → «Мои бронирования» в том же браузере, где оформлялась бронь.'],
+    ['Как отменить или изменить бронь?', 'Открой «Мои бронирования», нажми «Отменить бронь» и подтверди отмену. Чтобы изменить даты или номер, создай новое бронирование.'],
+    ['Нужно ли оплачивать бронь?', 'После оплаты администратор пришлёт чек.'],
+    ['Как изменить язык или валюту?', 'Выбери язык или валюту в шапке. Цены можно посмотреть в рублях, евро или долларах. Для пересчёта используются демонстрационные курсы.'],
+    ['Как оставить отзыв с фотографиями?', 'На странице отеля открой «Отзывы гостей», поставь оценку и напиши отзыв. Можно прикрепить до трёх фотографий в JPG, PNG или WebP, до 5 МБ каждая.'],
+    ['Как связаться с администратором?', 'Открой чат поддержки и нажми «Позвать администратора» или напиши об этом в чате. Ответ появится в этом же диалоге.'],
+  ],
+  en: [
+    ['How do I book a hotel?', 'Find a hotel in the catalogue, open its page and sign in. Choose a room, dates and the number of guests, then select “Book this stay”.'],
+    ['Where can I see my bookings?', 'Sign in and open “Profile” → “My bookings” in the same browser you used to book.'],
+    ['How do I cancel or change a booking?', 'Open “My bookings”, select “Cancel booking” and confirm. To change the dates or room, make a new booking.'],
+    ['Do I need to pay for my booking?', 'An administrator will send you a receipt after payment.'],
+    ['How do I change the language or currency?', 'Use the language and currency selectors in the header. Prices are available in rubles, euros or US dollars, using demo exchange rates.'],
+    ['How do I leave a review with photos?', 'Open “Guest reviews” on the hotel page, select a rating and write your review. You can attach up to three JPG, PNG or WebP images, up to 5 MB each.'],
+    ['How do I contact an administrator?', 'Open the support chat and select “Ask for an administrator” or request one in a message. The reply will appear in the same conversation.'],
+  ],
+}
+
+export function FaqPage({ language, chatUrl }: { language: Language, chatUrl: string }) {
+  const t = supportCopy[language]
+  return (
+    <section className="aura-section aura-support-section">
+      <div className="aura-account-panel">
+        <h1>{t.faq}</h1>
+        <div className="aura-faq-list">
+          {questions[language].map(([question, answer]) => <details key={question}>
+            <summary>{question}<LuChevronDown aria-hidden="true" /></summary>
+            <p>{answer}</p>
+          </details>)}
+        </div>
+        <Link className="aura-quiet-button aura-faq-chat" to={chatUrl}>{t.chat}<LuArrowRight aria-hidden="true" /></Link>
+      </div>
+    </section>
+  )
+}

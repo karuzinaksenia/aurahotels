@@ -32,9 +32,21 @@ pipeline {
 
         stage('checks') {
             parallel {
+                stage('tests') {
+                    steps {
+                        sh 'npm test'
+                    }
+                }
+
                 stage('eslint') {
                     steps {
                         sh 'npm run eslint'
+                    }
+                }
+
+                stage('typecheck') {
+                    steps {
+                        sh 'npm run typecheck'
                     }
                 }
 

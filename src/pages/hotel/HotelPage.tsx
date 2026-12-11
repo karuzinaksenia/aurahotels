@@ -1,0 +1,86 @@
+import React from 'react'
+import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom'
+import type { Account } from '../../__data__/api'
+import { BookingForm } from '../../aura-bookings'
+import { amenityNames } from '../../aura-catalog'
+import type { Language, Text } from '../../aura-catalog'
+import { useCurrency } from '../../aura-currency'
+import { useCatalogue } from '../../aura-live-catalog'
+import { formatMoney } from '../../aura-money'
+import { FavoriteHeart } from '../../shared/FavoriteHeart'
+import { accountCopy } from '../../shared/accountCopy'
+import { ratingText } from '../../shared/ratingText'
+import { catalogUrl, loginUrl, profileUrl } from '../../shared/routes'
+import { readStay } from '../../shared/search/readStay'
+import { HotelGallery } from './HotelGallery'
+import { HotelReviews } from './HotelReviews'
+
+export function HotelPage({ language, labels, user }: {
+  language: Language
+  labels: Text
+  user: Account | null | undefined
+}) {
+  const account = accountCopy[language]
+  const currency = useCurrency()
+  const location = useLocation()
+  const { id } = useParams()
+  const [params] = useSearchParams()
+  const { entries, isLoading } = useCatalogue()
+  const item = entries.find(entry => entry.id === id)
+
+  function signInForRoom(roomId?: string) {
+    const next = new URLSearchParams(params)
+    if (roomId) next.set('room', roomId)
+    const search = next.size ? '?' + next.toString() : ''
+    return loginUrl + '?' + new URLSearchParams({ next: location.pathname + search + '#room-booking' })
+  }
+
+  return (
+    <section className="aura-section aura-detail">
+      <Link to={{ pathname: catalogUrl, search: params.toString() }} className="aura-back">{labels.back}</Link>
+      {item ? (
+        <>
+          <div className="aura-detail-title">
+            <div><p className="aura-muted">{language === 'ru' ? item.cityRu : item.cityEn}{item.stars > 0 && ` · ${item.stars} ★`} · {ratingText(item, language, labels)}</p><h1>{item.name}</h1></div>
+            <div className="aura-detail-actions">
+              <FavoriteHeart hotel={item} language={language} />
+              <a href="#room-booking" className="aura-button">{labels.selectRoom}</a>
+            </div>
+          </div>
+          <HotelGallery key={item.id} hotel={item} language={language} />
+          {item.illustrative && <p className="aura-muted">{labels.illustrative}</p>}
+          <div className="aura-detail-body">
+            <div>
+              <p>{item.description[language]}</p>
+              <h2>{labels.facilities}</h2>
+              <ul className="aura-facilities">{item.amenities.map(amenity => <li key={amenity}>{amenityNames[amenity][language]}</li>)}</ul>
+              <HotelReviews key={item.id} hotelId={item.id} language={language} />
+            </div>
+            <div id="room-booking" className="aura-detail-booking">
+              {item.rooms && <div className="aura-booking-panel aura-room-list">
+                <h2>{labels.details}</h2>
+                <ul>
+                  {item.rooms.map(room => (
+                    <li key={room.id}>
+                      <strong>{room.name[language]}</strong>
+                      <span>{formatMoney(room.price, language, currency)} {labels.perNight}</span>
+                      <span>{language === 'ru' ? `Вместимость: ${room.maxGuests}` : `Maximum guests: ${room.maxGuests}`}</span>
+                      {room.amenities.length > 0 && <span>{room.amenities.map(amenity => amenityNames[amenity][language]).join(' · ')}</span>}
+                      {!user && <Link className="aura-room-choose" to={signInForRoom(room.id)}
+                        aria-label={language === 'ru' ? `Выбрать номер «${room.name.ru}»` : `Choose ${room.name.en}`}>
+                        {language === 'ru' ? 'Выбрать номер' : 'Choose room'}
+                      </Link>}
+                    </li>
+                  ))}
+                </ul>
+              </div>}
+              {user ? <BookingForm key={item.id} hotel={item} language={language} initialValues={readStay(params)} initialRoom={params.get('room')} bookingsUrl={profileUrl} accountId={user.id} /> : (
+                <div className="aura-booking-panel"><p>{account.loginToBook}</p><Link className="aura-button" to={signInForRoom()}>{account.login}</Link></div>
+              )}
+            </div>
+          </div>
+        </>
+      ) : isLoading ? <p role="status">{account.loading}</p> : <h1>{labels.notFound}</h1>}
+    </section>
+  )
+}

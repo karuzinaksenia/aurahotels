@@ -1,0 +1,310 @@
+[
+  {
+    "id": "sacher",
+    "name": "Hotel Sacher Vienna",
+    "photo": "sacher.jpg",
+    "city": "vienna",
+    "cityRu": "Вена",
+    "cityEn": "Vienna",
+    "price": 58900, "catalogueRating": 4.9,
+    "maxGuests": 3,
+    "stars": 5,
+    "type": "hotel",
+    "distance": 0.6,
+    "amenities": [
+      "breakfast",
+      "spa",
+      "restaurant",
+      "wifi",
+      "airportTransfer",
+      "airConditioning",
+      "privateBathroom",
+      "metro"
+    ],
+    "description": {
+      "ru": "Исторический отель у Венской оперы с рестораном и камерным спа.",
+      "en": "A historic hotel by the Vienna State Opera with a restaurant and an intimate spa."
+    },
+    "credit": {
+      "author": "Sacher Hotels Betriebsgesellschaft m.b.H.",
+      "url": "https://commons.wikimedia.org/wiki/File:Hotel_Sacher_Wien,_Wiener_Philharmoniker_Suite_%C2%A9_Hotel_Sacher.jpg",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+    }
+  },
+  {
+    "id": "adlon",
+    "name": "Hotel Adlon Kempinski",
+    "photo": "adlon.jpg",
+    "city": "berlin",
+    "cityRu": "Берлин",
+    "cityEn": "Berlin",
+    "price": 42900, "catalogueRating": 4.8,
+    "maxGuests": 3,
+    "stars": 5,
+    "type": "hotel",
+    "distance": 0.2,
+    "amenities": [
+      "breakfast",
+      "spa",
+      "pool",
+      "parking",
+      "restaurant",
+      "wifi",
+      "fitness",
+      "conference",
+      "laundry",
+      "airConditioning",
+      "privateBathroom",
+      "metro"
+    ],
+    "description": {
+      "ru": "Гранд-отель на Парижской площади, рядом с Бранденбургскими воротами.",
+      "en": "A grand hotel on Pariser Platz beside the Brandenburg Gate."
+    },
+    "credit": {
+      "author": "Klaus Bärwinkel",
+      "url": "https://commons.wikimedia.org/wiki/File:2023_Hotel_Adlon_Kempinski_Berlin.jpg",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+    }
+  },
+  {
+    "id": "ritz-madrid",
+    "name": "Mandarin Oriental Ritz, Madrid",
+    "photo": "ritz-madrid.jpg",
+    "city": "madrid",
+    "cityRu": "Мадрид",
+    "cityEn": "Madrid",
+    "price": 75400, "catalogueRating": 4.9,
+    "maxGuests": 3,
+    "stars": 5,
+    "type": "hotel",
+    "distance": 1.1,
+    "amenities": [
+      "breakfast",
+      "spa",
+      "pool",
+      "restaurant",
+      "wifi",
+      "fitness",
+      "conference",
+      "airConditioning",
+      "privateBathroom",
+      "metro"
+    ],
+    "description": {
+      "ru": "Дворец эпохи бель эпок рядом с Прадо, с крытым бассейном и ресторанами.",
+      "en": "A Belle Époque palace near the Prado, with an indoor pool and restaurants."
+    },
+    "credit": {
+      "author": "Luis García (Zaqarbal)",
+      "url": "https://commons.wikimedia.org/wiki/File:Hotel_Ritz_(Madrid)_01.jpg",
+      "license": "CC BY-SA 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
+    }
+  },
+  {
+    "id": "casa-fuster",
+    "name": "Hotel Casa Fuster",
+    "photo": "casa-fuster.jpg",
+    "city": "barcelona",
+    "cityRu": "Барселона",
+    "cityEn": "Barcelona",
+    "price": 35800, "catalogueRating": 4.8,
+    "maxGuests": 4,
+    "stars": 5,
+    "type": "hotel",
+    "distance": 1.5,
+    "amenities": [
+      "breakfast",
+      "spa",
+      "pool",
+      "restaurant",
+      "wifi",
+      "fitness",
+      "conference",
+      "airConditioning",
+      "privateBathroom",
+      "metro"
+    ],
+    "description": {
+      "ru": "Отель в памятнике каталонского модерна с террасой и бассейном на крыше.",
+      "en": "A hotel in a Catalan Modernist landmark with a rooftop terrace and pool."
+    },
+    "credit": {
+      "author": "Jordiferrer",
+      "url": "https://commons.wikimedia.org/wiki/File:BCN_Hotel_Casa_Fuster_03.jpg",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+    }
+  },
+  {
+    "id": "avenida-palace",
+    "name": "Hotel Avenida Palace",
+    "photo": "avenida-palace.jpg",
+    "city": "lisbon",
+    "cityRu": "Лиссабон",
+    "cityEn": "Lisbon",
+    "price": 27500, "catalogueRating": 4.7,
+    "maxGuests": 3,
+    "stars": 5,
+    "type": "hotel",
+    "distance": 0.3,
+    "amenities": [
+      "breakfast",
+      "wifi",
+      "fitness",
+      "conference",
+      "airConditioning",
+      "privateBathroom",
+      "metro"
+    ],
+    "description": {
+      "ru": "Неоклассический отель рядом с площадью Росиу. Внутри — библиотека и исторические салоны.",
+      "en": "A neoclassical hotel by Rossio Square with a library and historic lounges."
+    },
+    "credit": {
+      "author": "Concierge.2C",
+      "url": "https://commons.wikimedia.org/wiki/File:Hotel_Avenida_Palace_%C3%A0_noite_(1).jpg",
+      "license": "CC BY-SA 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
+    }
+  },
+  {
+    "id": "kempinski-st-moritz",
+    "name": "Grand Hotel des Bains Kempinski",
+    "photo": "kempinski-st-moritz.jpg",
+    "city": "st-moritz",
+    "cityRu": "Санкт-Мориц",
+    "cityEn": "St Moritz",
+    "price": 71900, "catalogueRating": 4.8,
+    "maxGuests": 4,
+    "stars": 5,
+    "type": "resort",
+    "distance": 1.8,
+    "amenities": [
+      "breakfast",
+      "spa",
+      "pool",
+      "parking",
+      "restaurant",
+      "wifi",
+      "fitness",
+      "ski",
+      "airConditioning",
+      "privateBathroom"
+    ],
+    "description": {
+      "ru": "Альпийский курорт со спа и бассейнами у канатной дороги Санкт-Морица.",
+      "en": "An alpine resort with spa and pools by the St Moritz cable car."
+    },
+    "credit": {
+      "author": "Marketinggrandhoteldesbains",
+      "url": "https://commons.wikimedia.org/wiki/File:Hotel_im_Sommer.jpg",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+    }
+  },
+  {
+    "id": "international-prague",
+    "name": "Grand Hotel International Prague",
+    "photo": "international-prague.jpg",
+    "city": "prague",
+    "cityRu": "Прага",
+    "cityEn": "Prague",
+    "price": 13800, "catalogueRating": 4.3,
+    "maxGuests": 3,
+    "stars": 4,
+    "type": "hotel",
+    "distance": 3.2,
+    "amenities": [
+      "breakfast",
+      "parking",
+      "restaurant",
+      "wifi",
+      "conference",
+      "airConditioning",
+      "privateBathroom",
+      "metro"
+    ],
+    "description": {
+      "ru": "Четырёхзвёздочный отель в районе Дейвице с рестораном и залами для мероприятий.",
+      "en": "A four-star hotel in Dejvice with a restaurant and event spaces."
+    },
+    "credit": {
+      "author": "Eliška Jindříšková",
+      "url": "https://commons.wikimedia.org/wiki/File:Hotel_International_Prague.jpg",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+    }
+  },
+  {
+    "id": "estherea",
+    "name": "Hotel Estheréa",
+    "photo": "estherea.jpg",
+    "city": "amsterdam",
+    "cityRu": "Амстердам",
+    "cityEn": "Amsterdam",
+    "price": 25200, "catalogueRating": 4.8,
+    "maxGuests": 3,
+    "stars": 4,
+    "type": "boutique",
+    "distance": 0.5,
+    "amenities": [
+      "breakfast",
+      "wifi",
+      "fitness",
+      "conference",
+      "airConditioning",
+      "privateBathroom",
+      "metro"
+    ],
+    "description": {
+      "ru": "Бутик-отель в домах XVII века на канале Сингел, в историческом центре Амстердама.",
+      "en": "A boutique hotel in seventeenth-century houses on the Singel canal in central Amsterdam."
+    },
+    "credit": {
+      "author": "Minke Wagenaar",
+      "url": "https://commons.wikimedia.org/wiki/File:WLM_-_Minke_Wagenaar_-_Estherea_Hotel_001.jpg",
+      "license": "CC BY-SA 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0/"
+    }
+  },
+  {
+    "id": "adagio-vienna",
+    "name": "Aparthotel Adagio Vienna City",
+    "photo": "adagio-vienna.jpg",
+    "city": "vienna",
+    "cityRu": "Вена",
+    "cityEn": "Vienna",
+    "price": 14900, "catalogueRating": 4.2,
+    "maxGuests": 4,
+    "stars": 4,
+    "type": "apartment",
+    "distance": 1.1,
+    "amenities": [
+      "breakfast",
+      "wifi",
+      "fitness",
+      "laundry",
+      "airConditioning",
+      "privateBathroom",
+      "kitchen",
+      "family",
+      "accessible",
+      "pets",
+      "metro"
+    ],
+    "description": {
+      "ru": "Студии и апартаменты с кухней у Рингштрассе и Дунайского канала.",
+      "en": "Studios and apartments with kitchens near the Ringstrasse and the Danube Canal."
+    },
+    "credit": {
+      "author": "OhanaUnited",
+      "url": "https://commons.wikimedia.org/wiki/File:Aparthotel_Adagio_Vienna_City.jpg",
+      "license": "CC BY-SA 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
+    }
+  }
+]

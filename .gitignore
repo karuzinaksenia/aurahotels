@@ -91,6 +91,7 @@ out
 # Nuxt.js build / generate output
 .nuxt
 dist
+.brojs/
 
 # Gatsby files
 .cache/
@@ -130,3 +131,6 @@ dist
 .yarn/install-state.gz
 .pnp.*
 
+
+# Local demo accounts
+.aura-data/

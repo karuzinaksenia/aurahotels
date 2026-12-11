@@ -18,11 +18,11 @@ const SSEService =
             onUpdate(JSON.parse(event.data))
           }
 
-          eventSource.onopen = function (e) {
+          eventSource.onopen = function () {
             onOpen?.()
           }
 
-          eventSource.addEventListener('end', function (e) {
+          eventSource.addEventListener('end', function () {
             onClose?.()
             eventSource.close()
           })
