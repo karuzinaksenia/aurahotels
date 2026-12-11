@@ -1,6 +1,6 @@
 import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react'
-import { getConfigValue } from '@brojs/cli'
 import type { Hotel, Language, Room } from '../aura-catalog'
+import { getAuraConfig } from './brojs'
 
 type AiAgentRequest = { message: string, language: Language }
 type AiAgentResponse = { reply: string, hotelIds: string[], mode: 'gigachat' }
@@ -31,7 +31,7 @@ interface GenerateImageRequest {
 }
 
 export const api = createApi({
-  baseQuery: fetchBaseQuery({ baseUrl: getConfigValue('aurahotels.api') || '/api' }),
+  baseQuery: fetchBaseQuery({ baseUrl: getAuraConfig('api') || '/api' }),
   tagTypes: ['AddedHotels', 'AdminSession', 'Support', 'AdminSupport', 'Reviews', 'HotelRatings', 'AdminReviews'],
   endpoints: (builder) => ({
     generateImage: builder.mutation<GenerateImageResponse, GenerateImageRequest>({

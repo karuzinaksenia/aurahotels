@@ -1,15 +1,15 @@
-import { getNavigation, getNavigationValue } from '@brojs/cli'
+import { getNavigation } from '@brojs/cli'
 
 import pkg from '../../package.json'
+import { appName, baseUrl } from './brojs'
 
-const baseUrl = getNavigationValue(`${pkg.name}.main`)
 const navs = getNavigation()
-const makeUrl = (url) => baseUrl + url
+const authPath = navs[`link.${appName}.auth`] ?? navs[`link.${pkg.name}.auth`]
 
 export const URLs = {
   baseUrl,
   auth: {
-    url: makeUrl(navs[`link.${pkg.name}.auth`]),
-    isOn: Boolean(navs[`link.${pkg.name}.auth`])
+    url: baseUrl + (authPath ?? ''),
+    isOn: Boolean(authPath)
   },
 }

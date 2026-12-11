@@ -1,9 +1,9 @@
 import React, { useEffect, useState } from 'react'
 import { Link, matchPath, NavLink, Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom'
 import { LuChevronDown, LuMoon, LuSun } from 'react-icons/lu'
-import { getConfigValue, getFeatures } from '@brojs/cli'
 
 import { useSessionQuery } from './__data__/api'
+import { getAuraConfig, getAuraFeatures } from './__data__/brojs'
 import { copy } from './aura-catalog'
 import type { Language } from './aura-catalog'
 import { CurrencyContext } from './aura-currency'
@@ -47,8 +47,8 @@ export function Dashboard() {
   const [currency, setCurrency] = useState(() => readCurrency(localStorage.getItem('aura-currency')))
   const [dark, setDark] = useState(() => localStorage.getItem('aura-theme') === 'dark')
   const labels = copy[language]
-  const email = getConfigValue('aurahotels.contactEmail')
-  const aiEnabled = getFeatures('aurahotels')?.aiConcierge?.value !== 'false'
+  const email = getAuraConfig('contactEmail')
+  const aiEnabled = getAuraFeatures().aiConcierge?.value !== 'false'
   const account = accountCopy[language]
   const adminLabel = language === 'ru' ? 'Вход администратора' : 'Administrator sign-in'
   const supportLabel = language === 'ru' ? 'Поддержка' : 'Support'
