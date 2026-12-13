@@ -1,22 +1,6 @@
-import React from 'react'
-import { BrowserRouter } from 'react-router-dom'
-import { Provider as ReduxProvider } from 'react-redux'
-import { ChakraProvider } from '@chakra-ui/react'
+import { application } from './apps/runtime'
+import { HomePage } from './pages/home/HomePage'
+import { CatalogPage } from './pages/catalog/CatalogPage'
+import { HotelPage } from './pages/hotel/HotelPage'
 
-import { Dashboard } from './dashboard'
-
-import { store } from './__data__/store'
-
-const App = () => {
-  return (
-    <BrowserRouter>
-      <ChakraProvider>
-        <ReduxProvider store={store}>
-          <Dashboard />
-        </ReduxProvider>
-      </ChakraProvider>
-    </BrowserRouter>
-  )
-}
-
-export default App
+export default application({ HomePage, CatalogPage, HotelPage })

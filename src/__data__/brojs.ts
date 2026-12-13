@@ -4,13 +4,14 @@ import pkg from '../../package.json'
 const standAppName = 'she-wolves'
 const projectRoute = getNavigationValue(`${pkg.name}.main`)
 const standRoute = getNavigationValue(`${standAppName}.main`)
-export const appName = projectRoute || !standRoute ? pkg.name : standAppName
-export const baseUrl = projectRoute || standRoute || `/${pkg.name}`
+const onStand = standRoute && (!projectRoute || location.pathname === standRoute || location.pathname.startsWith(standRoute + '/'))
+export const appName = onStand ? standAppName : pkg.name
+export const baseUrl = (onStand ? standRoute : projectRoute || `/${pkg.name}`).replace(/\/+$/, '')
 
 export function getAuraConfig(key: string) {
-  return getConfigValue(`${appName}.${key}`) ?? getConfigValue(`${pkg.name}.${key}`)
+  return getConfigValue(`${appName}.${key}`)?.trim() || getConfigValue(`${pkg.name}.${key}`)?.trim()
 }
 
-export function getAuraFeatures() {
+export function getAuraFeatures(): Record<string, { value?: string, on?: boolean }> {
   return { ...getFeatures(pkg.name), ...getFeatures(appName) }
 }

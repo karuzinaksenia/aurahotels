@@ -21,7 +21,7 @@ module.exports = {
   },
   features: {
     'aurahotels': {
-      aiConcierge: { value: 'true' }
+      aiConcierge: { on: true, value: 'true' }
     },
   },
   config: {

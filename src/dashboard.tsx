@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react'
 import { Link, matchPath, NavLink, Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom'
 import { LuChevronDown, LuMoon, LuSun } from 'react-icons/lu'
 
-import { useSessionQuery } from './__data__/api'
+import { useSessionQuery, useSetFavoriteMutation, useImportFavoritesMutation } from './__data__/api'
 import { getAuraConfig, getAuraFeatures } from './__data__/brojs'
 import { copy } from './aura-catalog'
 import type { Language } from './aura-catalog'
@@ -10,18 +10,18 @@ import { CurrencyContext } from './aura-currency'
 import { useCatalogue } from './aura-live-catalog'
 import { currencies, readCurrency } from './aura-money'
 import { AdminPage } from './pages/admin/AdminPage'
-import { CatalogPage } from './pages/catalog/CatalogPage'
+import type { CatalogPage } from './pages/catalog/CatalogPage'
 import { FaqPage } from './pages/faq/FaqPage'
-import { HomePage } from './pages/home/HomePage'
+import type { HomePage } from './pages/home/HomePage'
 import { tripIdeas } from './pages/home/TripIdeas'
-import { HotelPage } from './pages/hotel/HotelPage'
+import type { HotelPage } from './pages/hotel/HotelPage'
 import { LoginPage } from './pages/login/LoginPage'
 import { ProfilePage } from './pages/profile/ProfilePage'
 import { SupportPage } from './pages/support/SupportPage'
 import { FavoritesContext } from './shared/FavoriteHeart'
 import { SupportMenu } from './shared/SupportMenu'
 import { accountCopy } from './shared/accountCopy'
-import { adminUrl, base, catalogUrl, faqUrl, hotelRoute, hotelUrl, loginUrl, profileUrl, registerUrl, supportUrl } from './shared/routes'
+import { adminUrl, base, catalogUrl, faqUrl, hotelBase, hotelRoute, hotelUrl, loginUrl, profileUrl, registerUrl, supportUrl } from './shared/routes'
 import { AuraStyles } from './shared/styles/AuraStyles'
 
 const languageOptions = [
@@ -35,20 +35,40 @@ function LegacyHotel() {
   return <Navigate to={{ pathname: hotelUrl(id ?? ''), search, hash }} replace />
 }
 
-export function Dashboard() {
+export type Pages = { HomePage: typeof HomePage, CatalogPage: typeof CatalogPage, HotelPage: typeof HotelPage }
+
+export function Dashboard({ pages }: { pages: Pages }) {
+  const { HomePage, CatalogPage, HotelPage } = pages
   const { pathname, hash, search } = useLocation()
   const currentHotelId = matchPath(hotelRoute, pathname)?.params.id
   const { entries } = useCatalogue()
   const currentHotel = entries.find(hotel => hotel.id === currentHotelId)
-  const { data: user, isLoading: sessionLoading, refetch } = useSessionQuery()
-  const [favorites, setFavorites] = useState<string[]>([])
+  const { data: user, isLoading: sessionLoading, refetch } = useSessionQuery(undefined, { pollingInterval: 60000, refetchOnFocus: true })
+  const favorites = user?.favorites ?? []
+  const [setFavorite, favoriteState] = useSetFavoriteMutation()
+  const [importFavorites] = useImportFavoritesMutation()
   const userId = user?.id
+  useEffect(() => {
+    if (!userId) return
+    const key = 'aura-favorites:' + userId
+    try {
+      const raw = localStorage.getItem(key)
+      if (!raw || localStorage.getItem(key + ':imported')) return
+      const ids: unknown = JSON.parse(raw)
+      if (Array.isArray(ids) && ids.length) {
+        importFavorites({ owner: userId, ids }).unwrap().then(() => {
+          localStorage.setItem(key + ':imported', '1')
+        }).catch(() => { /* Preserve the original list for a retry on the next login. */ })
+      }
+    } catch { /* Invalid legacy data must not prevent login. */ }
+  }, [userId, importFavorites])
   const [language, setLanguage] = useState<Language>(() => localStorage.getItem('aura-language') === 'en' ? 'en' : 'ru')
   const [currency, setCurrency] = useState(() => readCurrency(localStorage.getItem('aura-currency')))
   const [dark, setDark] = useState(() => localStorage.getItem('aura-theme') === 'dark')
   const labels = copy[language]
   const email = getAuraConfig('contactEmail')
-  const aiEnabled = getAuraFeatures().aiConcierge?.value !== 'false'
+  const aiFlag = getAuraFeatures().aiConcierge
+  const aiEnabled = aiFlag?.on !== false && String(aiFlag?.value) !== 'false'
   const account = accountCopy[language]
   const adminLabel = language === 'ru' ? 'Вход администратора' : 'Administrator sign-in'
   const supportLabel = language === 'ru' ? 'Поддержка' : 'Support'
@@ -62,22 +82,9 @@ export function Dashboard() {
   const legacyRegistration = new URLSearchParams(accessParams)
   legacyRegistration.set('mode', 'register')
   const homeLabel = language === 'ru' ? 'Главная' : 'Home'
-  const favoriteKey = userId ? 'aura-favorites:' + userId : undefined
-
-  useEffect(() => {
-    try {
-      const parsed: unknown = favoriteKey ? JSON.parse(localStorage.getItem(favoriteKey) || '[]') : []
-      setFavorites(Array.isArray(parsed) ? parsed.filter(id => typeof id === 'string') : [])
-    } catch {
-      setFavorites([])
-    }
-  }, [favoriteKey])
-
-  function toggleFavorite(id: string) {
-    if (!favoriteKey) return
-    const next = favorites.includes(id) ? favorites.filter(item => item !== id) : [...favorites, id]
-    localStorage.setItem(favoriteKey, JSON.stringify(next))
-    setFavorites(next)
+  function toggleFavorite(hotel: string) {
+    if (!user || favoriteState.isLoading) return
+    setFavorite({ hotel, saved: !favorites.includes(hotel) })
   }
 
   useEffect(() => {
@@ -139,22 +146,24 @@ export function Dashboard() {
         </div>
       </header>
       <CurrencyContext.Provider value={currency}>
-        <FavoritesContext.Provider value={favoriteKey ? { ids: favorites, toggle: toggleFavorite } : null}>
+        <FavoritesContext.Provider value={user ? { ids: favorites, toggle: toggleFavorite } : null}>
           <main className="aura-main" id="aura-main-content" tabIndex={-1}>
+            {favoriteState.isError && <p role="alert" className="aura-booking-error">{account.error}</p>}
             <Routes>
               <Route path={base} element={<HomePage language={language} labels={labels} />} />
               <Route path={catalogUrl} element={<CatalogPage language={language} labels={labels} aiEnabled={aiEnabled} />} />
               <Route path={hotelRoute} element={<HotelPage language={language} labels={labels} user={user} />} />
               <Route path={profileUrl} element={sessionLoading ? <p className="aura-section" role="status">{account.loading}</p> : user ? (
-                <ProfilePage language={language} base={base} user={user} favorites={favorites} onSessionChange={refetch} />
+                <ProfilePage language={language} base={base} user={user} favorites={favorites} onSessionChange={() => refetch().unwrap()} />
               ) : <Navigate to={loginUrl + '?' + new URLSearchParams({ next: profileUrl })} replace />} />
-              <Route path={adminUrl} element={<AdminPage language={language} base={base} />} />
+              <Route path={adminUrl} element={<AdminPage language={language} />} />
               <Route path={supportUrl} element={<SupportPage language={language} />} />
               <Route path={faqUrl} element={<FaqPage language={language} chatUrl={supportUrl} />} />
-              <Route path={loginUrl} element={<LoginPage key={registerMode ? 'register' : 'login'} language={language} mode={registerMode ? 'register' : 'login'} base={base} onSessionChange={refetch} />} />
+              <Route path={loginUrl} element={<LoginPage key={registerMode ? 'register' : 'login'} language={language} mode={registerMode ? 'register' : 'login'} base={base} onSessionChange={() => refetch().unwrap()} />} />
               <Route path={registerUrl} element={<Navigate to={{ pathname: loginUrl, search: legacyRegistration.toString() }} replace />} />
               <Route path={base + '/bookings'} element={<Navigate to={profileUrl} replace />} />
-              <Route path={base + '/hotel/:id'} element={<LegacyHotel />} />
+              {hotelBase !== base + '/hotel' && <Route path={base + '/hotel/:id'} element={<LegacyHotel />} />}
+              {hotelBase !== catalogUrl && <Route path={catalogUrl + '/:id'} element={<LegacyHotel />} />}
               <Route path="*" element={<Navigate to={base} replace />} />
             </Routes>
           </main>

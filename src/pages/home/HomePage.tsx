@@ -1,6 +1,6 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { LuArrowUpRight, LuChevronLeft, LuChevronRight } from 'react-icons/lu'
+import { LuPause, LuPlay, LuArrowUpRight, LuChevronLeft, LuChevronRight } from 'react-icons/lu'
 import { hotels } from '../../aura-catalog'
 import type { Language, Text } from '../../aura-catalog'
 import { useCurrency } from '../../aura-currency'
@@ -9,69 +9,51 @@ import { FavoriteHeart } from '../../shared/FavoriteHeart'
 import { catalogUrl, hotelUrl } from '../../shared/routes'
 import { StaySearch } from '../../shared/search/StaySearch'
 import { TripIdeas } from './TripIdeas'
-import suite from '../../assets/premium/suite.jpg'
-import suiteVideo from '../../assets/premium/suite-video.mp4'
-import terracePoster from '../../assets/premium/terrace-poster.jpg'
-import terraceVideo from '../../assets/premium/terrace-video.mp4'
-import loungePoster from '../../assets/premium/lounge-poster.jpg'
-import loungeVideo from '../../assets/premium/lounge-video.mp4'
+import tour from '../../assets/premium/aura-tour.mp4'
+import suite from '../../assets/premium/suite-poster.jpg'
+import terrace from '../../assets/premium/terrace-poster.jpg'
+import lounge from '../../assets/premium/lounge-poster.jpg'
 
 const featuredHotels = ['the-plaza', 'ritz-paris', 'ritz-london', 'fullerton-bay']
   .flatMap(id => hotels.filter(hotel => hotel.id === id))
 
-const slides = [
-  { photo: suite, video: suiteVideo },
-  { photo: terracePoster, video: terraceVideo },
-  { photo: loungePoster, video: loungeVideo },
-]
-const videoLoadTimeout = 6000
-const fallbackSlideDuration = 5000
-
-function SlideMedia({ photo, video, reducedMotion, onNext }: {
-  photo: string, video: string, reducedMotion: boolean, onNext: () => void,
-}) {
-  const [status, setStatus] = useState<'loading' | 'ready' | 'fallback'>('loading')
-
-  useEffect(() => {
-    if (status === 'ready') return
-    if (status === 'loading') {
-      const timeout = window.setTimeout(() => setStatus('fallback'), videoLoadTimeout)
-      return () => window.clearTimeout(timeout)
-    }
-    if (!reducedMotion) {
-      const timeout = window.setTimeout(onNext, fallbackSlideDuration)
-      return () => window.clearTimeout(timeout)
-    }
-  }, [status, reducedMotion, onNext])
-
-  return (
-    <div className="aura-hero-media" aria-hidden="true">
-      {status === 'fallback' ? <img src={photo} alt="" /> : (
-        <video src={video} muted autoPlay={!reducedMotion} playsInline preload="auto" data-ready={status === 'ready'}
-          onLoadedData={reducedMotion ? () => setStatus('ready') : undefined}
-          onPlaying={() => setStatus('ready')} onWaiting={() => setStatus('loading')}
-          onError={() => setStatus('fallback')} onEnded={reducedMotion ? undefined : onNext} />
-      )}
-    </div>
-  )
-}
+const slides = [suite, terrace, lounge]
+const secondsPerSlide = 4
 
 function Carousel({ language, labels }: { language: Language, labels: Text }) {
   const [active, setActive] = useState(0)
-  const [reducedMotion, setReducedMotion] = useState(() => matchMedia('(prefers-reduced-motion: reduce)').matches)
+  const [paused, setPaused] = useState(() => matchMedia('(prefers-reduced-motion: reduce)').matches)
+  const [failed, setFailed] = useState(false)
+  const video = useRef<HTMLVideoElement>(null)
   const touchStart = useRef<number | null>(null)
-  const slide = slides[active]
-  const move = useCallback((direction: number) => {
-    setActive(index => (index + direction + slides.length) % slides.length)
-  }, [])
-  const next = useCallback(() => move(1), [move])
-
+  const ru = language === 'ru'
+  function select(index: number) {
+    setActive(index)
+    if (video.current) video.current.currentTime = index * secondsPerSlide
+  }
+  function move(direction: number) {
+    select((active + direction + slides.length) % slides.length)
+  }
   useEffect(() => {
     const preference = matchMedia('(prefers-reduced-motion: reduce)')
-    const onChange = () => setReducedMotion(preference.matches)
+    const onChange = () => setPaused(preference.matches)
     preference.addEventListener('change', onChange)
     return () => preference.removeEventListener('change', onChange)
   }, [])
+
+  useEffect(() => {
+    const element = video.current
+    if (failed && !paused) {
+      const timer = window.setInterval(() => setActive(index => (index + 1) % slides.length), secondsPerSlide * 1000)
+      return () => window.clearInterval(timer)
+    }
+    if (!element) return
+    if (paused) element.pause()
+    else element.play().catch(error => {
+      if (error.name === 'NotAllowedError') setPaused(true)
+      else if (error.name !== 'AbortError') setFailed(true)
+    })
+  }, [paused, failed])
 
   return (
     <section
@@ -90,19 +72,29 @@ function Carousel({ language, labels }: { language: Language, labels: Text }) {
         touchStart.current = null
       }}
     >
-      <SlideMedia key={slide.video + reducedMotion} {...slide} reducedMotion={reducedMotion} onNext={next} />
+      <div className="aura-hero-media" aria-hidden="true">
+        {failed ? <img src={slides[active]} alt="" /> :
+          <video ref={video} src={tour} poster={suite} muted playsInline loop preload="auto"
+            onError={() => setFailed(true)} onTimeUpdate={event => {
+              setActive(Math.min(slides.length - 1, Math.floor(event.currentTarget.currentTime / secondsPerSlide)))
+            }} />}
+      </div>
       <div className="aura-hero-content">
         <h1>{labels.headline}</h1>
         <p>{labels.intro}</p>
       </div>
       <div className="aura-slide-controls">
+        <button type="button" className="aura-slide-arrow" onClick={() => setPaused(!paused)}
+          aria-label={paused ? (ru ? 'Воспроизвести' : 'Play') : (ru ? 'Пауза' : 'Pause')}>
+          {paused ? <LuPlay /> : <LuPause />}
+        </button>
         <button type="button" className="aura-slide-arrow" aria-label={labels.previous} onClick={() => move(-1)}><LuChevronLeft /></button>
         <div className="aura-dots">
-          {slides.map(({ photo }, index) => (
-            <button type="button" key={photo} aria-label={`${labels.slide} ${index + 1}`} aria-pressed={index === active} onClick={() => setActive(index)} />
+          {slides.map((photo, index) => (
+            <button type="button" key={photo} aria-label={`${labels.slide} ${index + 1}`} aria-pressed={index === active} onClick={() => select(index)} />
           ))}
         </div>
-        <button type="button" className="aura-slide-arrow" aria-label={labels.next} onClick={next}><LuChevronRight /></button>
+        <button type="button" className="aura-slide-arrow" aria-label={labels.next} onClick={() => move(1)}><LuChevronRight /></button>
       </div>
     </section>
   )

@@ -4,7 +4,9 @@ import { useCurrency } from './aura-currency'
 import { formatMoney } from './aura-money'
 import type { Hotel, Language } from './aura-catalog'
 
-import { bookingKey, cancelBooking, dateTimestamp, dayMs, guestsValid, localDate, nextDate, priceStay, readBookings, saveBookings } from './aura-booking-data'
+import { useBookingsQuery, useBookMutation, useCancelMutation } from './__data__/api'
+import type { Loyalty } from './__data__/api'
+import { dateTimestamp, dayMs, guestsValid, localDate, nextDate, priceStay, readBookings, cancelBooking } from './aura-booking-data'
 import type { Booking, Stay } from './aura-booking-data'
 
 const labels = {
@@ -14,7 +16,7 @@ const labels = {
     arrivalError: 'Выберите сегодняшнюю или более позднюю дату заезда.',
     departureError: 'Дата выезда должна быть позже даты заезда.',
     guestsError: 'Укажите число гостей в пределах вместимости номера.',
-    storageError: 'Не удалось сохранить изменения. Проверьте настройки браузера и попробуйте снова.',
+    storageError: 'Не удалось сохранить изменения. Проверьте цену и баланс бонусов, затем попробуйте ещё раз.',
     unavailable: 'Не удалось открыть список бронирований в этом браузере.',
     confirmed: 'Бронирование создано', bookings: 'Мои бронирования',
     empty: 'Здесь появятся ваши бронирования.', catalog: 'Посмотреть отели',
@@ -29,7 +31,7 @@ const labels = {
     arrivalError: 'Choose a check-in date that is today or later.',
     departureError: 'Choose a check-out date after check-in.',
     guestsError: 'Choose a guest count within the room capacity.',
-    storageError: 'Your changes could not be saved. Check your browser settings and try again.',
+    storageError: 'Your changes could not be saved. Check the price and your points and try again.',
     unavailable: 'Bookings could not be opened in this browser.',
     confirmed: 'Booking created', bookings: 'My bookings',
     empty: 'Your bookings will appear here.', catalog: 'Browse hotels',
@@ -56,7 +58,7 @@ export function BookingForm({
   initialValues,
   initialRoom,
   bookingsUrl,
-  accountId,
+  loyalty,
 }: {
   hotel: Hotel,
   language: Language,
@@ -64,7 +66,7 @@ export function BookingForm({
   initialValues?: Partial<Stay>,
   initialRoom?: string | null,
   bookingsUrl: string,
-  accountId: string,
+  loyalty: Loyalty,
 }) {
   const text = labels[language]
   const currency = useCurrency()
@@ -95,6 +97,13 @@ export function BookingForm({
   const [unavailable, setUnavailable] = useState(false)
 
   const { arrivalError, departureError, guestsError, total } = priceStay({ checkIn, checkOut, guests }, today, capacity, rate)
+  const [book, bookingState] = useBookMutation()
+  const [redeem, setRedeem] = useState(false)
+  const [requestId] = useState(() => crypto.randomUUID())
+  const discount = loyalty?.discount ?? 0
+  const subtotal = Math.round(total * (100 - discount) / 100)
+  const available = Math.min(loyalty?.points ?? 0, subtotal)
+  const points = redeem ? available : 0
   const arrivalInput = useRef<HTMLInputElement>(null)
   const departureInput = useRef<HTMLInputElement>(null)
   const guestsInput = useRef<HTMLInputElement>(null)
@@ -104,7 +113,7 @@ export function BookingForm({
     if (saved) successMessage.current?.focus()
   }, [saved])
 
-  function submit(event: React.FormEvent<HTMLFormElement>) {
+  async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setSubmitted(true)
     setUnavailable(false)
@@ -115,20 +124,10 @@ export function BookingForm({
       return
     }
 
-    const booking: Booking = {
-      id: Array.from(crypto.getRandomValues(new Uint32Array(2)), part => part.toString(16).padStart(8, '0')).join(''),
-      hotelId: hotel.id,
-      hotelName: hotel.name,
-      roomName: room?.name,
-      checkIn,
-      checkOut,
-      guests,
-      total,
-      cancelled: false,
-    }
-
+    if (bookingState.isLoading || !room) return
     try {
-      saveBookings(accountId, [booking, ...readBookings(accountId)])
+      const booking = await book({ id: requestId, hotelId: hotel.id, roomId: room.id, checkIn, checkOut, guests,
+        points, total: subtotal - points }).unwrap()
       setSaved(booking)
     } catch {
       setUnavailable(true)
@@ -209,47 +208,38 @@ export function BookingForm({
               {submitted && guestsError && <span className="aura-booking-error" id={formId + '-guests'}>{text.guestsError}</span>}
             </label>
           </div>
+          {discount > 0 && <p>Aura Club · {loyalty.level} −{discount}%</p>}
+          {available > 0 && !arrivalError && !departureError && <label className="aura-redeem">
+            <input type="checkbox" checked={redeem} onChange={event => setRedeem(event.target.checked)} />
+            {language === 'ru' ? 'Списать бонусы' : 'Redeem points'} · −{formatMoney(available, language, currency)}
+          </label>}
           <div className="aura-booking-total" aria-live="polite">
             <span>{text.nightly} {formatMoney(rate, language, currency)}</span>
-            {!arrivalError && !departureError && <strong>{text.total} {formatMoney(total, language, currency)}</strong>}
+            {!arrivalError && !departureError && <strong>{text.total} {formatMoney(subtotal - points, language, currency)}</strong>}
           </div>
           {unavailable && <p className="aura-booking-error" role="alert">{text.storageError}</p>}
-          <button type="submit" className="aura-button">{text.book}</button>
+          <button type="submit" className="aura-button" disabled={bookingState.isLoading}>{text.book}</button>
         </form>
       )}
     </section>
   )
 }
 
-export function BookingList({ language, catalogUrl, accountId }: { language: Language, catalogUrl: string, accountId: string }) {
+export function BookingList({ language, catalogUrl, accountId, today }: { language: Language, catalogUrl: string, accountId: string, today: string }) {
   const text = labels[language]
   const currency = useCurrency()
-  const [bookings, setBookings] = useState<Booking[]>([])
+  const { data = [], isError, isLoading } = useBookingsQuery(accountId, { pollingInterval: 30000, refetchOnFocus: true })
+  const [cancelRemote, cancellation] = useCancelMutation()
+  const [legacy, setLegacy] = useState<Booking[]>(() => {
+    try { return readBookings(accountId) } catch { return [] }
+  })
+  const bookings = [...data, ...legacy]
   const [pending, setPending] = useState<string | null>(null)
   const [error, setError] = useState<'load' | 'save' | null>(null)
   const [cancelled, setCancelled] = useState<string | null>(null)
   const confirmButton = useRef<HTMLButtonElement>(null)
   const cancelTrigger = useRef<HTMLButtonElement | null>(null)
   const statusTarget = useRef<HTMLSpanElement>(null)
-
-  useEffect(() => {
-    function refresh() {
-      try {
-        setBookings(readBookings(accountId))
-        setError(null)
-      } catch {
-        setError('load')
-      }
-    }
-
-    function sync(event: StorageEvent) {
-      if (event.key === bookingKey(accountId) || event.key === null) refresh()
-    }
-
-    refresh()
-    window.addEventListener('storage', sync)
-    return () => window.removeEventListener('storage', sync)
-  }, [accountId])
 
   useEffect(() => {
     if (pending) confirmButton.current?.focus()
@@ -259,9 +249,10 @@ export function BookingList({ language, catalogUrl, accountId }: { language: Lan
     if (cancelled) statusTarget.current?.focus()
   }, [cancelled])
 
-  function cancel(id: string) {
+  async function cancel(id: string) {
     try {
-      setBookings(cancelBooking(accountId, id))
+      if (legacy.some(item => item.id === id)) setLegacy(cancelBooking(accountId, id))
+      else await cancelRemote(id).unwrap()
       setPending(null)
       setCancelled(id)
       setError(null)
@@ -272,8 +263,9 @@ export function BookingList({ language, catalogUrl, accountId }: { language: Lan
 
   return (
     <>
-      {error && <p className="aura-booking-error" role="alert">{error === 'load' ? text.unavailable : text.storageError}</p>}
-      {bookings.length === 0 && !error ? (
+      {isLoading && <p role="status">{language === 'ru' ? 'Загрузка…' : 'Loading…'}</p>}
+      {(error || isError) && <p className="aura-booking-error" role="alert">{isError ? text.unavailable : text.storageError}</p>}
+      {bookings.length === 0 && !error && !isLoading && !isError ? (
         <div className="aura-empty">
           <p>{text.empty}</p>
           <Link className="aura-button" to={catalogUrl}>{text.catalog}</Link>
@@ -289,9 +281,11 @@ export function BookingList({ language, catalogUrl, accountId }: { language: Lan
                 tabIndex={cancelled === booking.id ? -1 : undefined}
                 ref={cancelled === booking.id ? statusTarget : undefined}
               >
-                {booking.cancelled ? text.cancelled : text.active}
+                {booking.cancelled ? text.cancelled : booking.checkOut <= today ? (language === 'ru' ? 'Завершена' : 'Completed') : text.active}
               </span>
+              {legacy.includes(booking) && <p>{language === 'ru' ? 'Архив этого устройства' : 'Device archive'}</p>}
               <dl className="aura-booking-details">
+                {!!booking.points && <div><dt>Aura Club</dt><dd>−{booking.points}</dd></div>}
                 {booking.roomName && <div><dt>{text.room}</dt><dd>{booking.roomName[language]}</dd></div>}
                 <div><dt>{text.number}</dt><dd>{booking.id.slice(0, 8).toUpperCase()}</dd></div>
                 <div><dt>{text.checkIn}</dt><dd>{formatDate(booking.checkIn, language)}</dd></div>
@@ -300,7 +294,7 @@ export function BookingList({ language, catalogUrl, accountId }: { language: Lan
                 <div><dt>{text.nights}</dt><dd>{(dateTimestamp(booking.checkOut) - dateTimestamp(booking.checkIn)) / dayMs}</dd></div>
                 <div><dt>{text.total}</dt><dd>{formatMoney(booking.total, language, currency)}</dd></div>
               </dl>
-              {!booking.cancelled && (
+              {!booking.cancelled && booking.checkOut > today && (
                 <div className="aura-booking-actions">
                   <button
                     className="aura-quiet-button"
@@ -317,7 +311,7 @@ export function BookingList({ language, catalogUrl, accountId }: { language: Lan
                   {pending === booking.id && (
                     <div className="aura-booking-confirm">
                       <p>{text.cancelPrompt}</p>
-                      <button className="aura-quiet-button" ref={confirmButton} type="button" onClick={() => cancel(booking.id)}>
+                      <button className="aura-quiet-button" ref={confirmButton} disabled={cancellation.isLoading} type="button" onClick={() => cancel(booking.id)}>
                         {text.confirmCancel}
                       </button>
                       <button className="aura-quiet-button" type="button" onClick={() => {

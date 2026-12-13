@@ -1,14 +1,13 @@
-const { createHash, randomBytes, randomUUID } = require('node:crypto')
+const { randomUUID } = require('node:crypto')
 const { Router } = require('express')
 const { z } = require('zod')
 const { readHotels, addHotel, photoDirectory } = require('./hotels-store')
-const { credentials, hasAdmins, verifyAdmin } = require('./admin-accounts')
+const { credentials, hasAdmins, verifyAdmin, addAdmin } = require('./admin-accounts')
 const amenityGroups = require('../../src/aura-amenity-groups.json')
 
 const router = Router()
-const cookie = 'auraAdminSession'
-const lifetime = 8 * 60 * 60 * 1000
-const sessions = new Map()
+const { sessions, digest } = require('./database')
+const session = sessions('admin', 'auraAdminSession', 8)
 const attempts = new Map()
 const loginWindow = 15 * 60 * 1000
 const photoPrefix = 'data:image/jpeg;base64,'
@@ -40,17 +39,8 @@ const hotelDetails = z.object({
   description: z.object({ ru: text(1000), en: text(1000) }),
 })
 
-function digest(value) {
-  return createHash('sha256').update(value).digest()
-}
-
-function sessionKey(request) {
-  const token = request.cookies?.[cookie]
-  return typeof token === 'string' ? digest(token).toString('hex') : undefined
-}
-
 function isAdmin(request) {
-  return (sessions.get(sessionKey(request)) ?? 0) > Date.now()
+  return Boolean(session.owner(request))
 }
 
 function requireAdmin(request, response, next) {
@@ -93,22 +83,30 @@ router.post('/admin/login', async (request, response, next) => {
     }
 
     if (attempts.get(ip) === attempt) attempts.delete(ip)
-    sessions.delete(sessionKey(request))
-    for (const [key, expires] of sessions) if (expires <= now) sessions.delete(key)
-    const token = randomBytes(32).toString('hex')
-    sessions.set(digest(token).toString('hex'), now + lifetime)
-    return response.cookie(cookie, token, {
-      httpOnly: true, sameSite: 'strict', secure: request.secure, path: '/api/admin', maxAge: lifetime,
-    }).json({ signedIn: true })
+    session.start(request, response, digest(parsed.data.email))
+    return response.json({ signedIn: true })
   } catch (error) {
     return next(error)
   }
 })
 
-router.post('/admin/logout', (request, response) => {
-  sessions.delete(sessionKey(request))
-  response.clearCookie(cookie, { path: '/api/admin', httpOnly: true, sameSite: 'strict', secure: request.secure })
-    .json({ signedIn: false })
+router.post('/admin/register', async (req, res, next) => {
+  const result = credentials.extend({ code: z.string().regex(/^[a-f0-9]{48}$/) }).safeParse(req.body)
+  if (!result.success) return res.status(400).json({ error: 'invalid_invite' })
+  const { email, password, code } = result.data
+  try {
+    if (!await addAdmin(email, password, code)) return res.status(403).json({ error: 'invalid_invite' })
+    session.start(req, res, digest(email))
+    res.status(201).json({ signedIn: true })
+  } catch (error) {
+    if (error.code === 'EEXIST') return res.status(409).json({ error: 'invalid_invite' })
+    next(error)
+  }
+})
+
+router.post('/admin/logout', (req, res) => {
+  session.end(req, res)
+  res.json({ signedIn: false })
 })
 
 router.post('/admin/hotels', (request, response) => {
@@ -128,7 +126,7 @@ router.post('/admin/hotels', (request, response) => {
     if (!valid) return response.status(400).json({ error: 'invalid_photo' })
   }
   const hotel = addHotel({
-    ...details, city, id, photo: photoBytes ? request.baseUrl + '/hotels/photos/' + id : photo,
+    ...details, city, id, photo: photoBytes ? (process.env.AURA_COOKIE_PATH || request.baseUrl) + '/hotels/photos/' + id : photo,
     price: Math.min(...rooms.map(room => room.price)),
     maxGuests: Math.max(...rooms.map(room => room.maxGuests)),
     rooms: rooms.map(room => ({ ...room, id: randomUUID(), amenities: [...new Set(room.amenities)] })),

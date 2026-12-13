@@ -52,7 +52,10 @@ pipeline {
 
                 stage('build') {
                     steps {
-                        sh 'npm run build'
+                        sh 'npm run build:prod'
+                        sh 'test -s dist/index.js'
+                        sh 'npm run build:apps'
+                        archiveArtifacts artifacts: 'dist/apps/**', fingerprint: true, onlyIfSuccessful: true
                     }
                 }
             }

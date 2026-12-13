@@ -1,0 +1,8 @@
+**
+!server.js
+!package*.json
+!.npmrc
+!scripts/*.js
+!stubs/api/*.js
+!src/aura-*.json
+!src/aura-sample-rooms.cjs

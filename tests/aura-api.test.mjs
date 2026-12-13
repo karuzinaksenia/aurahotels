@@ -1,0 +1,127 @@
+import test, { after, before } from 'node:test'
+import assert from 'node:assert/strict'
+import { mkdtempSync, rmSync, writeFileSync, mkdirSync } from 'node:fs'
+import { randomUUID, scryptSync } from 'node:crypto'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { once } from 'node:events'
+import { createRequire } from 'node:module'
+
+const require = createRequire(import.meta.url)
+const dir = mkdtempSync(join(tmpdir(), 'aura-db-'))
+process.env.AURA_DATA_DIR = dir
+process.env.AURA_WEB_ORIGIN = 'https://ift-1.brojs.ru'
+const guest = { name: 'Test Guest', email: 'guest@example.org', password: 'a-test-pass-12345' }
+const admin = { email: 'staff@example.org', password: 'another-test-456' }
+const legacy = { salt: 'tmp', passwordHash: scryptSync(guest.password, 'tmp', 64).toString('hex') }
+writeFileSync(join(dir,'accounts.json'), JSON.stringify([{ ...legacy, id: randomUUID(), name: 'Test', email: 'old@example.org' }]))
+mkdirSync(join(dir,'admins'))
+let url, server
+async function start() {
+  server = require('../server').listen(0, '127.0.0.1')
+  await once(server, 'listening')
+  url = 'http://127.0.0.1:' + server.address().port + '/api'
+}
+async function stop() {
+  await new Promise(resolve => server.close(resolve))
+  require('../stubs/api/database').db.close()
+  for (const key of Object.keys(require.cache)) if (key.includes('/stubs/api/') || key === require.resolve('../server')) delete require.cache[key]
+}
+before(start)
+after(async () => { await stop(); rmSync(dir, { recursive: true, force: true }) })
+
+function device() {
+  const cookies = new Map()
+  return async (path, status, body, method = body ? 'POST' : 'GET') => {
+    const response = await fetch(url + path, { method, headers: {
+      'content-type': 'application/json', cookie: [...cookies.values()].join('; '),
+    }, body: JSON.stringify(body) })
+    for (const cookie of response.headers.getSetCookie()) {
+      assert.match(cookie, /HttpOnly/i)
+      cookies.set(cookie.split('=')[0], cookie.split(';')[0])
+    }
+    const result = await response.json()
+    assert.equal(response.status, status, path + ' ' + (result?.error || ''))
+    return result
+  }
+}
+
+test('migrates an existing JSON account and rejects duplicate email', async () => {
+  const client = device()
+  const old = await client('/accounts/login', 200, { ...guest, email: 'old@example.org' })
+  assert.equal(old.name, 'Test')
+  assert.equal(old.passwordHash, undefined)
+  await client('/accounts/register', 409, { ...guest, email: 'OLD@example.org' })
+})
+
+test('two devices, independent logout, session and profile survive database reopen', async () => {
+  const a = device(), b = device(), anonymous = device()
+  const user = await a('/accounts/register', 201, guest)
+  await b('/accounts/login', 401, { ...guest, password: 'incorrect' })
+  const second = await b('/accounts/login', 200, guest)
+  assert.equal(second.id, user.id)
+  const data = { name: 'Ирина', city: 'Казань', birthday: '1996' + user.today.slice(4), avatar: '' }
+  await a('/accounts/profile', 400, { ...data, birthday: '2021-02-29' }, 'PUT')
+  await anonymous('/accounts/profile', 401, data, 'PUT')
+  await a('/accounts/profile', 200, data, 'PUT')
+  await a('/accounts/favorites/ritz-paris', 200, { saved: true }, 'PUT')
+  await a('/accounts/favorites/import', 400, { owner: 'other', ids: ['ritz-london'] })
+  await a('/accounts/favorites/import', 200, { owner: user.id, ids: ['ritz-london', 'ritz-london', 'no-hotel'] })
+  await a('/accounts/logout', 200, {})
+  assert.equal(await a('/accounts/session', 200), null)
+  await stop()
+  await start()
+  const profile = await b('/accounts/session', 200)
+  assert.equal(profile.city, data.city)
+  assert.deepEqual(profile.favorites.sort(), ['ritz-london', 'ritz-paris'])
+  assert.equal(profile.loyalty.points, 3000)
+})
+
+test('server prices bookings, prevents duplicate spending and refunds only to the owner', async () => {
+  const a = device(), other = device()
+  const user = await a('/accounts/login', 200, guest)
+  const next = new Date(Date.parse(user.today) + 86400000).toISOString().slice(0, 10)
+  const stay = { id: randomUUID(), hotelId: 'ritz-paris', roomId: 'standard', checkIn: user.today,
+    checkOut: next, guests: 2, total: 153000, points: 3000 }
+  await a('/accounts/bookings', 409, { ...stay, total: 1 })
+  await a('/accounts/bookings', 400, { ...stay, guests: 6 })
+  const booking = await a('/accounts/bookings', 201, stay)
+  await a('/accounts/bookings', 201, stay)
+  await a('/accounts/bookings', 409, { ...stay, id: randomUUID() })
+  const b = device()
+  await b('/accounts/login', 200, guest)
+  assert.equal((await b('/accounts/session', 200)).loyalty.points, 0)
+  assert.equal((await b('/accounts/bookings', 200)).length, 1)
+  await b('/accounts/profile', 409, { name: guest.name, city: '', birthday: '', avatar: '' }, 'PUT')
+  await other('/accounts/register', 201, { ...guest, email: 'someone@example.org' })
+  assert.deepEqual(await other('/accounts/bookings', 200), [])
+  const cancel = '/accounts/bookings/' + booking.id + '/cancel'
+  await other(cancel, 404, {})
+  await b(cancel, 200, {})
+  assert.equal((await a('/accounts/session', 200)).loyalty.points, 3000)
+})
+
+test('admin invitation is bound to email, consumed once and isolated from guest sessions', async () => {
+  const a = device(), b = device()
+  await a('/accounts/login', 200, guest)
+  await a('/admin/hotels', 401, {})
+  const code = require('../stubs/api/admin-accounts').invite(admin.email)
+  await a('/admin/register', 403, { ...guest, code })
+  await a('/admin/register', 201, { ...admin, code })
+  await b('/admin/register', 403, { ...admin, code })
+  await b('/admin/login', 200, admin)
+  await a('/admin/logout', 200, {})
+  assert.equal((await a('/admin/session', 200)).signedIn, false)
+  assert.equal((await b('/admin/session', 200)).signedIn, true)
+  assert.equal((await a('/accounts/session', 200)).email, guest.email)
+  assert.equal(await b('/accounts/session', 200), null)
+})
+
+test('only the configured web origin may use the credentialed API', async () => {
+  const origin = process.env.AURA_WEB_ORIGIN
+  const allowed = await fetch(url + '/accounts/profile', { method: 'OPTIONS', headers: { origin } })
+  assert.equal(allowed.headers.get('access-control-allow-origin'), origin)
+  assert.equal(allowed.headers.get('access-control-allow-credentials'), 'true')
+  const denied = await fetch(url + '/accounts/logout', { method: 'POST', headers: { origin: 'https://example.org' } })
+  assert.equal(denied.status, 403)
+})

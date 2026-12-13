@@ -1,3 +1,4 @@
+import { getAuraConfig } from '../__data__/brojs'
 import { URLs } from '../__data__/urls'
 
 export const base = URLs.baseUrl
@@ -8,5 +9,6 @@ export const adminUrl = base + '/admin'
 export const supportUrl = base + '/support'
 export const faqUrl = supportUrl + '/faq'
 export const registerUrl = base + '/register'
-export const hotelUrl = (id: string) => catalogUrl + '/' + id
+export const hotelBase = getAuraConfig('hotelBase') || catalogUrl
+export const hotelUrl = (id: string) => hotelBase + '/' + id
 export const hotelRoute = hotelUrl(':id')

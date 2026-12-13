@@ -74,7 +74,7 @@ export function HotelPage({ language, labels, user }: {
                   ))}
                 </ul>
               </div>}
-              {user ? <BookingForm key={item.id} hotel={item} language={language} initialValues={readStay(params)} initialRoom={params.get('room')} bookingsUrl={profileUrl} accountId={user.id} /> : (
+              {user ? <BookingForm key={item.id + user.id} hotel={item} language={language} initialValues={readStay(params)} initialRoom={params.get('room')} bookingsUrl={profileUrl} loyalty={user.loyalty} today={user.today} /> : (
                 <div className="aura-booking-panel"><p>{account.loginToBook}</p><Link className="aura-button" to={signInForRoom()}>{account.login}</Link></div>
               )}
             </div>
