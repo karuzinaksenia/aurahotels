@@ -48,6 +48,7 @@ async function account(id) {
 }
 
 router.get('/accounts/session', async (req, res) => {
+  session.probe(req, res)
   const id = await session.owner(req)
   res.json(id ? await account(id) : null)
 })

@@ -6,7 +6,7 @@ function origin(req, res, next) {
     res.set({
       'Access-Control-Allow-Origin': source,
       'Access-Control-Allow-Credentials': 'true',
-      'Access-Control-Allow-Headers': 'Content-Type',
+      'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Aura-Session',
       'Access-Control-Allow-Methods': 'GET, POST, PUT, OPTIONS',
     })
     if (req.method === 'OPTIONS') return res.sendStatus(204)
@@ -26,4 +26,9 @@ function cookieOptions(req, suffix) {
     path: (process.env.AURA_COOKIE_PATH || req.baseUrl || '/api') + suffix,
   }
 }
-module.exports = { origin, cookieOptions }
+// Only the explicitly configured cross-site SPA can request a tab session.
+function crossSiteApp(req) {
+  const origin = req.get('Origin')
+  return process.env.AURA_CROSS_SITE === '1' && origin?.startsWith('https://') && origin === process.env.AURA_WEB_ORIGIN
+}
+module.exports = { origin, cookieOptions, crossSiteApp }

@@ -66,6 +66,7 @@ router.get('/hotels/photos/:id', async (request, response) => {
 })
 
 router.get('/admin/session', async (request, response) => {
+  session.probe(request, response)
   response.set('Cache-Control', 'no-store').json({ signedIn: await isAdmin(request) })
 })
 

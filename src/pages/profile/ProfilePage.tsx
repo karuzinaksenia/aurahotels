@@ -2,7 +2,7 @@ import { hotelUrl } from '../../shared/routes'
 import { MemberPanel } from './MemberPanel'
 import React, { useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { useLogoutMutation, useUpdateProfileMutation } from '../../__data__/api'
+import { sessions, useLogoutMutation, useUpdateProfileMutation } from '../../__data__/api'
 import type { Account } from '../../__data__/api'
 import { BookingList } from '../../aura-bookings'
 import type { Language } from '../../aura-catalog'
@@ -45,6 +45,9 @@ export function ProfilePage({ language, base, user, favorites, onSessionChange }
         <button type="button" className="aura-quiet-button" onClick={signOut} disabled={isLoading}>{text.logout}</button>
       </div>
       {error && <p role="alert" className="aura-booking-error">{text.error}</p>}
+      {sessions.inTab('accounts') && <p className="aura-muted">{language === 'ru'
+        ? 'Вход действует в этой вкладке. После перезагрузки страницы войдите снова.'
+        : 'Signed in for this tab. Sign in again after reloading the page.'}</p>}
       <MemberPanel key={'profile-' + user.id} language={language} user={user} save={data => update(data).unwrap()} />
       <div className="aura-profile-tabs">
         <button type="button" className="aura-quiet-button" aria-pressed={!showFavorites} onClick={() => setParams({})}>{text.bookings}</button>
