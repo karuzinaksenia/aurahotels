@@ -1,0 +1,12 @@
+# In the HTTPS server for ift-1.brojs.ru, use the actual assigned prefix here
+# and in AURA_COOKIE_PATH and she-wolves.api. Keep the public prefix upstream.
+location ^~ /ms/aurahotels/ {
+    proxy_pass http://127.0.0.1:8080;
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_set_header X-Forwarded-For $remote_addr;
+    client_max_body_size 12m;
+    proxy_read_timeout 35s;
+    proxy_cache off;
+    proxy_intercept_errors off;
+}

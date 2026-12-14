@@ -52,10 +52,12 @@ pipeline {
 
                 stage('build') {
                     steps {
-                        sh 'npm run build:prod'
+                        sh 'VERSION="${VERSION:-${GIT_TAG:-main}}" npm run build:prod'
                         sh 'test -s dist/index.js'
-                        sh 'npm run build:apps'
-                        archiveArtifacts artifacts: 'dist/apps/**', fingerprint: true, onlyIfSuccessful: true
+                        sh 'VERSION="${VERSION:-${GIT_TAG:-main}}" npm run build:apps'
+                        sh 'npm run pack:api'
+                        archiveArtifacts artifacts: 'artifacts/aurahotels-api.tar.gz', fingerprint: true, onlyIfSuccessful: true
+                        archiveArtifacts artifacts: 'dist/**', fingerprint: true, onlyIfSuccessful: true
                     }
                 }
             }

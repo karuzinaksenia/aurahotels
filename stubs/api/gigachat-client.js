@@ -1,3 +1,4 @@
+const { gigaDispatcher } = require('./gigachat-tls')
 const { randomUUID } = require('node:crypto')
 
 const config = {
@@ -10,10 +11,28 @@ const oauthTimeout = 7000
 let tokenCache
 let tokenRequest
 
+function errorCode(error) {
+  const code = error.cause?.code || error.code
+  if (Number.isInteger(error.status)) return 'HTTP ' + error.status
+  if (error.name === 'TimeoutError') return 'TIMEOUT'
+  return typeof code === 'string' && /^[A-Z0-9_]{2,64}$/.test(code) ? code : 'REQUEST_FAILED'
+}
+
 async function requestJson(url, options) {
+  try {
+    return await fetchJson(url, options)
+  } catch (error) {
+    // The response body, request headers and the guest's message must stay private.
+    console.warn('GigaChat', url === config.oauthUrl ? 'OAuth' : 'API', errorCode(error))
+    throw error
+  }
+}
+
+async function fetchJson(url, options) {
   const response = await fetch(url, {
     ...options,
     redirect: 'error',
+    dispatcher: gigaDispatcher(),
     headers: {
       Accept: 'application/json',
       'User-Agent': 'AuraHotels/1.0',
@@ -116,4 +135,15 @@ function toolArguments(response, name) {
   }
 }
 
-module.exports = { gigaCredentials, callGigaTool, toolArguments }
+async function checkModels() {
+  const credentials = gigaCredentials()
+  if (!credentials) throw new Error('Missing credentials')
+  const token = await accessToken(credentials)
+  const result = await requestJson(new URL('/v1/models', config.chatUrl).href, {
+    method: 'GET', signal: AbortSignal.timeout(oauthTimeout),
+    headers: { Authorization: 'Bearer ' + token },
+  })
+  return result.data.some(item => item.id === config.model)
+}
+
+module.exports = { gigaCredentials, callGigaTool, toolArguments, checkModels, errorCode, config: Object.freeze(config) }

@@ -28,6 +28,8 @@ function requestAssistant(message) {
 function mockGigaChat(t, argumentsFromModel, status = 200) {
   process.env.GIGA_AUTH = 'test-credential-' + ++credentialId
   return t.mock.method(globalThis, 'fetch', async (url, options) => {
+    assert.ok(options.dispatcher)
+    assert.equal(options.redirect, 'error')
     if (new URL(url).pathname.endsWith('/oauth')) {
       return Response.json({ access_token: 'test-token', expires_at: Date.now() + 60000 })
     }

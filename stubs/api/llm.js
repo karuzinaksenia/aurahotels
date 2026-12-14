@@ -5,9 +5,7 @@ const { Agent } = require('node:https');
 const { Ollama } = require("@langchain/ollama");
 
 
-const httpsAgent = new Agent({
-    rejectUnauthorized: false,
-});
+const httpsAgent = new Agent(require('./gigachat-tls').tlsOptions());
 
 const llm = new GigaChat({
     model: 'GigaChat-2-Max',

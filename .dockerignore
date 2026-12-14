@@ -1,8 +1,9 @@
 **
 !server.js
-!package*.json
+!deploy/package*.json
 !.npmrc
 !scripts/*.js
 !stubs/api/*.js
 !src/aura-*.json
 !src/aura-sample-rooms.cjs
+!stubs/api/certs/russian-trusted-root-ca.pem

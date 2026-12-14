@@ -1,4 +1,5 @@
-const { DatabaseSync } = require('node:sqlite')
+const native = require('node:module').isBuiltin('node:sqlite')
+const { DatabaseSync } = native ? require('node:sqlite') : require('./sqlite-compat')
 const { createHash, randomBytes } = require('node:crypto')
 const { existsSync, mkdirSync, readdirSync, readFileSync } = require('node:fs')
 const { resolve } = require('node:path')
@@ -22,7 +23,7 @@ function atomic(callback) {
 
 db.exec(`
   PRAGMA busy_timeout=5000;
-  PRAGMA journal_mode=WAL;
+  PRAGMA journal_mode=${native ? 'WAL' : 'DELETE'};
   PRAGMA foreign_keys=ON;
   CREATE TABLE IF NOT EXISTS guests (
     id TEXT PRIMARY KEY, email TEXT NOT NULL UNIQUE COLLATE NOCASE,

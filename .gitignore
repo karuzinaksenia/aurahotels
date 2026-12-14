@@ -134,3 +134,4 @@ dist
 
 # Local demo accounts
 .aura-data/
+/artifacts/
