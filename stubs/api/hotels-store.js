@@ -6,6 +6,8 @@ const hotelFile = resolve(directory, 'hotels.json')
 const photoDirectory = resolve(directory, 'hotel-photos')
 
 function readHotels() {
+  const { db, postgres } = require('./database')
+  if (postgres) return db.prepare('SELECT details FROM added_hotels ORDER BY created').all().then(rows => rows.map(row => row.details))
   try {
     return JSON.parse(readFileSync(hotelFile, 'utf8'))
   } catch (error) {
@@ -15,6 +17,9 @@ function readHotels() {
 }
 
 function addHotel(hotel, photoBytes) {
+  const { db, postgres } = require('./database')
+  if (postgres) return db.prepare('INSERT INTO added_hotels(id,details,photo) VALUES(?,?,?)')
+    .run(hotel.id, JSON.stringify(hotel), photoBytes ?? null).then(() => hotel)
   const hotels = readHotels()
   mkdirSync(directory, { recursive: true, mode: 0o700 })
   const photoFile = resolve(photoDirectory, hotel.id + '.jpg')

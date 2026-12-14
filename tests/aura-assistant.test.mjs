@@ -5,6 +5,7 @@ import { join } from 'node:path'
 import { after, test } from 'node:test'
 
 const directory = mkdtempSync(join(tmpdir(), 'aura-assistant-test-'))
+process.env.DATABASE_URL = ''
 process.env.AURA_DATA_DIR = directory
 delete process.env.GIGACHAT_CREDENTIALS
 let credentialId = 0

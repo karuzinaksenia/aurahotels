@@ -1,12 +1,12 @@
 const { randomUUID } = require('node:crypto')
-const { Router } = require('express')
+const Router = require('./async-router')
 const { z } = require('zod')
 const { readHotels, addHotel, photoDirectory } = require('./hotels-store')
 const { credentials, hasAdmins, verifyAdmin, addAdmin } = require('./admin-accounts')
 const amenityGroups = require('../../src/aura-amenity-groups.json')
 
 const router = Router()
-const { sessions, digest } = require('./database')
+const { sessions, digest, db, postgres } = require('./database')
 const session = sessions('admin', 'auraAdminSession', 8)
 const attempts = new Map()
 const loginWindow = 15 * 60 * 1000
@@ -39,35 +39,40 @@ const hotelDetails = z.object({
   description: z.object({ ru: text(1000), en: text(1000) }),
 })
 
-function isAdmin(request) {
-  return Boolean(session.owner(request))
+async function isAdmin(request) {
+  return Boolean(await session.owner(request))
 }
 
-function requireAdmin(request, response, next) {
+async function requireAdmin(request, response, next) {
   response.set('Cache-Control', 'no-store')
-  if (!isAdmin(request)) return response.status(401).json({ error: 'admin_required' })
+  if (!await isAdmin(request)) return response.status(401).json({ error: 'admin_required' })
   return next()
 }
 
-router.get('/hotels/added', (_request, response) => {
-  response.set('Cache-Control', 'no-store').json(readHotels())
+router.get('/hotels/added', async (_request, response) => {
+  response.set('Cache-Control', 'no-store').json(await readHotels())
 })
 
-router.get('/hotels/photos/:id', (request, response) => {
+router.get('/hotels/photos/:id', async (request, response) => {
   if (!hotelPhotoId.test(request.params.id)) return response.sendStatus(404)
+  if (postgres) {
+    const row = await db.prepare('SELECT photo FROM added_hotels WHERE id=?').get(request.params.id)
+    if (!row?.photo) return response.sendStatus(404)
+    return response.set('X-Content-Type-Options', 'nosniff').type('image/jpeg').send(row.photo)
+  }
   return response.sendFile(request.params.id + '.jpg', {
     root: photoDirectory, maxAge: '1d', headers: { 'X-Content-Type-Options': 'nosniff' },
   })
 })
 
-router.get('/admin/session', (request, response) => {
-  response.set('Cache-Control', 'no-store').json({ signedIn: isAdmin(request) })
+router.get('/admin/session', async (request, response) => {
+  response.set('Cache-Control', 'no-store').json({ signedIn: await isAdmin(request) })
 })
 
 router.post('/admin/login', async (request, response, next) => {
   response.set('Cache-Control', 'no-store')
   try {
-    if (!hasAdmins()) return response.status(503).json({ error: 'admin_not_configured' })
+    if (!await hasAdmins()) return response.status(503).json({ error: 'admin_not_configured' })
 
     const now = Date.now()
     for (const [ip, attempt] of attempts) if (attempt.until <= now) attempts.delete(ip)
@@ -83,7 +88,7 @@ router.post('/admin/login', async (request, response, next) => {
     }
 
     if (attempts.get(ip) === attempt) attempts.delete(ip)
-    session.start(request, response, digest(parsed.data.email))
+    await session.start(request, response, digest(parsed.data.email))
     return response.json({ signedIn: true })
   } catch (error) {
     return next(error)
@@ -96,7 +101,7 @@ router.post('/admin/register', async (req, res, next) => {
   const { email, password, code } = result.data
   try {
     if (!await addAdmin(email, password, code)) return res.status(403).json({ error: 'invalid_invite' })
-    session.start(req, res, digest(email))
+    await session.start(req, res, digest(email))
     res.status(201).json({ signedIn: true })
   } catch (error) {
     if (error.code === 'EEXIST') return res.status(409).json({ error: 'invalid_invite' })
@@ -104,13 +109,13 @@ router.post('/admin/register', async (req, res, next) => {
   }
 })
 
-router.post('/admin/logout', (req, res) => {
-  session.end(req, res)
+router.post('/admin/logout', async (req, res) => {
+  await session.end(req, res)
   res.json({ signedIn: false })
 })
 
-router.post('/admin/hotels', (request, response) => {
-  if (!isAdmin(request)) return response.status(401).json({ error: 'admin_required' })
+router.post('/admin/hotels', async (request, response) => {
+  if (!await isAdmin(request)) return response.status(401).json({ error: 'admin_required' })
   const parsed = hotelDetails.safeParse(request.body)
   if (!parsed.success) return response.status(400).json({ error: 'invalid_hotel' })
   const { photo, rooms, amenities, ...details } = parsed.data
@@ -125,7 +130,7 @@ router.post('/admin/hotels', (request, response) => {
       photoBytes.subarray(-2).equals(Buffer.from([0xff, 0xd9]))
     if (!valid) return response.status(400).json({ error: 'invalid_photo' })
   }
-  const hotel = addHotel({
+  const hotel = await addHotel({
     ...details, city, id, photo: photoBytes ? (process.env.AURA_COOKIE_PATH || request.baseUrl) + '/hotels/photos/' + id : photo,
     price: Math.min(...rooms.map(room => room.price)),
     maxGuests: Math.max(...rooms.map(room => room.maxGuests)),

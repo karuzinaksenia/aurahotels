@@ -1,4 +1,4 @@
-const { Router } = require('express')
+const Router = require('./async-router')
 const { z } = require('zod')
 const { requireAdmin } = require('./admin')
 const { readCatalogue } = require('./catalogue-source')
@@ -20,41 +20,41 @@ const reviewInput = z.object({
   images: z.array(photo).max(3),
 })
 
-router.get('/hotels/ratings', (_request, response) => {
-  response.set('Cache-Control', 'no-store').json(readReviewRatings())
+router.get('/hotels/ratings', async (_request, response) => {
+  response.set('Cache-Control', 'no-store').json(await readReviewRatings())
 })
 
-router.get('/hotels/:hotelId/reviews', (request, response) => {
-  response.set('Cache-Control', 'no-store').json(reviews.read().filter(review => review.hotelId === request.params.hotelId))
+router.get('/hotels/:hotelId/reviews', async (request, response) => {
+  response.set('Cache-Control', 'no-store').json((await reviews.read({ hotelId: request.params.hotelId })).filter(review => review.hotelId === request.params.hotelId))
 })
 
-router.post('/hotels/:hotelId/reviews', (request, response) => {
+router.post('/hotels/:hotelId/reviews', async (request, response) => {
   const parsed = reviewInput.safeParse(request.body)
   if (!parsed.success) return response.status(400).json({ error: 'invalid_review' })
   const hotelId = request.params.hotelId
-  if (!readCatalogue().some(hotel => hotel.id === hotelId)) return response.status(404).json({ error: 'hotel_not_found' })
-  const all = reviews.read()
+  if (!(await readCatalogue()).some(hotel => hotel.id === hotelId)) return response.status(404).json({ error: 'hotel_not_found' })
+  const all = await reviews.read({ hotelId: request.params.hotelId })
   const duplicate = all.find(review => review.hotelId === hotelId && review.id === parsed.data.id)
   if (duplicate) return response.json(duplicate)
   const review = { ...parsed.data, hotelId, createdAt: new Date().toISOString() }
-  reviews.write([review, ...all])
+  await reviews.save(review)
   return response.status(201).json(review)
 })
 
-router.get('/admin/reviews', requireAdmin, (_request, response) => {
-  const hotels = new Map(readCatalogue().map(hotel => [hotel.id, hotel.name]))
-  return response.json(reviews.read().map(({ images, ...review }) => ({ ...review, hotelName: hotels.get(review.hotelId) ?? review.hotelId })))
+router.get('/admin/reviews', requireAdmin, async (_request, response) => {
+  const hotels = new Map((await readCatalogue()).map(hotel => [hotel.id, hotel.name]))
+  return response.json((await reviews.read()).map(({ images, ...review }) => ({ ...review, hotelName: hotels.get(review.hotelId) ?? review.hotelId })))
 })
 
-router.post('/admin/reviews/:hotelId/:id/reply', requireAdmin, (request, response) => {
+router.post('/admin/reviews/:hotelId/:id/reply', requireAdmin, async (request, response) => {
   const parsed = text.safeParse(request.body?.text)
   if (!parsed.success) return response.status(400).json({ error: 'invalid_message' })
-  const all = reviews.read()
+  const all = await reviews.read({ hotelId: request.params.hotelId })
   const index = all.findIndex(review => review.hotelId === request.params.hotelId && review.id === request.params.id)
   if (index < 0) return response.status(404).json({ error: 'review_not_found' })
   if (all[index].reply) return response.status(409).json({ error: 'already_answered' })
   all[index].reply = { text: parsed.data, createdAt: new Date().toISOString() }
-  reviews.write(all)
+  await reviews.save(all[index])
   return response.json(all[index])
 })
 

@@ -3,6 +3,8 @@ const express = require('express')
 const app = express()
 app.disable('x-powered-by')
 if (process.env.AURA_TRUST_PROXY === '1') app.set('trust proxy', 1)
+// Render probes frequently. Keep its process check independent of sleeping Neon computes.
+app.get('/ready', (_req, res) => res.sendStatus(200))
 app.use([...new Set(['/api', process.env.AURA_COOKIE_PATH].filter(Boolean))], express.json({ limit: '12mb' }), require('./stubs/api'))
 app.use((_req, res) => res.status(404).json({ error: 'not_found' }))
 app.use((error, _req, res, _next) => {

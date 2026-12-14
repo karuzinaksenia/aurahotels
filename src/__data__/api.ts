@@ -42,7 +42,7 @@ interface GenerateImageRequest {
 const apiBase = getAuraConfig('api') || '/api'
 const apiOrigin = new URL(apiBase, window.location.origin).origin
 export const api = createApi({
-  baseQuery: fetchBaseQuery({ baseUrl: apiBase, credentials: 'include', timeout: 30000 }),
+  baseQuery: fetchBaseQuery({ baseUrl: apiBase, credentials: 'include', timeout: apiOrigin === window.location.origin ? 30000 : 100000 }),
   tagTypes: ['Account', 'Bookings', 'AddedHotels', 'AdminSession', 'Support', 'AdminSupport', 'Reviews', 'HotelRatings', 'AdminReviews'],
   endpoints: (builder) => ({
     generateImage: builder.mutation<GenerateImageResponse, GenerateImageRequest>({

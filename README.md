@@ -8,7 +8,7 @@
 
 ## О проекте
 
-Aura Hotels — учебный сервис с каталогом премиальных отелей, бронированиями в SQLite и отзывами.
+Aura Hotels — учебный сервис с каталогом премиальных отелей, бронированиями в PostgreSQL или SQLite и отзывами.
 ИИ-агент подбирает отели по параметрам из запроса и показывает варианты из каталога.
 
 ## Стек
@@ -17,7 +17,7 @@ Aura Hotels — учебный сервис с каталогом премиал
 - Redux Toolkit, React Router
 - Chakra UI, Emotion, Framer Motion
 - GigaChat REST API с вызовом функции поиска для ИИ-агента
-- Express и SQLite (общий серверный код в `stubs/api/`, отдельный запуск через `server.js`)
+- Express, PostgreSQL и SQLite (общий серверный код в `stubs/api/`, отдельный запуск через `server.js`)
 - BroJS CLI (`@brojs/cli`), ESLint
 
 ## Требования
@@ -117,7 +117,7 @@ Dev-сервер откроется на `http://localhost:8099` (приложе
 aurahotels/
 ├── src/               # клиентский код (React, store, API-запросы)
 ├── server.js          # точка входа Node.js для стенда
-├── stubs/api/         # REST, SQLite, GigaChat и поддержка
+├── stubs/api/         # REST, PostgreSQL, SQLite, GigaChat и поддержка
 ├── bro.config.js      # конфигурация BroJS (имя приложения, маршруты)
 ├── Jenkinsfile        # установка и проверки в Jenkins
 ├── .env.example       # пример переменных окружения

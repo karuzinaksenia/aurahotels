@@ -21,7 +21,7 @@ async function check() {
   async function json(path, body) {
     const response = await fetch(new URL(path, base), {
       headers: { Origin: stand.origin, ...(body ? { 'Content-Type': 'application/json' } : {}) },
-      signal: AbortSignal.timeout(30000), redirect: 'error',
+      signal: AbortSignal.timeout(100000), redirect: 'error',
       method: body ? 'POST' : 'GET', body: body && JSON.stringify(body),
     })
     if (base.origin !== stand.origin) {
@@ -36,6 +36,7 @@ async function check() {
   }
   const health = await json('health')
   assert.equal(health.status, 'ok')
+  if (base.hostname.endsWith('.onrender.com')) assert.equal(health.database, 'postgres')
   assert.equal(await json('accounts/session'), null)
   assert.equal((await json('admin/session')).signedIn, false)
   assert.ok(Array.isArray(await json('hotels/added')))

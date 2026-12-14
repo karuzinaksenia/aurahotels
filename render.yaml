@@ -1,0 +1,22 @@
+services:
+  - type: web
+    name: aurahotels-she-wolves-api
+    runtime: docker
+    plan: free
+    region: frankfurt
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /ready
+    autoDeployTrigger: off
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: GIGA_AUTH
+        sync: false
+      - key: AURA_WEB_ORIGIN
+        value: https://ift-1.brojs.ru
+      - key: AURA_CROSS_SITE
+        value: "1"
+      - key: AURA_COOKIE_PATH
+        value: /api
+      - key: AURA_TRUST_PROXY
+        value: "1"
