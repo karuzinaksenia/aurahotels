@@ -22,4 +22,4 @@ function summarizeRatings(entries, catalogue = []) {
   ]))
 }
 
-module.exports = { reviews, summarizeRatings, readReviewRatings: () => summarizeRatings(reviews.read(), readCatalogue()) }
+module.exports = { reviews, summarizeRatings, readReviewRatings: async catalogue => summarizeRatings(await reviews.read({ ratings: true }), catalogue ?? await readCatalogue()) }

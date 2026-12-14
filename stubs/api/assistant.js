@@ -126,8 +126,9 @@ router.post('/assistant', async (request, response) => {
   const labels = replies[request.body?.language === 'en' ? 'en' : 'ru']
   inFlight += 1
   try {
-    const ratings = readReviewRatings()
-    const hotels = readCatalogue().map(hotel => ({ ...hotel, rating: ratings[hotel.id]?.rating ?? hotel.catalogueRating ?? 0 }))
+    const catalogue = await readCatalogue()
+    const ratings = await readReviewRatings(catalogue)
+    const hotels = catalogue.map(hotel => ({ ...hotel, rating: ratings[hotel.id]?.rating ?? hotel.catalogueRating ?? 0 }))
     const context = catalogueContext(hotels)
     const completion = await callGigaTool(credentials, message, { system: context.system, tool: context.searchTool })
     const { data: selection } = context.selectionSchema.safeParse(toolArguments(completion, toolName))

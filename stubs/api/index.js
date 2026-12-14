@@ -1,7 +1,7 @@
 require('dotenv').config()
-const { Router } = require('express')
+const Router = require('./async-router')
 const cookieParser = require('cookie-parser')
-const { db } = require('./database')
+const { db, postgres } = require('./database')
 const { gigaCredentials } = require('./gigachat-client')
 const router = Router()
 const requests = new Map()
@@ -21,9 +21,9 @@ router.use((req, res, next) => {
   next()
 })
 
-router.get('/health', (_req, res) => {
-  db.prepare('SELECT 1 FROM guests LIMIT 1').get()
-  res.json({ status: 'ok', aiConfigured: Boolean(gigaCredentials()) })
+router.get('/health', async (_req, res) => {
+  await db.prepare('SELECT 1 FROM guests LIMIT 1').get()
+  res.json({ status: 'ok', database: postgres ? 'postgres' : 'sqlite', aiConfigured: Boolean(gigaCredentials()) })
 })
 router.use(require('./assistant'))
 router.use(require('./accounts'))

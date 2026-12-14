@@ -9,6 +9,9 @@ import { createRequire } from 'node:module'
 
 const require = createRequire(import.meta.url)
 const dir = mkdtempSync(join(tmpdir(), 'aura-db-'))
+const pg = process.env.AURA_TEST_POSTGRES
+if (pg && !/^postgresql:\/\/[^/]+@127\.0\.0\.1:\d+\/aura_test_[a-z0-9]+$/.test(pg)) throw new Error('Use an isolated local test database')
+process.env.DATABASE_URL = pg || ''
 process.env.AURA_DATA_DIR = dir
 process.env.AURA_WEB_ORIGIN = 'https://ift-1.brojs.ru'
 const guest = { name: 'Test Guest', email: 'guest@example.org', password: 'a-test-pass-12345' }
@@ -24,7 +27,7 @@ async function start() {
 }
 async function stop() {
   await new Promise(resolve => server.close(resolve))
-  require('../stubs/api/database').db.close()
+  await require('../stubs/api/database').db.close()
   for (const key of Object.keys(require.cache)) if (key.includes('/stubs/api/') || key === require.resolve('../server')) delete require.cache[key]
 }
 before(start)
@@ -41,12 +44,12 @@ function device() {
       cookies.set(cookie.split('=')[0], cookie.split(';')[0])
     }
     const result = await response.json()
-    assert.equal(response.status, status, path + ' ' + (result?.error || ''))
+    assert.ok([status].flat().includes(response.status), path + ' HTTP ' + response.status + ' ' + (result?.error || ''))
     return result
   }
 }
 
-test('migrates an existing JSON account and rejects duplicate email', async () => {
+test('migrates an existing JSON account and rejects duplicate email', { skip: !!pg }, async () => {
   const client = device()
   const old = await client('/accounts/login', 200, { ...guest, email: 'old@example.org' })
   assert.equal(old.name, 'Test')
@@ -105,7 +108,7 @@ test('admin invitation is bound to email, consumed once and isolated from guest 
   const a = device(), b = device()
   await a('/accounts/login', 200, guest)
   await a('/admin/hotels', 401, {})
-  const code = require('../stubs/api/admin-accounts').invite(admin.email)
+  const code = await require('../stubs/api/admin-accounts').invite(admin.email)
   await a('/admin/register', 403, { ...guest, code })
   await a('/admin/register', 201, { ...admin, code })
   await b('/admin/register', 403, { ...admin, code })
@@ -124,4 +127,57 @@ test('only the configured web origin may use the credentialed API', async () => 
   assert.equal(allowed.headers.get('access-control-allow-credentials'), 'true')
   const denied = await fetch(url + '/accounts/logout', { method: 'POST', headers: { origin: 'https://example.org' } })
   assert.equal(denied.status, 403)
+})
+
+test('parallel bookings cannot redeem the same birthday points twice', async () => {
+  const a = device(), b = device()
+  const profile = { ...guest, email: 'parallel@example.org' }
+  const user = await a('/accounts/register', 201, profile)
+  await a('/accounts/profile', 200, { name: guest.name, city: '', birthday: '2000' + user.today.slice(4), avatar: '' }, 'PUT')
+  await b('/accounts/login', 200, profile)
+  const book = client => client('/accounts/bookings', [201,409], {
+    id: randomUUID(), hotelId: 'ritz-paris', roomId: 'standard', checkIn: user.today,
+    checkOut: new Date(Date.parse(user.today) + 86400000).toISOString().slice(0, 10),
+    guests: 1, total: 153000, points: 3000,
+  })
+  const results = await Promise.all([book(a), book(b)])
+  assert.equal(results.filter(r => r.error === 'stale').length, 1)
+  assert.equal((await b('/accounts/bookings', 200)).length, 1)
+})
+
+test('hotel photos, ratings, support and admin replies survive restart', async () => {
+  const visitor = device(), staff = device()
+  assert.equal((await visitor('/health', 200)).database, pg ? 'postgres' : 'sqlite')
+  await staff('/admin/login', 200, admin)
+  const name = { ru: 'Тест', en: 'Test' }
+  const photo = 'data:image/jpeg;base64,' + Buffer.from([255,216,255,255,217]).toString('base64')
+  const hotel = await staff('/admin/hotels', 201, {
+    name: 'Test', cityRu: 'Казань', cityEn: 'Kazan', country: 'RU', stars: 4, amenities: [],
+    description: name, type: 'hotel', distance: 1, rooms: [{ name, price: 1800, maxGuests: 2, amenities: [] }], photo,
+  })
+  const path = '/hotels/' + hotel.id + '/reviews'
+  const review = await visitor(path, 201, { id: randomUUID(), rating: 5, message: 'Отлично', images: [] })
+  await staff('/admin/reviews/' + hotel.id + '/' + review.id + '/reply', 200, { text: 'Спасибо' })
+  const ticket = await visitor('/support/messages', 200, { id: randomUUID(), language: 'ru', text: 'Оператор' })
+  await staff('/admin/support/' + ticket.id + '/reply', 200, { text: 'Здравствуйте' })
+  await stop()
+  await start()
+  const image = await fetch(new URL(hotel.photo, url))
+  assert.equal(image.headers.get('content-type'), 'image/jpeg')
+  assert.equal(Buffer.from(await image.arrayBuffer()).toString('base64'), photo.split(',')[1])
+  assert.equal((await visitor('/hotels/ratings', 200))[hotel.id].rating, 5)
+  assert.equal((await visitor(path, 200))[0].reply.text, 'Спасибо')
+  assert.equal((await visitor('/support', 200)).messages.at(-1).text, 'Здравствуйте')
+  assert.equal(await device()('/support', 200), null)
+})
+
+test('HTTPS cross-site sessions for IFT-1 use secure partitioned cookies', async () => {
+  process.env.AURA_CROSS_SITE = '1'
+  try {
+    const login = await fetch(url + '/accounts/login', { method: 'POST',
+      headers: { origin: process.env.AURA_WEB_ORIGIN, 'content-type': 'application/json' }, body: JSON.stringify(guest) })
+    assert.equal(login.status, 200)
+    const cookie = login.headers.get('set-cookie')
+    for (const attr of ['Secure', 'HttpOnly', 'Partitioned', 'SameSite=None', 'Path=/api']) assert.ok(cookie.includes(attr), attr)
+  } finally { delete process.env.AURA_CROSS_SITE }
 })

@@ -13,16 +13,16 @@ function legacyAccount() {
   return parsed.success ? parsed.data : undefined
 }
 
-function hasAdmins() {
-  return !!legacyAccount() || !!db.prepare('SELECT 1 FROM admins LIMIT 1').get()
+async function hasAdmins() {
+  return !!legacyAccount() || !!await db.prepare('SELECT 1 FROM admins LIMIT 1').get()
 }
 
-function invite(email) {
+async function invite(email) {
   const code = randomBytes(24).toString('hex')
   const owner = digest(adminEmail.parse(email))
-  atomic(() => {
-    db.prepare('DELETE FROM invitations WHERE emailHash=? OR expires<=?').run(owner, Date.now())
-    db.prepare('INSERT INTO invitations VALUES(?,?,?)').run(digest(code), owner, Date.now() + 86400000)
+  await atomic(async () => {
+    await db.prepare('DELETE FROM invitations WHERE "emailHash"=? OR expires<=?').run(owner, Date.now())
+    await db.prepare('INSERT INTO invitations VALUES(?,?,?)').run(digest(code), owner, Date.now() + 86400000)
   })
   return code
 }
@@ -32,19 +32,19 @@ async function addAdmin(email, password, code) {
   const salt = randomBytes(16).toString('hex')
   const hash = (await derive(parsed.password, salt, 64)).toString('hex')
   const owner = digest(parsed.email)
-  return atomic(() => {
+  return atomic(async () => {
     if (code !== undefined) {
-      const result = db.prepare('DELETE FROM invitations WHERE hash=? AND emailHash=? AND expires>?').run(digest(code), owner, Date.now())
+      const result = await db.prepare('DELETE FROM invitations WHERE hash=? AND "emailHash"=? AND expires>?').run(digest(code), owner, Date.now())
       if (!result.changes) return false
     }
-    const created = db.prepare('INSERT OR IGNORE INTO admins VALUES(?,?,?)').run(owner, salt, hash)
+    const created = await db.prepare('INSERT INTO admins VALUES(?,?,?) ON CONFLICT DO NOTHING').run(owner, salt, hash)
     if (!created.changes) throw Object.assign(new Error('Duplicate account'), { code: 'EEXIST' })
     return true
   })
 }
 
 async function verifyAdmin(email, password) {
-  const account = db.prepare('SELECT * FROM admins WHERE emailHash=?').get(digest(email))
+  const account = await db.prepare('SELECT * FROM admins WHERE "emailHash"=?').get(digest(email))
   const actual = await derive(password, account?.salt || 'local-aura-admin-placeholder', 64)
   const expected = account ? Buffer.from(account.passwordHash, 'hex') : Buffer.alloc(64)
   const valid = timingSafeEqual(actual, expected)

@@ -1,8 +1,8 @@
 const { randomBytes, randomUUID, scrypt, timingSafeEqual } = require('node:crypto')
 const { promisify } = require('node:util')
-const { Router } = require('express')
+const Router = require('./async-router')
 const { z } = require('zod')
-const { db, sessions, atomic } = require('./database')
+const { db, sessions, atomic, postgres } = require('./database')
 const { today, membership } = require('./loyalty')
 const { readCatalogue } = require('./catalogue-source')
 
@@ -32,24 +32,24 @@ const stay = z.object({
 const invalid = res => res.status(400).json({ error: 'invalid' })
 const conflict = res => res.status(409).json({ error: 'stale' })
 
-function loyalty(id, birthday, date) {
-  const { count } = db.prepare('SELECT count(*) AS count FROM bookings WHERE owner=? AND cancelled=0 AND departure<=?').get(id, date)
-  return membership(birthday, date, count, year =>
-    db.prepare('SELECT coalesce(sum(spent),0) AS spent FROM bookings WHERE owner=? AND bonusYear=? AND cancelled=0').get(id, year).spent)
+async function loyalty(id, birthday, date) {
+  const { count } = await db.prepare('SELECT count(*) AS count FROM bookings WHERE owner=? AND cancelled=0 AND departure<=?').get(id, date)
+  const totals = await db.prepare('SELECT "bonusYear",sum(spent) AS spent FROM bookings WHERE owner=? AND cancelled=0 GROUP BY "bonusYear"').all(id)
+  return membership(birthday, date, Number(count), year => Number(totals.find(t => t.bonusYear === year)?.spent ?? 0))
 }
 
-function account(id) {
-  const user = db.prepare('SELECT id,email,name,birthday,city,avatar FROM guests WHERE id=?').get(id)
+async function account(id) {
+  const user = await db.prepare('SELECT id,email,name,birthday,city,avatar FROM guests WHERE id=?').get(id)
   if (!user) return null
-  const favorites = db.prepare('SELECT hotel FROM favorites WHERE owner=?').all(id).map(row => row.hotel)
-  const birthdayLocked = !!db.prepare('SELECT 1 FROM bookings WHERE owner=? AND spent>0').get(id)
+  const favorites = (await db.prepare('SELECT hotel FROM favorites WHERE owner=?').all(id)).map(row => row.hotel)
+  const birthdayLocked = !!await db.prepare('SELECT 1 FROM bookings WHERE owner=? AND spent>0').get(id)
   const date = today()
-  return { ...user, favorites, birthdayLocked, today: date, loyalty: loyalty(id, user.birthday, date) }
+  return { ...user, favorites, birthdayLocked, today: date, loyalty: await loyalty(id, user.birthday, date) }
 }
 
-router.get('/accounts/session', (req, res) => {
-  const id = session.owner(req)
-  res.json(id ? account(id) : null)
+router.get('/accounts/session', async (req, res) => {
+  const id = await session.owner(req)
+  res.json(id ? await account(id) : null)
 })
 
 router.post('/accounts/register', async (req, res, next) => {
@@ -60,10 +60,10 @@ router.post('/accounts/register', async (req, res, next) => {
     const salt = randomBytes(16).toString('hex')
     const hash = (await derive(password, salt, 64)).toString('hex')
     const id = randomUUID()
-    const result = db.prepare('INSERT INTO guests(id,email,name,salt,passwordHash) VALUES(?,?,?,?,?) ON CONFLICT(email) DO NOTHING').run(id,email,name,salt,hash)
+    const result = await db.prepare('INSERT INTO guests(id,email,name,salt,"passwordHash") VALUES(?,?,?,?,?) ON CONFLICT(email) DO NOTHING').run(id,email,name,salt,hash)
     if (!result.changes) return res.status(409).json({ error: 'duplicate' })
-    session.start(req, res, id)
-    res.status(201).json(account(id))
+    await session.start(req, res, id)
+    res.status(201).json(await account(id))
   } catch (error) { next(error) }
 })
 
@@ -72,79 +72,82 @@ router.post('/accounts/login', async (req, res, next) => {
   if (!parsed.success) return invalid(res)
   const { email, password } = parsed.data
   try {
-    const row = db.prepare('SELECT id,salt,passwordHash FROM guests WHERE email=?').get(email)
+    const row = await db.prepare('SELECT id,salt,"passwordHash" FROM guests WHERE email=?').get(email)
     const actual = await derive(password, row?.salt || 'local-aura-session-placeholder', 64)
     const expected = row ? Buffer.from(row.passwordHash, 'hex') : Buffer.alloc(64)
     if (!timingSafeEqual(actual, expected) || !row) return res.status(401).json({ error: 'wrongCredentials' })
-    session.start(req, res, row.id)
-    res.json(account(row.id))
+    await session.start(req, res, row.id)
+    res.json(await account(row.id))
   } catch (error) { next(error) }
 })
 
-router.post('/accounts/logout', (req, res) => {
-  session.end(req, res)
+router.post('/accounts/logout', async (req, res) => {
+  await session.end(req, res)
   res.json(null)
 })
 
-router.use('/accounts', (req, res, next) => {
-  req.owner = session.owner(req)
+router.use('/accounts', async (req, res, next) => {
+  req.owner = await session.owner(req)
   if (!req.owner) return res.status(401).json({ error: 'login_required' })
   next()
 })
 
-router.put('/accounts/profile', (req, res) => {
+router.put('/accounts/profile', async (req, res) => {
   const parsed = profile.safeParse(req.body)
   if (!parsed.success) return invalid(res)
   const { name, birthday, city, avatar } = parsed.data
-  const changed = db.prepare(`UPDATE guests SET name=?,birthday=?,city=?,avatar=? WHERE id=?
-    AND (birthday=? OR NOT EXISTS (SELECT 1 FROM bookings WHERE owner=? AND spent>0))`)
-    .run(name, birthday, city, avatar, req.owner, birthday, req.owner)
+  const changed = await atomic(async () => {
+    if (postgres) await db.prepare('SELECT id FROM guests WHERE id=? FOR UPDATE').get(req.owner)
+    return db.prepare(`UPDATE guests SET name=?,birthday=?,city=?,avatar=? WHERE id=?
+      AND (birthday=? OR NOT EXISTS (SELECT 1 FROM bookings WHERE owner=? AND spent>0))`)
+      .run(name, birthday, city, avatar, req.owner, birthday, req.owner)
+  })
   if (!changed.changes) return conflict(res)
-  res.json(account(req.owner))
+  res.json(await account(req.owner))
 })
 
-router.post('/accounts/favorites/import', (req, res) => {
+router.post('/accounts/favorites/import', async (req, res) => {
   const parsed = z.object({ owner: z.literal(req.owner), ids: z.array(z.string().max(128)).max(1000) }).safeParse(req.body)
   if (!parsed.success) return invalid(res)
-  const hotels = new Set(readCatalogue().map(h => h.id))
-  const insert = db.prepare('INSERT OR IGNORE INTO favorites VALUES(?,?)')
-  atomic(() => {
-    for (const id of parsed.data.ids) if (hotels.has(id)) insert.run(req.owner, id)
+  const hotels = new Set((await readCatalogue()).map(h => h.id))
+  const insert = db.prepare('INSERT INTO favorites VALUES(?,?) ON CONFLICT DO NOTHING')
+  await atomic(async () => {
+    for (const id of parsed.data.ids) if (hotels.has(id)) await insert.run(req.owner, id)
   })
   res.json(null)
 })
 
-router.put('/accounts/favorites/:hotel', (req, res) => {
+router.put('/accounts/favorites/:hotel', async (req, res) => {
   const { hotel } = req.params
-  if (typeof req.body?.saved !== 'boolean' || !readCatalogue().some(h => h.id === hotel)) return invalid(res)
-  const sql = req.body.saved ? 'INSERT OR IGNORE INTO favorites VALUES(?,?)' : 'DELETE FROM favorites WHERE owner=? AND hotel=?'
-  db.prepare(sql).run(req.owner, hotel)
+  if (typeof req.body?.saved !== 'boolean' || !(await readCatalogue()).some(h => h.id === hotel)) return invalid(res)
+  const sql = req.body.saved ? 'INSERT INTO favorites VALUES(?,?) ON CONFLICT DO NOTHING' : 'DELETE FROM favorites WHERE owner=? AND hotel=?'
+  await db.prepare(sql).run(req.owner, hotel)
   res.json(null)
 })
 
 const unpack = row => ({ ...JSON.parse(row.details), cancelled: !!row.cancelled })
-router.get('/accounts/bookings', (req, res) => {
-  res.json(db.prepare('SELECT details,cancelled FROM bookings WHERE owner=? ORDER BY rowid DESC').all(req.owner).map(unpack))
+router.get('/accounts/bookings', async (req, res) => {
+  res.json((await db.prepare('SELECT details,cancelled FROM bookings WHERE owner=? ORDER BY rowid DESC').all(req.owner)).map(unpack))
 })
 
-router.post('/accounts/bookings', (req, res) => {
+router.post('/accounts/bookings', async (req, res) => {
   const parsed = stay.safeParse(req.body)
   if (!parsed.success) return invalid(res)
   const { id, hotelId, roomId, checkIn, checkOut, guests, points, total } = parsed.data
-  const hotel = readCatalogue().find(h => h.id === hotelId)
+  const hotel = (await readCatalogue()).find(h => h.id === hotelId)
   const room = hotel?.rooms?.find(r => r.id === roomId)
   const date = today()
   if (!room || guests > room.maxGuests || checkIn < date || checkOut <= checkIn) return invalid(res)
-  const booking = atomic(() => {
-    const existing = db.prepare('SELECT * FROM bookings WHERE id=?').get(id)
+  const booking = await atomic(async () => {
+    const { birthday } = await db.prepare('SELECT birthday FROM guests WHERE id=?' + (postgres ? ' FOR UPDATE' : '')).get(req.owner)
+    const existing = await db.prepare('SELECT * FROM bookings WHERE id=?').get(id)
     if (existing) return existing.owner === req.owner ? unpack(existing) : null
-    const { birthday } = db.prepare('SELECT birthday FROM guests WHERE id=?').get(req.owner)
-    const club = loyalty(req.owner, birthday, date)
+    const club = await loyalty(req.owner, birthday, date)
     const nights = (Date.parse(checkOut) - Date.parse(checkIn)) / 86400000
     const subtotal = Math.round(room.price * nights * (100 - club.discount) / 100)
     if (points > club.points || subtotal - points !== total) return null
     const data = { id, hotelId, hotelName: hotel.name, roomName: room.name, checkIn, checkOut, guests, total, points, discount: club.discount, cancelled: false }
-    db.prepare('INSERT INTO bookings(id,owner,details,departure,bonusYear,spent) VALUES(?,?,?,?,?,?)')
+    await db.prepare('INSERT INTO bookings(id,owner,details,departure,"bonusYear",spent) VALUES(?,?,?,?,?,?)')
       .run(id, req.owner, JSON.stringify(data), checkOut, points ? club.gift.year : null, points)
     return data
   })
@@ -152,8 +155,8 @@ router.post('/accounts/bookings', (req, res) => {
   res.status(201).json(booking)
 })
 
-router.post('/accounts/bookings/:id/cancel', (req, res) => {
-  const result = db.prepare('UPDATE bookings SET cancelled=1 WHERE id=? AND owner=? AND departure>?').run(req.params.id, req.owner, today())
+router.post('/accounts/bookings/:id/cancel', async (req, res) => {
+  const result = await db.prepare('UPDATE bookings SET cancelled=1 WHERE id=? AND owner=? AND departure>?').run(req.params.id, req.owner, today())
   if (!result.changes) return res.status(404).json({ error: 'unavailable' })
   res.json(null)
 })

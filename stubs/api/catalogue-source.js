@@ -17,8 +17,8 @@ const builtInHotels = [
   ...additionalHotels('aura-hotels-world.json'),
 ].map(hotel => ({ ...hotel, rooms: hotel.rooms ?? sampleRooms(hotel) }))
 
-function readCatalogue() {
-  return [...builtInHotels, ...readHotels()]
+async function readCatalogue() {
+  return [...builtInHotels, ...await readHotels()]
 }
 
 module.exports = { readCatalogue }
