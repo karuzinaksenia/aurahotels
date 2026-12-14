@@ -1,3 +1,4 @@
+import { features } from './__data__/brojs'
 import React, { useEffect, useId, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useCurrency } from './aura-currency'
@@ -102,7 +103,7 @@ export function BookingForm({
   const [requestId] = useState(() => crypto.randomUUID())
   const discount = loyalty?.discount ?? 0
   const subtotal = Math.round(total * (100 - discount) / 100)
-  const available = Math.min(loyalty?.points ?? 0, subtotal)
+  const available = features.birthdayBonus ? Math.min(loyalty?.points ?? 0, subtotal) : 0
   const points = redeem ? available : 0
   const arrivalInput = useRef<HTMLInputElement>(null)
   const departureInput = useRef<HTMLInputElement>(null)

@@ -1,3 +1,4 @@
+import { features } from '../../__data__/brojs'
 import { hotelUrl } from '../../shared/routes'
 import { MemberPanel } from './MemberPanel'
 import React, { useState } from 'react'
@@ -48,7 +49,7 @@ export function ProfilePage({ language, base, user, favorites, onSessionChange }
       {sessions.memoryOnly('accounts') && <p className="aura-muted">{language === 'ru'
         ? 'Хранилище браузера недоступно. После обновления страницы потребуется снова войти.'
         : 'Browser storage is unavailable. Sign in again after reloading the page.'}</p>}
-      <MemberPanel key={'profile-' + user.id} language={language} user={user} save={data => update(data).unwrap()} />
+      <MemberPanel policy={features} key={'profile-' + user.id} language={language} user={user} save={data => update(data).unwrap()} />
       <div className="aura-profile-tabs">
         <button type="button" className="aura-quiet-button" aria-pressed={!showFavorites} onClick={() => setParams({})}>{text.bookings}</button>
         <button type="button" className="aura-quiet-button" aria-pressed={showFavorites} onClick={() => setParams({ tab: 'favorites' })}>{text.favorites}</button>

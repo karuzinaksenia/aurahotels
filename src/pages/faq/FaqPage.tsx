@@ -1,3 +1,4 @@
+import { features } from '../../__data__/brojs'
 import React from 'react'
 import { Link } from 'react-router-dom'
 import { LuArrowRight, LuChevronDown } from 'react-icons/lu'
@@ -27,17 +28,18 @@ const questions = {
 
 export function FaqPage({ language, chatUrl }: { language: Language, chatUrl: string }) {
   const t = supportCopy[language]
+  const visible = [features.booking, true, true, features.booking, true, features.hotelReviews, features.supportChat]
   return (
     <section className="aura-section aura-support-section">
       <div className="aura-account-panel">
         <h1>{t.faq}</h1>
         <div className="aura-faq-list">
-          {questions[language].map(([question, answer]) => <details key={question}>
+          {questions[language].filter((_, index) => visible[index]).map(([question, answer]) => <details key={question}>
             <summary>{question}<LuChevronDown aria-hidden="true" /></summary>
             <p>{answer}</p>
           </details>)}
         </div>
-        <Link className="aura-quiet-button aura-faq-chat" to={chatUrl}>{t.chat}<LuArrowRight aria-hidden="true" /></Link>
+        {features.supportChat && <Link className="aura-quiet-button aura-faq-chat" to={chatUrl}>{t.chat}<LuArrowRight aria-hidden="true" /></Link>}
       </div>
     </section>
   )

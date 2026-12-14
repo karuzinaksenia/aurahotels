@@ -31,3 +31,16 @@ test('failed save keeps edited fields and reports an accessible error', async ()
   assert.match((await screen.findByRole('alert')).textContent, /Не удалось/)
   assert.ok(screen.getByLabelText('Имя'))
 })
+
+test('club and birthday controls keep the profile editor and hide disabled benefits', () => {
+  const props = { language: 'ru' as const, user, save: async () => {} }
+  const policy = { birthdayBonusAmount: 4600, birthdayDaysBefore: 2, birthdayDaysAfter: 0, loyaltyProgram: true, birthdayBonus: true }
+  const screen = render(<MemberPanel {...props} policy={policy} />)
+  assert.match(screen.getByText(/Добавьте дату рождения/).textContent, /4\s600/)
+  screen.rerender(<MemberPanel {...props} policy={{ ...policy, birthdayBonus: false }} />)
+  assert.equal(screen.queryByText(/Добавьте дату рождения/), null)
+  assert.ok(screen.getByText('Classic'))
+  screen.rerender(<MemberPanel {...props} policy={{ ...policy, loyaltyProgram: false }} />)
+  assert.equal(screen.queryByText('Classic'), null)
+  assert.ok(screen.getByText('Редактировать профиль'))
+})

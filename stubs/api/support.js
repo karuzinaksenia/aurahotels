@@ -108,7 +108,7 @@ router.post('/support/messages', async (request, response, next) => {
     const existing = await current(owner)
     if (existing?.messages.some(message => message.id === id)) return response.json(view(existing))
     const ticket = !existing || existing.status === 'closed' ? fresh(owner) : existing
-    const asksHuman = handoffText.test(text)
+    const asksHuman = !request.policy.aiagent || handoffText.test(text)
     if (activeReplies.has(ticket.id) && ticket.status === 'ai' && !asksHuman) {
       return response.status(409).json({ error: 'reply_pending' })
     }

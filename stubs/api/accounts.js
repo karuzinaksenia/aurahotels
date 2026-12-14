@@ -26,31 +26,31 @@ const profile = z.object({
 const stay = z.object({
   hotelId: z.string().min(1).max(128), roomId: z.string().min(1).max(128),
   checkIn: z.string().date(), checkOut: z.string().date(), guests: z.number().int().min(1).max(6),
-  points: z.number().int().min(0).max(3000), total: z.number().int().nonnegative(),
+  points: z.number().int().min(0).max(100000), total: z.number().int().nonnegative(),
   id: z.string().uuid(),
 })
 const invalid = res => res.status(400).json({ error: 'invalid' })
 const conflict = res => res.status(409).json({ error: 'stale' })
 
-async function loyalty(id, birthday, date) {
+async function loyalty(id, birthday, date, policy) {
   const { count } = await db.prepare('SELECT count(*) AS count FROM bookings WHERE owner=? AND cancelled=0 AND departure<=?').get(id, date)
   const totals = await db.prepare('SELECT "bonusYear",sum(spent) AS spent FROM bookings WHERE owner=? AND cancelled=0 GROUP BY "bonusYear"').all(id)
-  return membership(birthday, date, Number(count), year => Number(totals.find(t => t.bonusYear === year)?.spent ?? 0))
+  return membership(birthday, date, Number(count), year => Number(totals.find(t => t.bonusYear === year)?.spent ?? 0), policy)
 }
 
-async function account(id) {
+async function account(id, policy) {
   const user = await db.prepare('SELECT id,email,name,birthday,city,avatar FROM guests WHERE id=?').get(id)
   if (!user) return null
   const favorites = (await db.prepare('SELECT hotel FROM favorites WHERE owner=?').all(id)).map(row => row.hotel)
   const birthdayLocked = !!await db.prepare('SELECT 1 FROM bookings WHERE owner=? AND spent>0').get(id)
   const date = today()
-  return { ...user, favorites, birthdayLocked, today: date, loyalty: await loyalty(id, user.birthday, date) }
+  return { ...user, favorites, birthdayLocked, today: date, loyalty: await loyalty(id, user.birthday, date, policy) }
 }
 
 router.get('/accounts/session', async (req, res) => {
   session.probe(req, res)
   const id = await session.owner(req)
-  res.json(id ? await account(id) : null)
+  res.json(id ? await account(id, req.policy) : null)
 })
 
 router.post('/accounts/register', async (req, res, next) => {
@@ -64,7 +64,7 @@ router.post('/accounts/register', async (req, res, next) => {
     const result = await db.prepare('INSERT INTO guests(id,email,name,salt,"passwordHash") VALUES(?,?,?,?,?) ON CONFLICT(email) DO NOTHING').run(id,email,name,salt,hash)
     if (!result.changes) return res.status(409).json({ error: 'duplicate' })
     await session.start(req, res, id)
-    res.status(201).json(await account(id))
+    res.status(201).json(await account(id, req.policy))
   } catch (error) { next(error) }
 })
 
@@ -78,7 +78,7 @@ router.post('/accounts/login', async (req, res, next) => {
     const expected = row ? Buffer.from(row.passwordHash, 'hex') : Buffer.alloc(64)
     if (!timingSafeEqual(actual, expected) || !row) return res.status(401).json({ error: 'wrongCredentials' })
     await session.start(req, res, row.id)
-    res.json(await account(row.id))
+    res.json(await account(row.id, req.policy))
   } catch (error) { next(error) }
 })
 
@@ -104,7 +104,7 @@ router.put('/accounts/profile', async (req, res) => {
       .run(name, birthday, city, avatar, req.owner, birthday, req.owner)
   })
   if (!changed.changes) return conflict(res)
-  res.json(await account(req.owner))
+  res.json(await account(req.owner, req.policy))
 })
 
 router.post('/accounts/favorites/import', async (req, res) => {
@@ -143,7 +143,7 @@ router.post('/accounts/bookings', async (req, res) => {
     const { birthday } = await db.prepare('SELECT birthday FROM guests WHERE id=?' + (postgres ? ' FOR UPDATE' : '')).get(req.owner)
     const existing = await db.prepare('SELECT * FROM bookings WHERE id=?').get(id)
     if (existing) return existing.owner === req.owner ? unpack(existing) : null
-    const club = await loyalty(req.owner, birthday, date)
+    const club = await loyalty(req.owner, birthday, date, req.policy)
     const nights = (Date.parse(checkOut) - Date.parse(checkIn)) / 86400000
     const subtotal = Math.round(room.price * nights * (100 - club.discount) / 100)
     if (points > club.points || subtotal - points !== total) return null

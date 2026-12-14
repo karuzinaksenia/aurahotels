@@ -1,4 +1,5 @@
 import { getConfigValue, getFeatures, getNavigationValue } from '@brojs/cli'
+import { policyFor } from '../../stubs/api/feature-policy'
 import pkg from '../../package.json'
 
 const standAppName = 'she-wolves'
@@ -15,3 +16,13 @@ export function getAuraConfig(key: string) {
 export function getAuraFeatures(): Record<string, { value?: string, on?: boolean }> {
   return { ...getFeatures(pkg.name), ...getFeatures(appName) }
 }
+
+export function getAuraPolicy() {
+  return policyFor(getAuraFeatures(), {
+    birthdayBonusAmount: getAuraConfig('birthdayBonusAmount'),
+    birthdayDaysBefore: getAuraConfig('birthdayDaysBefore'),
+    birthdayDaysAfter: getAuraConfig('birthdayDaysAfter'),
+  })
+}
+
+export const features = getAuraPolicy()

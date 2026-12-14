@@ -1,3 +1,4 @@
+import { features } from '../__data__/brojs'
 import React, { useEffect, useId, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { LuArrowRight } from 'react-icons/lu'
@@ -34,7 +35,7 @@ export function SupportMenu({ language, chatUrl, faqUrl }: { language: Language,
         <span aria-hidden="true">?</span>
       </button>
       <div id={id} className="aura-support-menu" hidden={!open}>
-        <Link to={chatUrl} onClick={() => setOpen(false)}><small>{t.feedback}</small><span>{t.chat}</span><LuArrowRight aria-hidden="true" /></Link>
+        {features.supportChat && <Link to={chatUrl} onClick={() => setOpen(false)}><small>{t.feedback}</small><span>{t.chat}</span><LuArrowRight aria-hidden="true" /></Link>}
         <Link to={faqUrl} onClick={() => setOpen(false)}><small>{t.knowledge}</small><span>{t.faq}</span><LuArrowRight aria-hidden="true" /></Link>
       </div>
     </div>
