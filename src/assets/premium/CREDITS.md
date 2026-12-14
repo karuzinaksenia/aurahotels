@@ -9,3 +9,5 @@
 | `suite-video.mp4`, `suite-poster.jpg` | [Luxury hotel room panning shot](https://mixkit.co/free-stock-video/luxury-hotel-room-panning-shot-4196/), Mixkit | [Mixkit Stock Video Free License](https://mixkit.co/license/#videoFree) | Trimmed to 4.5 seconds. Poster is a frame from the clip. |
 | `terrace-video.mp4`, `terrace-poster.jpg` | [White luxury boutique hotel room](https://mixkit.co/free-stock-video/white-luxury-boutique-hotel-room-4046/), Mixkit | [Mixkit Stock Video Free License](https://mixkit.co/license/#videoFree) | Trimmed to 4.5 seconds. Poster is a frame from the clip. |
 | `lounge-video.mp4`, `lounge-poster.jpg` | [Pan shot of the interior of a hotel room](https://mixkit.co/free-stock-video/pan-shot-of-the-interior-of-a-hotel-room-4198/), Mixkit | [Mixkit Stock Video Free License](https://mixkit.co/license/#videoFree) | Trimmed to 4.5 seconds. Poster is a frame from the clip. |
+
+The silent 12-second loop `aura-tour.mp4` uses the three credited Mixkit clips above at 1280×720. Rebuild with `sh scripts/hero.sh` (FFmpeg). The edit adds half-second dissolves, light contrast, saturation and sharpening adjustments.

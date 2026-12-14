@@ -1,3 +1,4 @@
+import { profileStyles } from '../../pages/profile/styles'
 import React from 'react'
 import { Global, css } from '@emotion/react'
 import latin from '../../assets/fonts/onest-latin.woff2'
@@ -20,6 +21,7 @@ const styles = css`
   }
 
   ${themeStyles}
+  ${profileStyles}
 
   .aura :focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }
   .aura-skip-link {

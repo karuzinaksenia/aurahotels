@@ -28,6 +28,8 @@ function requestAssistant(message) {
 function mockGigaChat(t, argumentsFromModel, status = 200) {
   process.env.GIGA_AUTH = 'test-credential-' + ++credentialId
   return t.mock.method(globalThis, 'fetch', async (url, options) => {
+    assert.ok(options.dispatcher)
+    assert.equal(options.redirect, 'error')
     if (new URL(url).pathname.endsWith('/oauth')) {
       return Response.json({ access_token: 'test-token', expires_at: Date.now() + 60000 })
     }
@@ -67,4 +69,32 @@ test('an empty request is rejected before contacting GigaChat', async (t) => {
   const fetchMock = mockGigaChat(t, null)
   assert.deepEqual(await requestAssistant('  '), { status: 400, body: { error: 'invalid_message' } })
   assert.equal(fetchMock.mock.callCount(), 0)
+})
+
+test('expired GigaChat token is renewed exactly once before retrying the search', async t => {
+  process.env.GIGA_AUTH = 'test-credential-' + ++credentialId
+  let tokens = 0
+  let calls = 0
+  t.mock.method(globalThis, 'fetch', async (url, options) => {
+    if (new URL(url).pathname.endsWith('/oauth')) {
+      return Response.json({ access_token: 'mock-' + ++tokens, expires_at: Date.now() + 60000 })
+    }
+    assert.equal(options.headers.Authorization, 'Bearer mock-' + ++calls)
+    if (calls === 1) return Response.json({}, { status: 401 })
+    return Response.json({ choices: [{ message: { function_call: {
+      name: 'search_aura_hotels', arguments: { intent: 'search', city: 'paris' },
+    } } }] })
+  })
+  const { status, body } = await requestAssistant('Отель в Париже')
+  assert.equal(status, 200)
+  assert.ok(body.hotelIds.includes('ritz-paris'))
+  assert.equal(calls, 2)
+  assert.equal(tokens, 2)
+})
+
+test('missing credentials are reported and never simulated as an AI response', async () => {
+  process.env.GIGA_AUTH = ''
+  assert.deepEqual(await requestAssistant('Отель в Париже'), {
+    status: 503, body: { error: 'gigachat_not_configured' },
+  })
 })

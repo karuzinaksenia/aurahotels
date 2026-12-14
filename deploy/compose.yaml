@@ -1,0 +1,27 @@
+name: aurahotels
+services:
+  api:
+    build: ..
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: "8080"
+      AURA_DATA_DIR: /data
+      AURA_WEB_ORIGIN: https://ift-1.brojs.ru
+      AURA_COOKIE_PATH: ${AURA_COOKIE_PATH:?Set the external API path provided by BroJS}
+      AURA_TRUST_PROXY: ${AURA_TRUST_PROXY:-0}
+      GIGA_AUTH: ${GIGA_AUTH:?Set GIGA_AUTH in the server secret store}
+      GIGACHAT_SCOPE: ${GIGACHAT_SCOPE:-GIGACHAT_API_PERS}
+      GIGACHAT_MODEL: ${GIGACHAT_MODEL:-GigaChat-2-Pro}
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - data:/data
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8080/api/health').then(r=>r.json()).then(h=>process.exit(h.status==='ok'?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+volumes:
+  data:
+    name: aura-data

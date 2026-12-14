@@ -1,0 +1,22 @@
+{
+  "name": "aurahotels-api",
+  "private": true,
+  "version": "0.3.0",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "api": "node server.js",
+    "admin:add": "node scripts/add-admin.js",
+    "admin:invite": "node scripts/invite-admin.js",
+    "check:gigachat": "node scripts/check-gigachat.js"
+  },
+  "dependencies": {
+    "cookie-parser": "1.4.7",
+    "dotenv": "16.6.1",
+    "express": "4.22.3",
+    "undici": "7.30.5",
+    "zod": "3.25.76"
+  }
+}

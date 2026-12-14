@@ -7,7 +7,7 @@ import { supportCopy } from '../../shared/supportCopy'
 const questions = {
   ru: [
     ['Как забронировать отель?', 'Найди отель в каталоге, открой его страницу и войди в аккаунт. Выбери номер, даты и количество гостей, затем нажми «Забронировать».'],
-    ['Где посмотреть свои бронирования?', 'Войди в аккаунт и открой «Профиль» → «Мои бронирования» в том же браузере, где оформлялась бронь.'],
+    ['Где посмотреть свои бронирования?', 'Войди в аккаунт и открой «Личный кабинет» → «Мои бронирования» на любом устройстве. Старые локальные брони видны на исходном устройстве.'],
     ['Как отменить или изменить бронь?', 'Открой «Мои бронирования», нажми «Отменить бронь» и подтверди отмену. Чтобы изменить даты или номер, создай новое бронирование.'],
     ['Нужно ли оплачивать бронь?', 'После оплаты администратор пришлёт чек.'],
     ['Как изменить язык или валюту?', 'Выбери язык или валюту в шапке. Цены можно посмотреть в рублях, евро или долларах. Суммы пересчитываются по курсам сайта.'],
@@ -16,7 +16,7 @@ const questions = {
   ],
   en: [
     ['How do I book a hotel?', 'Find a hotel in the catalogue, open its page and sign in. Choose a room, dates and the number of guests, then select “Book this stay”.'],
-    ['Where can I see my bookings?', 'Sign in and open “Profile” → “My bookings” in the same browser you used to book.'],
+    ['Where can I see my bookings?', 'Sign in and open “My account” → “My bookings” on any device. Older local bookings remain on the original device.'],
     ['How do I cancel or change a booking?', 'Open “My bookings”, select “Cancel booking” and confirm. To change the dates or room, make a new booking.'],
     ['Do I need to pay for my booking?', 'An administrator will send you a receipt after payment.'],
     ['How do I change the language or currency?', 'Use the language and currency selectors in the header. Prices are available in rubles, euros or US dollars, using the site’s exchange rates.'],

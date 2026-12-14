@@ -7,6 +7,8 @@ export type Booking = Stay & {
   hotelName: string,
   roomName?: Room['name'],
   total: number,
+  points?: number,
+  discount?: number,
   cancelled: boolean,
 }
 
@@ -21,8 +23,7 @@ export function dateTimestamp(value: string) {
 }
 
 export function localDate() {
-  const now = new Date()
-  return new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10)
+  return new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Moscow' }).format(new Date())
 }
 
 export function nextDate(value: string) {

@@ -43,7 +43,10 @@ export function LoginPage({ language, mode, base, onSessionChange }: {
     try {
       if (registration) await register({ email, password, name }).unwrap()
       else await login({ email, password }).unwrap()
-      await onSessionChange()
+      if (!await onSessionChange()) {
+        setError(language === 'ru' ? 'Не удалось сохранить вход. Проверьте настройки cookie сайта.' : 'Session unavailable. Check site cookies.')
+        return
+      }
       const next = params.get('next')
       navigate(next?.startsWith(base + '/') && !next.includes('\\') ? next : fallback, { replace: true })
     } catch (failure) {

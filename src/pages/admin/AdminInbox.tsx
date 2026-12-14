@@ -1,3 +1,4 @@
+import { hotelUrl } from '../../shared/routes'
 import React, { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAdminReviewsQuery, useAdminSupportQuery, useCloseSupportMutation, useReplyReviewMutation, useReplySupportMutation } from '../../__data__/api'
@@ -73,7 +74,7 @@ export function AdminSupport({ language }: { language: Language }) {
   return <div className="aura-inbox-list">{queue.map(ticket => <SupportTicket key={ticket.id} ticket={ticket} language={language} />)}</div>
 }
 
-export function AdminReviews({ language, base }: { language: Language, base: string }) {
+export function AdminReviews({ language }: { language: Language }) {
   const t = copy[language]
   const { data = [], isLoading, isError } = useAdminReviewsQuery(undefined, { pollingInterval: 5000 })
   const [reply] = useReplyReviewMutation()
@@ -83,7 +84,7 @@ export function AdminReviews({ language, base }: { language: Language, base: str
       <h2>{review.hotelName}</h2>
       <div className="aura-review-meta">
         <strong>{review.rating}</strong>
-        <Link to={base + '/hotels/' + review.hotelId + '#reviews'}>{t.hotelPage}</Link>
+        <Link to={hotelUrl(review.hotelId) + '#reviews'}>{t.hotelPage}</Link>
       </div>
       <p>{review.message}</p>
       {review.reply ? <div className="aura-review-reply"><strong>{t.reply}</strong><p>{review.reply.text}</p></div> : (

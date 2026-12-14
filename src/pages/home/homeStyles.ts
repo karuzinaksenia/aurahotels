@@ -7,17 +7,27 @@ export const homeHeroStyles = `
   }
   .aura-hero::after {
     content: ''; position: absolute; inset: 0; z-index: -1;
-    background: linear-gradient(90deg, #1d140fdf, #271d1660 70%, #271d161f),
-      linear-gradient(0deg, #1d140f78, transparent 40%);
+    background: linear-gradient(90deg, #21150ed9, #24191385 40%, #271d1608 82%),
+      linear-gradient(0deg, #1d140f88, transparent 36%);
   }
   .aura-hero-media, .aura-hero-media > img, .aura-hero-media > video { position: absolute; inset: 0; width: 100%; height: 100%; }
   .aura-hero-media { z-index: -2; }
   .aura-hero-media > img, .aura-hero-media > video { display: block; object-fit: cover; object-position: center; }
-  .aura-hero-media > video { opacity: 0; }
-  .aura-hero-media > video[data-ready='true'] { opacity: 1; }
+  .aura-hero-media > video { pointer-events: none; }
+  .aura-hero .aura-slide-controls { border-radius: 3rem; padding: .3rem; background: #1f140e66; backdrop-filter: blur(12px); border: 1px solid #fff4; gap: .3rem; }
+  .aura-hero .aura-slide-arrow { background: transparent; border: 0; }
+  .aura-hero .aura-slide-arrow:hover { background: #ffffff30; }
+  .aura-hero .aura-slide-arrow:first-child { font-size: 1rem; }
+  .aura-hero .aura-dots button { width: 1.65rem; }
+  .aura-hero .aura-dots button::after { border: none; border-radius: 1rem; background: #ffffff75; width: 1.3rem; height: .17rem; }
+  .aura-hero .aura-dots button[aria-pressed='true']::after { background: white; }
+  @media (max-width: 600px) {
+    .aura .aura-hero h1 { font-size: clamp(2.15rem, 10.1vw, 3.8rem); }
+    .aura-hero::after { background: linear-gradient(90deg, #21150ee0, #24191360); }
+  }
   .aura-hero-content { max-width: 45rem; }
   .aura-hero h1 {
-    max-width: 11ch; font-size: clamp(3.2rem, 7.6vw, 7.25rem); font-weight: 450; letter-spacing: -.078em;
+    max-width: 11ch; font-size: clamp(3.2rem, 7.15vw, 6.7rem); font-weight: 450; letter-spacing: -.065em;
     min-height: 2.18em;
   }
   .aura-hero-content p { max-width: 27rem; margin-top: 1.08rem; font-size: clamp(1rem, 1.7vw, 1.22rem); color: #f3e5d7; }
@@ -30,7 +40,6 @@ export const homeHeroStyles = `
   .aura-dots { display: flex; align-items: center; }
   .aura-dots button { display: grid; place-items: center; width: 1.34rem; height: 2rem; }
   .aura-dots button::after { content: ''; width: .34rem; height: .34rem; border: 1px solid white; border-radius: 50%; }
-  .aura-dots button[aria-pressed='true']::after { width: .5rem; height: .5rem; background: #fff7ec; }
 `
 
 export const homeSearchContainerStyles = `

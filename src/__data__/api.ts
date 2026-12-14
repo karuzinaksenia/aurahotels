@@ -1,10 +1,19 @@
 import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react'
 import type { Hotel, Language, Room } from '../aura-catalog'
+import type { Booking, Stay } from '../aura-booking-data'
 import { getAuraConfig } from './brojs'
 
 type AiAgentRequest = { message: string, language: Language }
 type AiAgentResponse = { reply: string, hotelIds: string[], mode: 'gigachat' }
-export type Account = { id: string, name: string, email: string }
+export type Profile = { name: string, city: string, birthday: string, avatar: string }
+export type Loyalty = {
+  level: 'Classic' | 'Silver' | 'Gold', points: number, discount: number,
+  next: number | null, completed: number, gift: { from: string, until: string, year: number } | null,
+}
+export type Account = Profile & {
+  id: string, email: string, favorites: string[], loyalty: Loyalty, today: string, birthdayLocked: boolean,
+}
+type NewBooking = Stay & { id: string, hotelId: string, roomId: string, points: number, total: number }
 type Login = { email: string, password: string }
 type AdminSession = { signedIn: boolean }
 export type Ticket = {
@@ -30,9 +39,11 @@ interface GenerateImageRequest {
   imagesStyle: string
 }
 
+const apiBase = getAuraConfig('api') || '/api'
+const apiOrigin = new URL(apiBase, window.location.origin).origin
 export const api = createApi({
-  baseQuery: fetchBaseQuery({ baseUrl: getAuraConfig('api') || '/api' }),
-  tagTypes: ['AddedHotels', 'AdminSession', 'Support', 'AdminSupport', 'Reviews', 'HotelRatings', 'AdminReviews'],
+  baseQuery: fetchBaseQuery({ baseUrl: apiBase, credentials: 'include', timeout: 30000 }),
+  tagTypes: ['Account', 'Bookings', 'AddedHotels', 'AdminSession', 'Support', 'AdminSupport', 'Reviews', 'HotelRatings', 'AdminReviews'],
   endpoints: (builder) => ({
     generateImage: builder.mutation<GenerateImageResponse, GenerateImageRequest>({
       query: (body) => ({
@@ -44,7 +55,29 @@ export const api = createApi({
     searchWithAiAgent: builder.mutation<AiAgentResponse, AiAgentRequest>({
       query: (body) => ({ url: '/assistant', method: 'POST', body }),
     }),
-    session: builder.query<Account | null, void>({ query: () => '/accounts/session' }),
+    session: builder.query<Account | null, void>({
+      query: () => '/accounts/session', providesTags: ['Account'], keepUnusedDataFor: 0,
+    }),
+    updateProfile: builder.mutation<Account, Profile>({
+      query: body => ({ url: '/accounts/profile', method: 'PUT', body }), invalidatesTags: ['Account'],
+    }),
+    importFavorites: builder.mutation<null, { owner: string, ids: string[] }>({
+      query: body => ({ url: '/accounts/favorites/import', method: 'POST', body }), invalidatesTags: ['Account'],
+    }),
+    setFavorite: builder.mutation<null, { hotel: string, saved: boolean }>({
+      query: ({ hotel, saved }) => ({ url: '/accounts/favorites/' + encodeURIComponent(hotel), method: 'PUT', body: { saved } }),
+      invalidatesTags: ['Account'],
+    }),
+    bookings: builder.query<Booking[], string>({
+      query: () => '/accounts/bookings', providesTags: ['Bookings'], keepUnusedDataFor: 0,
+    }),
+    book: builder.mutation<Booking, NewBooking>({
+      query: body => ({ url: '/accounts/bookings', method: 'POST', body }), invalidatesTags: ['Account', 'Bookings'],
+    }),
+    cancel: builder.mutation<null, string>({
+      query: id => ({ url: '/accounts/bookings/' + encodeURIComponent(id) + '/cancel', method: 'POST' }),
+      invalidatesTags: ['Account', 'Bookings'],
+    }),
     login: builder.mutation<Account, Login>({
       query: (body) => ({ url: '/accounts/login', method: 'POST', body }),
     }),
@@ -56,12 +89,15 @@ export const api = createApi({
     }),
     addedHotels: builder.query<Hotel[], void>({
       query: () => '/hotels/added', providesTags: ['AddedHotels'],
+      transformResponse: (hotels: Hotel[]) => hotels.map(hotel => ({
+        ...hotel, photo: hotel.photo.startsWith('/') ? apiOrigin + hotel.photo : hotel.photo,
+      })),
     }),
     adminSession: builder.query<AdminSession, void>({
       query: () => '/admin/session', providesTags: ['AdminSession'],
     }),
-    adminLogin: builder.mutation<AdminSession, Login>({
-      query: body => ({ url: '/admin/login', method: 'POST', body }), invalidatesTags: ['AdminSession'],
+    adminLogin: builder.mutation<AdminSession, Login & { code?: string }>({
+      query: body => ({ url: body.code ? '/admin/register' : '/admin/login', method: 'POST', body }), invalidatesTags: ['AdminSession'],
     }),
     adminLogout: builder.mutation<AdminSession, void>({
       query: () => ({ url: '/admin/logout', method: 'POST' }), invalidatesTags: ['AdminSession'],
@@ -110,6 +146,7 @@ export const api = createApi({
 
 export const {
   useGenerateImageMutation, useSearchWithAiAgentMutation,
+  useUpdateProfileMutation, useSetFavoriteMutation, useImportFavoritesMutation, useBookingsQuery, useBookMutation, useCancelMutation,
   useSessionQuery, useLoginMutation, useRegisterMutation, useLogoutMutation,
   useAddedHotelsQuery, useAdminSessionQuery, useAdminLoginMutation, useAdminLogoutMutation, useAddHotelMutation,
   useSupportQuery, useSendSupportMutation, useHandoffSupportMutation, useAdminSupportQuery, useReplySupportMutation, useCloseSupportMutation,

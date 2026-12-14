@@ -1,6 +1,8 @@
+import { hotelUrl } from '../../shared/routes'
+import { MemberPanel } from './MemberPanel'
 import React, { useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { useLogoutMutation } from '../../__data__/api'
+import { useLogoutMutation, useUpdateProfileMutation } from '../../__data__/api'
 import type { Account } from '../../__data__/api'
 import { BookingList } from '../../aura-bookings'
 import type { Language } from '../../aura-catalog'
@@ -19,6 +21,7 @@ export function ProfilePage({ language, base, user, favorites, onSessionChange }
   const [params, setParams] = useSearchParams()
   const navigate = useNavigate()
   const [logout, { isLoading }] = useLogoutMutation()
+  const [update] = useUpdateProfileMutation()
   const [error, setError] = useState(false)
   const showFavorites = params.get('tab') === 'favorites'
   const { entries } = useCatalogue()
@@ -38,19 +41,20 @@ export function ProfilePage({ language, base, user, favorites, onSessionChange }
   return (
     <section className="aura-section">
       <div className="aura-profile-heading">
-        <div><h1>{text.profile}</h1><p>{user.name} · {user.email}</p></div>
+        <h1>{text.profile}</h1>
         <button type="button" className="aura-quiet-button" onClick={signOut} disabled={isLoading}>{text.logout}</button>
       </div>
       {error && <p role="alert" className="aura-booking-error">{text.error}</p>}
+      <MemberPanel key={'profile-' + user.id} language={language} user={user} save={data => update(data).unwrap()} />
       <div className="aura-profile-tabs">
         <button type="button" className="aura-quiet-button" aria-pressed={!showFavorites} onClick={() => setParams({})}>{text.bookings}</button>
         <button type="button" className="aura-quiet-button" aria-pressed={showFavorites} onClick={() => setParams({ tab: 'favorites' })}>{text.favorites}</button>
       </div>
       {showFavorites ? (
         saved.length ? <ul className="aura-favorite-list">{saved.map(hotel => (
-          <li key={hotel.id}><Link to={catalogue + '/' + hotel.id}><img src={hotel.photo} alt="" /><span>{hotel.name}</span></Link></li>
+          <li key={hotel.id}><Link to={hotelUrl(hotel.id)}><img src={hotel.photo} alt="" /><span>{hotel.name}</span></Link></li>
         ))}</ul> : <div className="aura-empty"><p>{text.empty}</p><Link className="aura-button" to={catalogue}>{text.catalog}</Link></div>
-      ) : <BookingList key={user.id} language={language} catalogUrl={catalogue} accountId={user.id} />}
+      ) : <BookingList key={'bookings-' + user.id} language={language} catalogUrl={catalogue} accountId={user.id} today={user.today} />}
     </section>
   )
 }

@@ -31,7 +31,7 @@ function visitor(request, response) {
   let token = request.cookies?.[cookie]
   if (typeof token !== 'string' || !/^[a-f0-9]{64}$/.test(token)) {
     token = randomBytes(32).toString('hex')
-    response.cookie(cookie, token, { httpOnly: true, sameSite: 'strict', secure: request.secure, path: request.baseUrl + '/support', maxAge: 30 * 24 * 60 * 60 * 1000 })
+    response.cookie(cookie, token, { ...require('./origin').cookieOptions(request, '/support'), maxAge: 30 * 24 * 60 * 60 * 1000 })
   }
   return createHash('sha256').update(token).digest('hex')
 }

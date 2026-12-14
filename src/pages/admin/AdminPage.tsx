@@ -6,6 +6,7 @@ import type { Amenity, Hotel, Language, PropertyType } from '../../aura-catalog'
 import { imageTypes, preparePhoto } from '../../aura-photo'
 import { currencies, readCurrency, toRub, fromRub } from '../../aura-money'
 import { useCurrency } from '../../aura-currency'
+import { hotelUrl } from '../../shared/routes'
 import { AdminReviews, AdminSupport } from './AdminInbox'
 
 function AmenityChoices({ language, name, options, title }: {
@@ -27,11 +28,12 @@ function errorCode(error: unknown) {
   return typeof data === 'object' && data !== null && 'error' in data ? data.error : undefined
 }
 
-export function AdminPage({ language, base }: { language: Language, base: string }) {
+export function AdminPage({ language }: { language: Language }) {
   const ru = language === 'ru'
   const [section, setSection] = useState<'hotel' | 'support' | 'reviews'>('hotel')
   const sections = { hotel: ru ? 'Добавить отель' : 'Add a hotel', support: ru ? 'Обращения' : 'Support requests', reviews: ru ? 'Отзывы' : 'Reviews' }
   const { data: session, isLoading, isError } = useAdminSessionQuery(undefined, { refetchOnMountOrArgChange: true })
+  const [invited, setInvited] = useState(false)
   const [login, loginState] = useAdminLoginMutation()
   const [logout, logoutState] = useAdminLogoutMutation()
   const [add, addState] = useAddHotelMutation()
@@ -55,10 +57,15 @@ export function AdminPage({ language, base }: { language: Language, base: string
     const values = new FormData(form)
     setMessage('')
     try {
-      await login({ email: String(values.get('email')), password: String(values.get('password')) }).unwrap()
+      await login({ email: String(values.get('email')), password: String(values.get('password')),
+        code: invited ? String(values.get('code')).trim() : undefined }).unwrap()
+      setInvited(false)
       form.reset()
     } catch (error) {
       switch (errorCode(error)) {
+        case 'invalid_invite':
+          setMessage(ru ? 'Проверьте почту и приглашение. Код действует 24 часа и только один раз.' : 'Check your email and invitation. Codes are valid once for 24 hours.')
+          break
         case 'admin_not_configured':
           setMessage(ru ? 'Аккаунт администратора ещё не настроен на сервере.' : 'The administrator account has not been configured.')
           break
@@ -142,7 +149,7 @@ export function AdminPage({ language, base }: { language: Language, base: string
     <section className={`aura-section ${session?.signedIn ? 'aura-admin-section' : 'aura-account-section'}`}>
       <div className="aura-account-panel">
         <div className="aura-admin-heading">
-          <h1>{session?.signedIn ? sections[section] : (ru ? 'Вход администратора' : 'Administrator sign-in')}</h1>
+          <h1>{session?.signedIn ? sections[section] : invited ? (ru ? 'Регистрация администратора' : 'Admin registration') : (ru ? 'Вход администратора' : 'Administrator sign-in')}</h1>
           {session?.signedIn && <button type="button" className="aura-quiet-button" onClick={signOut} disabled={logoutState.isLoading || saving}>
             {ru ? 'Выйти из админки' : 'Sign out of admin'}
           </button>}
@@ -156,7 +163,7 @@ export function AdminPage({ language, base }: { language: Language, base: string
               ))}
             </nav>
             {section === 'support' && <AdminSupport language={language} />}
-            {section === 'reviews' && <AdminReviews language={language} base={base} />}
+            {section === 'reviews' && <AdminReviews language={language} />}
             <form className="aura-account-form" hidden={section !== 'hotel'} onSubmit={saveHotel}>
               <fieldset className="aura-admin-group">
                 <legend>{ru ? 'Об отеле' : 'Hotel details'}</legend>
@@ -231,15 +238,21 @@ export function AdminPage({ language, base }: { language: Language, base: string
                 {saving ? (ru ? 'Сохраняем отель…' : 'Saving hotel…') : (ru ? 'Добавить в каталог' : 'Add to catalogue')}
               </button>
             </form>
-            {section === 'hotel' && created && <p role="status">{ru ? 'Отель добавлен.' : 'Hotel added.'} <Link to={base + '/hotels/' + created.id}>{created.name}</Link> · {created.cityRu} / {created.cityEn}</p>}
+            {section === 'hotel' && created && <p role="status">{ru ? 'Отель добавлен.' : 'Hotel added.'} <Link to={hotelUrl(created.id)}>{created.name}</Link> · {created.cityRu} / {created.cityEn}</p>}
           </>
         ) : (
           <form className="aura-account-form" onSubmit={signIn}>
             <label>Email<input name="email" type="email" autoComplete="username" required maxLength={254} /></label>
             <label>{ru ? 'Пароль администратора' : 'Administrator password'}
-              <input name="password" type="password" autoComplete="current-password" minLength={12} maxLength={128} required />
+              <input name="password" type="password" autoComplete={invited ? 'new-password' : 'current-password'} minLength={12} maxLength={128} required />
             </label>
-            <button type="submit" className="aura-button" disabled={loginState.isLoading}>{ru ? 'Войти в админку' : 'Sign in to admin'}</button>
+            {invited && <label>{ru ? 'Код приглашения' : 'Invitation code'}<input name="code" minLength={48} maxLength={48} required autoComplete="off" /></label>}
+            <button type="submit" className="aura-button" disabled={loginState.isLoading}>
+              {invited ? (ru ? 'Создать аккаунт' : 'Create account') : (ru ? 'Войти в админку' : 'Sign in to admin')}
+            </button>
+            <button type="button" className="aura-quiet-button" onClick={() => { setInvited(!invited); setMessage('') }}>
+              {invited ? (ru ? 'Вернуться ко входу' : 'Back to sign in') : (ru ? 'Регистрация по приглашению' : 'Register with invitation')}
+            </button>
           </form>
         )}
         {message && <p role="alert" className="aura-booking-error">{message}</p>}
