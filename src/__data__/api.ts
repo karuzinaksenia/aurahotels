@@ -2,6 +2,7 @@ import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react'
 import type { Hotel, Language, Room } from '../aura-catalog'
 import type { Booking, Stay } from '../aura-booking-data'
 import { getAuraConfig } from './brojs'
+import { createSessionFetch } from './sessionFetch'
 
 type AiAgentRequest = { message: string, language: Language }
 type AiAgentResponse = { reply: string, hotelIds: string[], mode: 'gigachat' }
@@ -41,8 +42,9 @@ interface GenerateImageRequest {
 
 const apiBase = getAuraConfig('api') || '/api'
 const apiOrigin = new URL(apiBase, window.location.origin).origin
+export const sessions = createSessionFetch(new URL(apiBase, window.location.origin))
 export const api = createApi({
-  baseQuery: fetchBaseQuery({ baseUrl: apiBase, credentials: 'include', timeout: apiOrigin === window.location.origin ? 30000 : 100000 }),
+  baseQuery: fetchBaseQuery({ baseUrl: apiBase, fetchFn: sessions.fetch, credentials: 'include', timeout: apiOrigin === window.location.origin ? 30000 : 100000 }),
   tagTypes: ['Account', 'Bookings', 'AddedHotels', 'AdminSession', 'Support', 'AdminSupport', 'Reviews', 'HotelRatings', 'AdminReviews'],
   endpoints: (builder) => ({
     generateImage: builder.mutation<GenerateImageResponse, GenerateImageRequest>({
@@ -94,10 +96,10 @@ export const api = createApi({
       })),
     }),
     adminSession: builder.query<AdminSession, void>({
-      query: () => '/admin/session', providesTags: ['AdminSession'],
+      query: () => '/admin/session', providesTags: ['AdminSession'], keepUnusedDataFor: 0,
     }),
     adminLogin: builder.mutation<AdminSession, Login & { code?: string }>({
-      query: body => ({ url: body.code ? '/admin/register' : '/admin/login', method: 'POST', body }), invalidatesTags: ['AdminSession'],
+      query: body => ({ url: body.code ? '/admin/register' : '/admin/login', method: 'POST', body }),
     }),
     adminLogout: builder.mutation<AdminSession, void>({
       query: () => ({ url: '/admin/logout', method: 'POST' }), invalidatesTags: ['AdminSession'],

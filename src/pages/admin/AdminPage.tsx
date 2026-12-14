@@ -1,6 +1,6 @@
 import React, { useId, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { useAddHotelMutation, useAdminLoginMutation, useAdminLogoutMutation, useAdminSessionQuery } from '../../__data__/api'
+import { sessions, useAddHotelMutation, useAdminLoginMutation, useAdminLogoutMutation, useAdminSessionQuery } from '../../__data__/api'
 import { amenityGroups, amenityNames, propertyTypes } from '../../aura-catalog'
 import type { Amenity, Hotel, Language, PropertyType } from '../../aura-catalog'
 import { imageTypes, preparePhoto } from '../../aura-photo'
@@ -32,7 +32,8 @@ export function AdminPage({ language }: { language: Language }) {
   const ru = language === 'ru'
   const [section, setSection] = useState<'hotel' | 'support' | 'reviews'>('hotel')
   const sections = { hotel: ru ? 'Добавить отель' : 'Add a hotel', support: ru ? 'Обращения' : 'Support requests', reviews: ru ? 'Отзывы' : 'Reviews' }
-  const { data: session, isLoading, isError } = useAdminSessionQuery(undefined, { refetchOnMountOrArgChange: true })
+  const { data: session, isLoading, isError, refetch } = useAdminSessionQuery(undefined, { refetchOnMountOrArgChange: true })
+  const [checking, setChecking] = useState(false)
   const [invited, setInvited] = useState(false)
   const [login, loginState] = useAdminLoginMutation()
   const [logout, logoutState] = useAdminLogoutMutation()
@@ -53,14 +54,19 @@ export function AdminPage({ language }: { language: Language }) {
 
   async function signIn(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    const form = event.currentTarget
-    const values = new FormData(form)
+    if (checking) return
+    setChecking(true)
+    const values = new FormData(event.currentTarget)
     setMessage('')
     try {
       await login({ email: String(values.get('email')), password: String(values.get('password')),
         code: invited ? String(values.get('code')).trim() : undefined }).unwrap()
+      const current = await refetch().unwrap()
+      if (!current.signedIn) {
+        setMessage(ru ? 'Сервер принял данные, но не подтвердил вход. Обновите страницу и войдите без кода приглашения.'
+          : 'Your credentials were accepted, but the session was not confirmed. Refresh and sign in without an invitation.')
+      }
       setInvited(false)
-      form.reset()
     } catch (error) {
       switch (errorCode(error)) {
         case 'invalid_invite':
@@ -78,6 +84,8 @@ export function AdminPage({ language }: { language: Language }) {
         default:
           setMessage(fallback)
       }
+    } finally {
+      setChecking(false)
     }
   }
 
@@ -156,6 +164,9 @@ export function AdminPage({ language }: { language: Language }) {
         </div>
         {isLoading ? <p role="status">{ru ? 'Проверяем вход…' : 'Checking sign-in…'}</p> : isError ? <p role="alert">{fallback}</p> : session?.signedIn ? (
           <>
+            {sessions.inTab('admin') && <p className="aura-muted">{ru
+              ? 'Вход действует в этой вкладке. После перезагрузки страницы войдите снова.'
+              : 'Signed in for this tab. Sign in again after reloading the page.'}</p>}
             <nav className="aura-profile-tabs" aria-label={ru ? 'Разделы админки' : 'Administration sections'}>
               {(['hotel', 'support', 'reviews'] as const).map(item => (
                 <button key={item} type="button" className="aura-quiet-button" aria-pressed={section === item} disabled={saving}
@@ -247,10 +258,10 @@ export function AdminPage({ language }: { language: Language }) {
               <input name="password" type="password" autoComplete={invited ? 'new-password' : 'current-password'} minLength={12} maxLength={128} required />
             </label>
             {invited && <label>{ru ? 'Код приглашения' : 'Invitation code'}<input name="code" minLength={48} maxLength={48} required autoComplete="off" /></label>}
-            <button type="submit" className="aura-button" disabled={loginState.isLoading}>
+            <button type="submit" className="aura-button" disabled={checking || loginState.isLoading}>
               {invited ? (ru ? 'Создать аккаунт' : 'Create account') : (ru ? 'Войти в админку' : 'Sign in to admin')}
             </button>
-            <button type="button" className="aura-quiet-button" onClick={() => { setInvited(!invited); setMessage('') }}>
+            <button type="button" className="aura-quiet-button" disabled={checking} onClick={() => { setInvited(!invited); setMessage('') }}>
               {invited ? (ru ? 'Вернуться ко входу' : 'Back to sign in') : (ru ? 'Регистрация по приглашению' : 'Register with invitation')}
             </button>
           </form>

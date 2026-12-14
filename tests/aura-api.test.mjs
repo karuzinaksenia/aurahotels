@@ -181,3 +181,56 @@ test('HTTPS cross-site sessions for IFT-1 use secure partitioned cookies', async
     for (const attr of ['Secure', 'HttpOnly', 'Partitioned', 'SameSite=None', 'Path=/api']) assert.ok(cookie.includes(attr), attr)
   } finally { delete process.env.AURA_CROSS_SITE }
 })
+
+test('blocked cookies: tab sessions are role-bound, origin-bound and revoked on logout', async () => {
+  process.env.AURA_CROSS_SITE = '1'
+  const origin = process.env.AURA_WEB_ORIGIN
+  const headers = { origin, 'content-type': 'application/json', 'X-Aura-Session': 'tab-if-blocked' }
+  const authorize = (path, token, source = origin, method = 'GET') => fetch(url + path, {
+    method, headers: { origin: source, authorization: 'Bearer ' + token },
+  })
+  try {
+    const preflight = await fetch(url + '/admin/login', { method: 'OPTIONS', headers: { origin } })
+    assert.match(preflight.headers.get('access-control-allow-headers'), /Authorization, X-Aura-Session/i)
+    const account = { ...admin, email: 'tab-test@example.org' }
+    const code = await require('../stubs/api/admin-accounts').invite(account.email)
+    const registered = await fetch(url + '/admin/register', { method: 'POST', headers, body: JSON.stringify({ ...account, code }) })
+    assert.equal(registered.status, 201)
+    const first = registered.headers.get('x-aura-session')
+    assert.ok(first && first.length === 64)
+    assert.equal(registered.headers.get('access-control-expose-headers'), 'X-Aura-Session')
+    assert.equal(registered.headers.get('set-cookie'), null)
+    assert.deepEqual(await registered.json(), { signedIn: true })
+    assert.equal((await authorize('/admin/reviews', first)).status, 200)
+    assert.equal((await authorize('/admin/reviews', first, 'https://other.example')).status, 403)
+    assert.equal((await authorize('/admin/reviews', first, '')).status, 401)
+    assert.equal(await (await authorize('/accounts/session', first)).json(), null)
+    assert.equal((await authorize('/admin/logout', first, origin, 'POST')).status, 200)
+    assert.equal((await authorize('/admin/reviews', first)).status, 401)
+    const signedIn = await fetch(url + '/admin/login', { method: 'POST', headers, body: JSON.stringify(account) })
+    const second = signedIn.headers.get('x-aura-session')
+    assert.ok(second && second !== first)
+    assert.deepEqual(await (await authorize('/admin/session', second)).json(), { signedIn: true })
+    const saved = await fetch(url + '/accounts/register', { method: 'POST', headers, body: JSON.stringify({ ...guest, email: 'tab-guest@example.org' }) })
+    const visitor = saved.headers.get('x-aura-session')
+    assert.ok(!!visitor)
+    assert.equal((await authorize('/admin/support', visitor)).status, 401)
+    assert.equal((await (await authorize('/accounts/session', visitor)).json()).email, 'tab-guest@example.org')
+  } finally { delete process.env.AURA_CROSS_SITE }
+})
+
+test('browsers returning the probe keep HttpOnly authentication without exposing a token', async () => {
+  process.env.AURA_CROSS_SITE = '1'
+  const origin = process.env.AURA_WEB_ORIGIN
+  try {
+    const probe = await fetch(url + '/admin/session', { headers: { origin } })
+    const cookie = probe.headers.getSetCookie()[0].split(';')[0]
+    assert.equal(cookie, 'auraAdminSessionProbe=1')
+    const result = await fetch(url + '/admin/login', { method: 'POST',
+      headers: { origin, cookie, 'content-type': 'application/json', 'X-Aura-Session': 'tab-if-blocked' },
+      body: JSON.stringify(admin) })
+    assert.equal(result.status, 200)
+    assert.equal(result.headers.has('x-aura-session'), false)
+    assert.ok(result.headers.get('set-cookie').includes('HttpOnly'))
+  } finally { delete process.env.AURA_CROSS_SITE }
+})
