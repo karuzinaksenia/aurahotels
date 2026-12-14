@@ -45,9 +45,9 @@ export function ProfilePage({ language, base, user, favorites, onSessionChange }
         <button type="button" className="aura-quiet-button" onClick={signOut} disabled={isLoading}>{text.logout}</button>
       </div>
       {error && <p role="alert" className="aura-booking-error">{text.error}</p>}
-      {sessions.inTab('accounts') && <p className="aura-muted">{language === 'ru'
-        ? 'Вход действует в этой вкладке. После перезагрузки страницы войдите снова.'
-        : 'Signed in for this tab. Sign in again after reloading the page.'}</p>}
+      {sessions.memoryOnly('accounts') && <p className="aura-muted">{language === 'ru'
+        ? 'Хранилище браузера недоступно. После обновления страницы потребуется снова войти.'
+        : 'Browser storage is unavailable. Sign in again after reloading the page.'}</p>}
       <MemberPanel key={'profile-' + user.id} language={language} user={user} save={data => update(data).unwrap()} />
       <div className="aura-profile-tabs">
         <button type="button" className="aura-quiet-button" aria-pressed={!showFavorites} onClick={() => setParams({})}>{text.bookings}</button>

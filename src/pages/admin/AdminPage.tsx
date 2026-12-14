@@ -164,9 +164,9 @@ export function AdminPage({ language }: { language: Language }) {
         </div>
         {isLoading ? <p role="status">{ru ? 'Проверяем вход…' : 'Checking sign-in…'}</p> : isError ? <p role="alert">{fallback}</p> : session?.signedIn ? (
           <>
-            {sessions.inTab('admin') && <p className="aura-muted">{ru
-              ? 'Вход действует в этой вкладке. После перезагрузки страницы войдите снова.'
-              : 'Signed in for this tab. Sign in again after reloading the page.'}</p>}
+            {sessions.memoryOnly('admin') && <p className="aura-muted">{ru
+              ? 'Хранилище браузера недоступно. После обновления страницы потребуется снова войти.'
+              : 'Browser storage is unavailable. Sign in again after reloading the page.'}</p>}
             <nav className="aura-profile-tabs" aria-label={ru ? 'Разделы админки' : 'Administration sections'}>
               {(['hotel', 'support', 'reviews'] as const).map(item => (
                 <button key={item} type="button" className="aura-quiet-button" aria-pressed={section === item} disabled={saving}
