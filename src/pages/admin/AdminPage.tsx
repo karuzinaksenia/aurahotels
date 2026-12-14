@@ -1,3 +1,4 @@
+import { features } from '../../__data__/brojs'
 import React, { useId, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { sessions, useAddHotelMutation, useAdminLoginMutation, useAdminLogoutMutation, useAdminSessionQuery } from '../../__data__/api'
@@ -168,7 +169,7 @@ export function AdminPage({ language }: { language: Language }) {
               ? 'Хранилище браузера недоступно. После обновления страницы потребуется снова войти.'
               : 'Browser storage is unavailable. Sign in again after reloading the page.'}</p>}
             <nav className="aura-profile-tabs" aria-label={ru ? 'Разделы админки' : 'Administration sections'}>
-              {(['hotel', 'support', 'reviews'] as const).map(item => (
+              {(['hotel', 'support', 'reviews'] as const).filter(item => item === 'hotel' || (item === 'support' ? features.supportChat : features.hotelReviews)).map(item => (
                 <button key={item} type="button" className="aura-quiet-button" aria-pressed={section === item} disabled={saving}
                   onClick={() => { setSection(item); setMessage('') }}>{sections[item]}</button>
               ))}

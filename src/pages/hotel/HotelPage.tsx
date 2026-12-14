@@ -1,3 +1,4 @@
+import { features } from '../../__data__/brojs'
 import React from 'react'
 import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom'
 import type { Account } from '../../__data__/api'
@@ -44,7 +45,7 @@ export function HotelPage({ language, labels, user }: {
             <div><p className="aura-muted">{language === 'ru' ? item.cityRu : item.cityEn}{item.stars > 0 && ` · ${item.stars} ★`} · {ratingText(item, language, labels)}</p><h1>{item.name}</h1></div>
             <div className="aura-detail-actions">
               <FavoriteHeart hotel={item} language={language} />
-              <a href="#room-booking" className="aura-button">{labels.selectRoom}</a>
+              {features.booking && <a href="#room-booking" className="aura-button">{labels.selectRoom}</a>}
             </div>
           </div>
           <HotelGallery key={item.id} hotel={item} language={language} />
@@ -54,7 +55,7 @@ export function HotelPage({ language, labels, user }: {
               <p>{item.description[language]}</p>
               <h2>{labels.facilities}</h2>
               <ul className="aura-facilities">{item.amenities.map(amenity => <li key={amenity}>{amenityNames[amenity][language]}</li>)}</ul>
-              <HotelReviews key={item.id} hotelId={item.id} language={language} />
+              {features.hotelReviews && <HotelReviews key={item.id} hotelId={item.id} language={language} />}
             </div>
             <div id="room-booking" className="aura-detail-booking">
               {item.rooms && <div className="aura-booking-panel aura-room-list">
@@ -66,7 +67,7 @@ export function HotelPage({ language, labels, user }: {
                       <span>{formatMoney(room.price, language, currency)} {labels.perNight}</span>
                       <span>{language === 'ru' ? `Вместимость: ${room.maxGuests}` : `Maximum guests: ${room.maxGuests}`}</span>
                       {room.amenities.length > 0 && <span>{room.amenities.map(amenity => amenityNames[amenity][language]).join(' · ')}</span>}
-                      {!user && <Link className="aura-room-choose" to={signInForRoom(room.id)}
+                      {features.booking && !user && <Link className="aura-room-choose" to={signInForRoom(room.id)}
                         aria-label={language === 'ru' ? `Выбрать номер «${room.name.ru}»` : `Choose ${room.name.en}`}>
                         {language === 'ru' ? 'Выбрать номер' : 'Choose room'}
                       </Link>}
@@ -74,7 +75,7 @@ export function HotelPage({ language, labels, user }: {
                   ))}
                 </ul>
               </div>}
-              {user ? <BookingForm key={item.id + user.id} hotel={item} language={language} initialValues={readStay(params)} initialRoom={params.get('room')} bookingsUrl={profileUrl} loyalty={user.loyalty} today={user.today} /> : (
+              {!features.booking ? <p role="status">{language === 'ru' ? 'Новые бронирования временно недоступны.' : 'New bookings are temporarily unavailable.'}</p> : user ? <BookingForm key={item.id + user.id} hotel={item} language={language} initialValues={readStay(params)} initialRoom={params.get('room')} bookingsUrl={profileUrl} loyalty={user.loyalty} today={user.today} /> : (
                 <div className="aura-booking-panel"><p>{account.loginToBook}</p><Link className="aura-button" to={signInForRoom()}>{account.login}</Link></div>
               )}
             </div>

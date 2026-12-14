@@ -3,7 +3,7 @@ import { Link, matchPath, NavLink, Navigate, Route, Routes, useLocation, usePara
 import { LuChevronDown, LuMoon, LuSun } from 'react-icons/lu'
 
 import { useSessionQuery, useSetFavoriteMutation, useImportFavoritesMutation } from './__data__/api'
-import { getAuraConfig, getAuraFeatures } from './__data__/brojs'
+import { getAuraConfig, features } from './__data__/brojs'
 import { copy } from './aura-catalog'
 import type { Language } from './aura-catalog'
 import { CurrencyContext } from './aura-currency'
@@ -67,8 +67,6 @@ export function Dashboard({ pages }: { pages: Pages }) {
   const [dark, setDark] = useState(() => localStorage.getItem('aura-theme') === 'dark')
   const labels = copy[language]
   const email = getAuraConfig('contactEmail')
-  const aiFlag = getAuraFeatures().aiConcierge
-  const aiEnabled = aiFlag?.on !== false && String(aiFlag?.value) !== 'false'
   const account = accountCopy[language]
   const adminLabel = language === 'ru' ? 'Вход администратора' : 'Administrator sign-in'
   const supportLabel = language === 'ru' ? 'Поддержка' : 'Support'
@@ -151,13 +149,13 @@ export function Dashboard({ pages }: { pages: Pages }) {
             {favoriteState.isError && <p role="alert" className="aura-booking-error">{account.error}</p>}
             <Routes>
               <Route path={base} element={<HomePage language={language} labels={labels} />} />
-              <Route path={catalogUrl} element={<CatalogPage language={language} labels={labels} aiEnabled={aiEnabled} />} />
+              <Route path={catalogUrl} element={<CatalogPage language={language} labels={labels} aiEnabled={features.aiagent} />} />
               <Route path={hotelRoute} element={<HotelPage language={language} labels={labels} user={user} />} />
               <Route path={profileUrl} element={sessionLoading ? <p className="aura-section" role="status">{account.loading}</p> : user ? (
                 <ProfilePage language={language} base={base} user={user} favorites={favorites} onSessionChange={() => refetch().unwrap()} />
               ) : <Navigate to={loginUrl + '?' + new URLSearchParams({ next: profileUrl })} replace />} />
               <Route path={adminUrl} element={<AdminPage language={language} />} />
-              <Route path={supportUrl} element={<SupportPage language={language} />} />
+              <Route path={supportUrl} element={features.supportChat ? <SupportPage language={language} /> : <Navigate to={faqUrl} replace />} />
               <Route path={faqUrl} element={<FaqPage language={language} chatUrl={supportUrl} />} />
               <Route path={loginUrl} element={<LoginPage key={registerMode ? 'register' : 'login'} language={language} mode={registerMode ? 'register' : 'login'} base={base} onSessionChange={() => refetch().unwrap()} />} />
               <Route path={registerUrl} element={<Navigate to={{ pathname: loginUrl, search: legacyRegistration.toString() }} replace />} />
@@ -177,7 +175,7 @@ export function Dashboard({ pages }: { pages: Pages }) {
             <h3>{labels.contact}</h3>
             {email ? <a href={'mailto:' + email}>{email}</a> : <p>{labels.contactPending}</p>}
             <p><Link to={adminUrl}>{adminLabel}</Link></p>
-            <p><Link to={supportUrl}>{supportLabel}</Link></p>
+            <p><Link to={features.supportChat ? supportUrl : faqUrl}>{features.supportChat ? supportLabel : faqLabel}</Link></p>
           </div>
         </div>
       </footer>

@@ -8,6 +8,7 @@ type AiAgentRequest = { message: string, language: Language }
 type AiAgentResponse = { reply: string, hotelIds: string[], mode: 'gigachat' }
 export type Profile = { name: string, city: string, birthday: string, avatar: string }
 export type Loyalty = {
+  enabled?: boolean, birthday?: { amount: number, before: number, after: number } | null,
   level: 'Classic' | 'Silver' | 'Gold', points: number, discount: number,
   next: number | null, completed: number, gift: { from: string, until: string, year: number } | null,
 }

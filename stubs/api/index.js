@@ -21,9 +21,10 @@ router.use((req, res, next) => {
   next()
 })
 
-router.get('/health', async (_req, res) => {
+router.use(require('./stand-policy').applyPolicy)
+router.get('/health', async (req, res) => {
   await db.prepare('SELECT 1 FROM guests LIMIT 1').get()
-  res.json({ status: 'ok', database: postgres ? 'postgres' : 'sqlite', aiConfigured: Boolean(gigaCredentials()) })
+  res.json({ status: 'ok', database: postgres ? 'postgres' : 'sqlite', aiConfigured: Boolean(gigaCredentials()), policySource: req.policySource, policy: req.policy })
 })
 router.use(require('./assistant'))
 router.use(require('./accounts'))

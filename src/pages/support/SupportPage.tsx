@@ -1,3 +1,4 @@
+import { features } from '../../__data__/brojs'
 import React, { useEffect, useRef, useState } from 'react'
 import { useHandoffSupportMutation, useSendSupportMutation, useSupportQuery } from '../../__data__/api'
 import type { Ticket } from '../../__data__/api'
@@ -74,7 +75,7 @@ export function SupportPage({ language }: { language: Language }) {
     <section className="aura-section aura-support-section">
       <div className="aura-account-panel">
         <h1>{t.title}</h1>
-        {(!status || status === 'ai') && <p>{t.intro}</p>}
+        {(!status || status === 'ai') && <p>{features.aiagent ? t.intro : language === 'ru' ? 'На сообщения ответит администратор.' : 'An administrator will reply to your messages.'}</p>}
         {isLoading && <p role="status">{t.loading}</p>}
         {isError && <p role="alert">{t.failed} <button type="button" className="aura-quiet-button" onClick={refetch}>{t.retry}</button></p>}
         {ticket?.messages.length > 0 && <ChatMessages messages={ticket.messages} language={language} />}
@@ -91,7 +92,7 @@ export function SupportPage({ language }: { language: Language }) {
             <button type="submit" className="aura-button" disabled={isLoading || (isError && ticket === undefined) || sendState.isLoading || handoffState.isLoading}>
               {sendState.isLoading ? t.sending : t.send}
             </button>
-            {(!status || status === 'ai') && <button type="button" className="aura-quiet-button" disabled={isLoading || (isError && ticket === undefined) || handoffState.isLoading} onClick={requestHuman}>{t.handoff}</button>}
+            {features.aiagent && (!status || status === 'ai') && <button type="button" className="aura-quiet-button" disabled={isLoading || (isError && ticket === undefined) || handoffState.isLoading} onClick={requestHuman}>{t.handoff}</button>}
           </div>
         </form>
       </div>

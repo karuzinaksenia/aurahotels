@@ -9,7 +9,16 @@ function Avatar({ avatar, name }: Pick<Profile, 'avatar' | 'name'>) {
     <span className="aura-avatar" aria-hidden="true">{name.trim().slice(0, 1).toUpperCase()}</span>
 }
 
-function Club({ user, ru }: { user: Account, ru: boolean }) {
+type ClubPolicy = {
+  loyaltyProgram: boolean, birthdayBonus: boolean, birthdayBonusAmount: number,
+  birthdayDaysBefore: number, birthdayDaysAfter: number,
+}
+
+function Club({ user, ru, policy }: { user: Account, ru: boolean, policy?: ClubPolicy }) {
+  const showGift = policy?.birthdayBonus !== false && user.loyalty.birthday !== null
+  const amount = (user.loyalty.birthday?.amount ?? policy?.birthdayBonusAmount ?? 3000).toLocaleString(ru ? 'ru' : 'en')
+  const before = user.loyalty.birthday?.before ?? policy?.birthdayDaysBefore ?? 7
+  const after = user.loyalty.birthday?.after ?? policy?.birthdayDaysAfter ?? 7
   const { level, discount, completed, next, gift, points } = user.loyalty
   const date = (value: string) => new Date(value).toLocaleDateString(ru ? 'ru' : 'en-GB', {
     day: 'numeric', month: 'short', timeZone: 'UTC',
@@ -18,29 +27,30 @@ function Club({ user, ru }: { user: Account, ru: boolean }) {
     <section className="aura-club" aria-label="Aura Club">
       <div className="aura-club-top"><strong>◈ AURA CLUB</strong><span>{level}</span></div>
       <div>
-        <p className="aura-balance"><strong>{points.toLocaleString(ru ? 'ru' : 'en')}</strong> {ru ? 'бонусов' : 'points'}</p>
-        <p>{ru ? '1 бонус = 1 ₽' : '1 point = ₽1'} · {ru ? 'Скидка' : 'Discount'} {discount}%</p>
+        {showGift && <p className="aura-balance"><strong>{points.toLocaleString(ru ? 'ru' : 'en')}</strong> {ru ? 'бонусов' : 'points'}</p>}
+        <p>{showGift && (ru ? '1 бонус = 1 ₽ · ' : '1 point = ₽1 · ')}{ru ? 'Скидка' : 'Discount'} {discount}%</p>
       </div>
       <div>
         {next && <progress max={next} value={completed} aria-label={ru ? 'Завершённые поездки' : 'Completed stays'} />}
         <p>{ru ? 'Завершено поездок' : 'Completed stays'} · {completed}{next ? ' / ' + next + ' → ' + (next === 3 ? 'Silver' : 'Gold') : ''}</p>
-        <p className="aura-club-gift"><LuGift aria-hidden="true" />
-          {gift ? (ru ? 'Подарок 3 000 бонусов' : '3,000 birthday points') + ' · ' + date(gift.from) + ' – ' + date(gift.until)
-            : ru ? 'Добавьте дату рождения и получите 3 000 бонусов ко дню рождения' : 'Add your birthday to get 3,000 birthday points'}
-        </p>
+        {showGift && <p className="aura-club-gift"><LuGift aria-hidden="true" />
+          {gift ? (ru ? 'Бонусы ко дню рождения · ' + amount : amount + ' birthday points') + ' · ' + date(gift.from) + ' – ' + date(gift.until)
+            : ru ? 'Добавьте дату рождения для получения бонусов · ' + amount : 'Add your birthday to get ' + amount + ' birthday points'}
+        </p>}
         <details>
           <summary>{ru ? 'Условия программы' : 'Club terms'}</summary>
           <p>{ru ? 'Classic действует с регистрации. После 3 поездок Silver даёт скидку 5%, после 10 поездок Gold даёт 10%. Отменённые брони не учитываются.'
             : 'Start with Classic. Silver gives 5% off after 3 completed stays, Gold gives 10% after 10. Cancellations do not count.'}</p>
-          <p>{ru ? 'Каждый год подарок доступен за 7 дней до дня рождения, в сам день и ещё 7 дней после по Москве. Бонусы списываются после скидки. При отмене они возвращаются до конца этого срока.'
-            : 'Each year the gift is valid from 7 days before to 7 days after your birthday, inclusive, Moscow time. Redeem after discounts. Cancelled stays refund points within this period.'}</p>
+          {showGift && <p>{ru ? 'Подарок действует в день рождения по Москве. Дней до праздника — ' + before + ', после — ' + after + '. Бонусы списываются после скидки. При отмене они возвращаются до конца этого срока.'
+            : 'The gift includes your birthday, ' + before + ' days before and ' + after + ' days after, Moscow time. Redeem after discounts. Cancelled stays refund points within this period.'}</p>}
         </details>
       </div>
     </section>
   )
 }
 
-export function MemberPanel({ user, language, save }: {
+export function MemberPanel({ user, language, save, policy }: {
+  policy?: ClubPolicy,
   user: Account, language: Language, save: (profile: Profile) => Promise<unknown>,
 }) {
   const ru = language === 'ru'
@@ -109,7 +119,7 @@ export function MemberPanel({ user, language, save }: {
           }}><LuPencil aria-hidden="true" /> {ru ? 'Редактировать профиль' : 'Edit profile'}</button>
         </>}
       </section>
-      {user.loyalty && <Club user={user} ru={ru} />}
+      {policy?.loyaltyProgram !== false && user.loyalty && user.loyalty.enabled !== false && <Club user={user} ru={ru} policy={policy} />}
     </div>
   )
 }
