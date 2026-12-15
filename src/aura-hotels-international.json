@@ -1,0 +1,666 @@
+[
+  {
+    "id": "mount-nelson",
+    "name": "Mount Nelson, A Belmond Hotel",
+    "photo": "cover.webp",
+    "gallery": [
+      "2.webp",
+      "3.webp"
+    ],
+    "city": "cape-town",
+    "cityRu": "Кейптаун",
+    "cityEn": "Cape Town",
+    "country": "ZA",
+    "price": 68400,
+    "maxGuests": 4,
+    "stars": 0,
+    "type": "hotel",
+    "demo": true,
+    "amenities": [
+      "wifi",
+      "restaurant",
+      "privateBathroom",
+      "pool",
+      "spa",
+      "fitness",
+      "family"
+    ],
+    "description": {
+      "ru": "В Кейптауне можно начать день с прогулки по саду и провести вечер у бассейна.",
+      "en": "Start the day in the garden and spend the evening by the pool in Cape Town."
+    }
+  },
+  {
+    "id": "la-mamounia",
+    "name": "La Mamounia",
+    "photo": "cover.jpg",
+    "gallery": [
+      "2.jpg",
+      "3.jpg"
+    ],
+    "city": "marrakech",
+    "cityRu": "Марракеш",
+    "cityEn": "Marrakech",
+    "country": "MA",
+    "price": 79500,
+    "maxGuests": 4,
+    "stars": 0,
+    "type": "hotel",
+    "demo": true,
+    "amenities": [
+      "wifi",
+      "restaurant",
+      "privateBathroom",
+      "pool",
+      "spa",
+      "fitness"
+    ],
+    "description": {
+      "ru": "Марокканские дворики, сады и спа рядом с мединой Марракеша.",
+      "en": "Moroccan courtyards, gardens and a spa close to the medina of Marrakech."
+    }
+  },
+  {
+    "id": "royal-mansour-marrakech",
+    "name": "Royal Mansour Marrakech",
+    "photo": "cover.webp",
+    "gallery": [
+      "2.webp",
+      "3.webp"
+    ],
+    "city": "marrakech",
+    "cityRu": "Марракеш",
+    "cityEn": "Marrakech",
+    "country": "MA",
+    "price": 174000,
+    "maxGuests": 4,
+    "stars": 0,
+    "type": "villa",
+    "demo": true,
+    "amenities": [
+      "wifi",
+      "restaurant",
+      "privateBathroom",
+      "pool",
+      "spa",
+      "family"
+    ],
+    "description": {
+      "ru": "Отдельные риады с внутренними двориками и террасами в Марракеше.",
+      "en": "Private riads with interior courtyards and terraces in Marrakech."
+    }
+  },
+  {
+    "id": "giraffe-manor",
+    "name": "Giraffe Manor",
+    "photo": "cover.webp",
+    "gallery": [
+      "2.webp",
+      "3.webp"
+    ],
+    "city": "nairobi",
+    "cityRu": "Найроби",
+    "cityEn": "Nairobi",
+    "country": "KE",
+    "price": 138000,
+    "maxGuests": 4,
+    "stars": 0,
+    "type": "boutique",
+    "demo": true,
+    "amenities": [
+      "wifi",
+      "restaurant",
+      "privateBathroom",
+      "family",
+      "airportTransfer"
+    ],
+    "description": {
+      "ru": "Загородная усадьба в зелёной части Найроби, известная встречами с жирафами.",
+      "en": "A manor in leafy Nairobi known for its resident giraffes."
+    }
+  },
+  {
+    "id": "marriott-mena-house",
+    "name": "Marriott Mena House",
+    "photo": "cover.webp",
+    "gallery": [
+      "2.webp",
+      "3.webp"
+    ],
+    "city": "giza",
+    "cityRu": "Гиза",
+    "cityEn": "Giza",
+    "country": "EG",
+    "price": 48300,
+    "maxGuests": 4,
+    "stars": 0,
+    "type": "hotel",
+    "demo": true,
+    "amenities": [
+      "wifi",
+      "restaurant",
+      "privateBathroom",
+      "pool",
+      "spa",
+      "fitness"
+    ],
+    "description": {
+      "ru": "Сады и открытый бассейн у плато Гиза, рядом с египетскими пирамидами.",
+      "en": "Gardens and an outdoor pool by the Giza Plateau, near the pyramids."
+    }
+  },
+  {
+    "id": "zuri-zanzibar",
+    "name": "Zuri Zanzibar",
+    "photo": "cover.webp",
+    "gallery": [
+      "2.jpg",
+      "3.jpg"
+    ],
+    "city": "kendwa",
+    "cityRu": "Кендва",
+    "cityEn": "Kendwa",
+    "country": "TZ",
+    "price": 72400,
+    "maxGuests": 4,
+    "stars": 0,
+    "type": "resort",
+    "demo": true,
+    "amenities": [
+      "wifi",
+      "restaurant",
+      "privateBathroom",
+      "beach",
+      "pool",
+      "spa"
+    ],
+    "description": {
+      "ru": "Бунгало в тропическом саду у песчаного пляжа Кендвы на Занзибаре.",
+      "en": "Bungalows in a tropical garden on Kendwa Beach in Zanzibar."
+    }
+  },
+  {
+    "id": "capella-sydney",
+    "name": "Capella Sydney",
+    "photo": "cover.webp",
+    "gallery": [
+      "2.webp",
+      "3.webp"
+    ],
+    "city": "sydney",
+    "cityRu": "Сидней",
+    "cityEn": "Sydney",
+    "country": "AU",
+    "price": 54900,
+    "maxGuests": 4,
+    "stars": 0,
+    "type": "hotel",
+    "demo": true,
+    "amenities": [
+      "wifi",
+      "restaurant",
+      "privateBathroom",
+      "pool",
+      "spa",
+      "fitness"
+    ],
+    "description": {
+      "ru": "Историческое здание в центре Сиднея, в пешей доступности от набережной Серкулар-Ки.",
+      "en": "A heritage building in central Sydney, within walking distance of Circular Quay."
+    }
+  },
+  {
+    "id": "park-hyatt-sydney",
+    "name": "Park Hyatt Sydney",
+    "photo": "cover.webp",
+    "gallery": [
+      "2.webp",
+      "3.webp"
+    ],
+    "city": "sydney",
+    "cityRu": "Сидней",
+    "cityEn": "Sydney",
+    "country": "AU",
+    "price": 89500,
+    "maxGuests": 4,
+    "stars": 0,
+    "type": "hotel",
+    "demo": true,
+    "amenities": [
+      "wifi",
+      "restaurant",
+      "privateBathroom",
+      "pool",
+      "spa",
+      "fitness"
+    ],
+    "description": {
+      "ru": "Отель на берегу Сиднейской гавани напротив Оперного театра.",
+      "en": "A waterfront stay on Sydney Harbour facing the Opera House."
+    }
+  },
+  {
+    "id": "ritz-carlton-melbourne",
+    "name": "The Ritz-Carlton Melbourne",
+    "photo": "cover.webp",
+    "gallery": [
+      "2.webp",
+      "3.webp"
+    ],
+    "city": "melbourne",
+    "cityRu": "Мельбурн",
+    "cityEn": "Melbourne",
+    "country": "AU",
+    "price": 48600,
+    "maxGuests": 4,
+    "stars": 0,
+    "type": "hotel",
+    "demo": true,
+    "amenities": [
+      "wifi",
+      "restaurant",
+      "privateBathroom",
+      "pool",
+      "spa",
+      "fitness"
+    ],
+    "description": {
+      "ru": "Номера на верхних этажах небоскрёба и панорамные виды на Мельбурн.",
+      "en": "High-rise rooms and panoramic views of Melbourne."
+    }
+  },
+  {
+    "id": "como-the-treasury",
+    "name": "COMO The Treasury",
+    "photo": "cover.webp",
+    "gallery": [
+      "2.webp",
+      "3.jpg"
+    ],
+    "city": "perth",
+    "cityRu": "Перт",
+    "cityEn": "Perth",
+    "country": "AU",
+    "price": 51200,
+    "maxGuests": 4,
+    "stars": 0,
+    "type": "boutique",
+    "demo": true,
+    "amenities": [
+      "wifi",
+      "restaurant",
+      "privateBathroom",
+      "pool",
+      "spa",
+      "fitness"
+    ],
+    "description": {
+      "ru": "Отель в историческом квартале Катидрал-сквер с крытым бассейном.",
+      "en": "A stay in the historic Cathedral Square precinct with an indoor pool."
+    }
+  },
+  {
+    "id": "the-calile-hotel",
+    "name": "The Calile Hotel",
+    "photo": "cover.webp",
+    "gallery": [
+      "2.webp",
+      "3.webp"
+    ],
+    "city": "brisbane",
+    "cityRu": "Брисбен",
+    "cityEn": "Brisbane",
+    "country": "AU",
+    "price": 37900,
+    "maxGuests": 4,
+    "stars": 0,
+    "type": "hotel",
+    "demo": true,
+    "amenities": [
+      "wifi",
+      "restaurant",
+      "privateBathroom",
+      "pool",
+      "spa",
+      "fitness"
+    ],
+    "description": {
+      "ru": "Городской отель с открытым бассейном в квартале Джеймс-стрит.",
+      "en": "An urban retreat with an outdoor pool in the James Street precinct."
+    }
+  },
+  {
+    "id": "eichardts-private-hotel",
+    "name": "Eichardt’s Private Hotel",
+    "photo": "cover.webp",
+    "gallery": [
+      "2.jpg",
+      "3.webp"
+    ],
+    "city": "queenstown",
+    "cityRu": "Куинстаун",
+    "cityEn": "Queenstown",
+    "country": "NZ",
+    "price": 99800,
+    "maxGuests": 4,
+    "stars": 0,
+    "type": "boutique",
+    "demo": true,
+    "amenities": [
+      "wifi",
+      "restaurant",
+      "privateBathroom",
+      "ski",
+      "family"
+    ],
+    "description": {
+      "ru": "Камерный отель у озера Уакатипу для поездок в горы Южного острова.",
+      "en": "A small lakeside hotel on Lake Wakatipu for exploring the South Island mountains."
+    }
+  },
+  {
+    "id": "four-seasons-bora-bora",
+    "name": "Four Seasons Resort Bora Bora",
+    "photo": "cover.webp",
+    "gallery": [
+      "2.webp",
+      "3.jpg"
+    ],
+    "city": "bora-bora",
+    "cityRu": "Бора-Бора",
+    "cityEn": "Bora Bora",
+    "country": "PF",
+    "price": 216000,
+    "maxGuests": 4,
+    "stars": 0,
+    "type": "resort",
+    "demo": true,
+    "amenities": [
+      "wifi",
+      "restaurant",
+      "privateBathroom",
+      "beach",
+      "pool",
+      "spa",
+      "family",
+      "airportTransfer"
+    ],
+    "description": {
+      "ru": "Бунгало над лагуной и пляжные виллы с видом на гору Отеману.",
+      "en": "Overwater bungalows and beach villas by the lagoon overlooking Mount Otemanu."
+    }
+  },
+  {
+    "id": "atlantis-the-royal",
+    "name": "Atlantis The Royal",
+    "photo": "cover.webp",
+    "gallery": [
+      "2.webp",
+      "3.webp"
+    ],
+    "city": "dubai",
+    "cityRu": "Дубай",
+    "cityEn": "Dubai",
+    "country": "AE",
+    "price": 112000,
+    "maxGuests": 4,
+    "stars": 0,
+    "type": "resort",
+    "demo": true,
+    "amenities": [
+      "wifi",
+      "restaurant",
+      "privateBathroom",
+      "beach",
+      "pool",
+      "spa",
+      "fitness",
+      "family"
+    ],
+    "description": {
+      "ru": "Курорт на острове Пальма Джумейра с пляжем, бассейнами и ресторанами.",
+      "en": "A Palm Jumeirah resort with a beach, pools and restaurants."
+    }
+  },
+  {
+    "id": "capella-bangkok",
+    "name": "Capella Bangkok",
+    "photo": "cover.webp",
+    "gallery": [
+      "2.webp",
+      "3.webp"
+    ],
+    "city": "bangkok",
+    "cityRu": "Бангкок",
+    "cityEn": "Bangkok",
+    "country": "TH",
+    "price": 91200,
+    "maxGuests": 4,
+    "stars": 0,
+    "type": "hotel",
+    "demo": true,
+    "amenities": [
+      "wifi",
+      "restaurant",
+      "privateBathroom",
+      "pool",
+      "spa",
+      "fitness"
+    ],
+    "description": {
+      "ru": "Отель на берегу реки Чаупхрая с террасами и спа в Бангкоке.",
+      "en": "A riverside hotel with terraces and a spa on the Chao Phraya in Bangkok."
+    }
+  },
+  {
+    "id": "four-seasons-bali-sayan",
+    "name": "Four Seasons Resort Bali at Sayan",
+    "photo": "cover.webp",
+    "gallery": [
+      "2.webp",
+      "3.webp"
+    ],
+    "city": "sayan",
+    "cityRu": "Саян",
+    "cityEn": "Sayan",
+    "country": "ID",
+    "price": 104000,
+    "maxGuests": 4,
+    "stars": 0,
+    "type": "resort",
+    "demo": true,
+    "amenities": [
+      "wifi",
+      "restaurant",
+      "privateBathroom",
+      "pool",
+      "spa",
+      "family"
+    ],
+    "description": {
+      "ru": "Уединённый курорт среди зелёных склонов долины реки Аюнг недалеко от Убуда на Бали.",
+      "en": "A quiet resort on the green slopes of the Ayung River valley near Ubud, Bali."
+    }
+  },
+  {
+    "id": "soneva-fushi",
+    "name": "Soneva Fushi",
+    "photo": "cover.webp",
+    "gallery": [
+      "2.webp",
+      "3.webp"
+    ],
+    "city": "kunfunadhoo",
+    "cityRu": "Кунфунаду",
+    "cityEn": "Kunfunadhoo",
+    "country": "MV",
+    "price": 243000,
+    "maxGuests": 4,
+    "stars": 0,
+    "type": "villa",
+    "demo": true,
+    "amenities": [
+      "wifi",
+      "restaurant",
+      "privateBathroom",
+      "beach",
+      "spa",
+      "family",
+      "airportTransfer"
+    ],
+    "description": {
+      "ru": "Виллы на тропическом острове атолла Баа на Мальдивах.",
+      "en": "Private island villas in the Baa Atoll of the Maldives."
+    }
+  },
+  {
+    "id": "oberoi-udaivilas",
+    "name": "The Oberoi Udaivilas",
+    "photo": "cover.webp",
+    "gallery": [
+      "2.webp",
+      "3.jpg"
+    ],
+    "city": "udaipur",
+    "cityRu": "Удайпур",
+    "cityEn": "Udaipur",
+    "country": "IN",
+    "price": 73200,
+    "maxGuests": 4,
+    "stars": 0,
+    "type": "resort",
+    "demo": true,
+    "amenities": [
+      "wifi",
+      "restaurant",
+      "privateBathroom",
+      "pool",
+      "spa",
+      "fitness"
+    ],
+    "description": {
+      "ru": "Купола, аркады и сады у озера Пичола в Удайпуре.",
+      "en": "Domes, arcades and gardens on the banks of Lake Pichola in Udaipur."
+    }
+  },
+  {
+    "id": "fairmont-banff-springs",
+    "name": "Fairmont Banff Springs",
+    "photo": "cover.webp",
+    "gallery": [
+      "2.webp",
+      "3.webp"
+    ],
+    "city": "banff",
+    "cityRu": "Банф",
+    "cityEn": "Banff",
+    "country": "CA",
+    "price": 62800,
+    "maxGuests": 4,
+    "stars": 0,
+    "type": "resort",
+    "demo": true,
+    "amenities": [
+      "wifi",
+      "restaurant",
+      "privateBathroom",
+      "pool",
+      "spa",
+      "ski",
+      "family"
+    ],
+    "description": {
+      "ru": "Отель в стиле замка в национальном парке Банф, среди Канадских Скалистых гор.",
+      "en": "A castle-style hotel in Banff National Park in the Canadian Rockies."
+    }
+  },
+  {
+    "id": "four-seasons-mexico-city",
+    "name": "Four Seasons Hotel Mexico City",
+    "photo": "cover.webp",
+    "gallery": [
+      "2.jpg",
+      "3.jpg"
+    ],
+    "city": "mexico-city",
+    "cityRu": "Мехико",
+    "cityEn": "Mexico City",
+    "country": "MX",
+    "price": 48900,
+    "maxGuests": 4,
+    "stars": 0,
+    "type": "hotel",
+    "demo": true,
+    "amenities": [
+      "wifi",
+      "restaurant",
+      "privateBathroom",
+      "pool",
+      "spa",
+      "fitness"
+    ],
+    "description": {
+      "ru": "Зелёный внутренний двор на проспекте Пасео-де-ла-Реформа рядом с парком Чапультепек.",
+      "en": "A garden courtyard on Paseo de la Reforma close to Chapultepec Park."
+    }
+  },
+  {
+    "id": "alvear-palace",
+    "name": "Alvear Palace Hotel",
+    "photo": "cover.webp",
+    "gallery": [
+      "2.webp",
+      "3.webp"
+    ],
+    "city": "buenos-aires",
+    "cityRu": "Буэнос-Айрес",
+    "cityEn": "Buenos Aires",
+    "country": "AR",
+    "price": 44500,
+    "maxGuests": 4,
+    "stars": 0,
+    "type": "hotel",
+    "demo": true,
+    "amenities": [
+      "wifi",
+      "restaurant",
+      "privateBathroom",
+      "pool",
+      "spa",
+      "fitness"
+    ],
+    "description": {
+      "ru": "Классические интерьеры и терраса на крыше в районе Реколета.",
+      "en": "Classic interiors and a rooftop terrace in the Recoleta district."
+    }
+  },
+  {
+    "id": "palacio-nazarenas",
+    "name": "Palacio Nazarenas",
+    "photo": "cover.webp",
+    "gallery": [
+      "2.webp",
+      "3.webp"
+    ],
+    "city": "cusco",
+    "cityRu": "Куско",
+    "cityEn": "Cusco",
+    "country": "PE",
+    "price": 82600,
+    "maxGuests": 4,
+    "stars": 0,
+    "type": "boutique",
+    "demo": true,
+    "amenities": [
+      "wifi",
+      "restaurant",
+      "privateBathroom",
+      "pool",
+      "spa"
+    ],
+    "description": {
+      "ru": "Бывший монастырь с каменными двориками и открытым бассейном в историческом центре Куско.",
+      "en": "A former convent with stone courtyards and an outdoor pool in historic Cusco."
+    }
+  }
+]

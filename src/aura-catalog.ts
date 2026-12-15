@@ -1,13 +1,9 @@
 import baseHotels from './aura-hotels-base.json'
 import europeHotels from './aura-hotels-eu.json'
 import worldHotels from './aura-hotels-world.json'
+import internationalHotels from './aura-hotels-international.json'
 import groups from './aura-amenity-groups.json'
 import { sampleRooms } from './aura-sample-rooms.cjs'
-import ritzParis from './assets/premium/ritz-paris.jpg'
-import ritzLondon from './assets/premium/ritz-london.jpg'
-import fullertonBay from './assets/premium/fullerton-bay.jpg'
-import suite from './assets/premium/suite.jpg'
-
 export type Language = 'ru' | 'en'
 type Localized = Record<Language, string>
 
@@ -66,42 +62,29 @@ export type Hotel = {
   maxGuests: number
   stars: number
   type: PropertyType
-  distance: number
+  distance?: number
+  demo?: boolean
   amenities: Amenity[]
   rooms?: Room[]
   description: Localized
-  credit?: Credit
-  photoCaption?: Localized
+  gallery?: string[]
   illustrative: boolean
 }
 
 type SourceHotel = Omit<Hotel, 'illustrative' | 'rating' | 'reviewCount'>
 
-const premiumPhotos: Record<string, string> = {
-  'ritz-paris.jpg': ritzParis,
-  'ritz-london.jpg': ritzLondon,
-  'fullerton-bay.jpg': fullertonBay,
-}
-const europePhotos = require.context('./assets/premium/expanded-eu', false, /\.(?:jpe?g|webp|png)$/i)
-const worldPhotos = require.context('./assets/premium/expanded-world', false, /\.(?:jpe?g|webp|png)$/i)
+const localPhotos = require.context('./assets/hotels', true, /\.(?:jpg|webp|avif)$/)
 
-function resolvePhoto(catalogue: typeof europePhotos, name: string) {
-  const path = './' + name
-  return catalogue.keys().includes(path) ? catalogue(path) as string : undefined
-}
-
-function withPhoto(entry: SourceHotel, photo: string | undefined): Hotel {
+function withPhotos(entry: SourceHotel): Hotel {
+  const resolve = (filename: string) => localPhotos('./' + entry.id + '/' + filename) as string
   return {
     ...entry, rooms: entry.rooms ?? sampleRooms(entry), rating: 0, reviewCount: 0,
-    photo: photo || suite, illustrative: !photo, credit: photo ? entry.credit : undefined,
+    photo: resolve(entry.photo), gallery: entry.gallery?.map(resolve), illustrative: false,
   }
 }
 
-export const hotels: Hotel[] = [
-  ...(baseHotels as SourceHotel[]).map(entry => withPhoto(entry, premiumPhotos[entry.photo])),
-  ...(europeHotels as SourceHotel[]).map(entry => withPhoto(entry, resolvePhoto(europePhotos, entry.photo))),
-  ...(worldHotels as SourceHotel[]).map(entry => withPhoto(entry, resolvePhoto(worldPhotos, entry.photo))),
-]
+export const hotels: Hotel[] = ([...baseHotels, ...europeHotels, ...worldHotels, ...internationalHotels] as SourceHotel[]).map(withPhotos)
+
 export const copy = {
   ru: {
     catalog: 'Каталог', hotel: 'Отель', bookings: 'Мои бронирования', contacts: 'О нас', theme: 'Тёмная тема',

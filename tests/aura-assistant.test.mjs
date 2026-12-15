@@ -99,3 +99,10 @@ test('missing credentials are reported and never simulated as an AI response', a
     status: 503, body: { error: 'gigachat_not_configured' },
   })
 })
+
+test('GigaChat can select new properties in Sydney using the shared catalogue', async t => {
+  mockGigaChat(t, JSON.stringify({ intent: 'search', city: 'sydney', maxPrice: 60000 }))
+  const { status, body } = await requestAssistant('Отель в Сиднее до 60 000 рублей')
+  assert.equal(status, 200)
+  assert.deepEqual(body.hotelIds, ['capella-sydney'])
+})

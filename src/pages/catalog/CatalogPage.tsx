@@ -37,7 +37,6 @@ function HotelGrid({ items, language, labels, search = '' }: {
             <Link to={destination} className="aura-card-photo" data-hotel={item.id} tabIndex={-1} aria-hidden="true">
               <img src={item.photo} alt="" referrerPolicy="no-referrer" loading={index < 6 ? 'eager' : 'lazy'} />
               {item.illustrative && <span>{labels.illustrative}</span>}
-              {item.photoCaption && <span>{item.photoCaption[language]}</span>}
             </Link>
             <FavoriteHeart hotel={item} language={language} />
             <div className="aura-card-body">
@@ -47,7 +46,7 @@ function HotelGrid({ items, language, labels, search = '' }: {
               </div>
               <h3><Link to={destination}>{item.name}</Link></h3>
               <p className="aura-card-description">{item.description[language]}</p>
-              <p className="aura-muted">{propertyTypes[item.type][language]} · {new Intl.NumberFormat(language).format(item.distance)} {labels.km}</p>
+              <p className="aura-muted">{propertyTypes[item.type][language]}{item.distance != null && <> · {new Intl.NumberFormat(language).format(item.distance)} {labels.km}</>}{item.demo && (language === 'ru' ? ' · Демоцены' : ' · Sample rates')}</p>
               <div className="aura-card-bottom">
                 <p><strong>{item.rooms && `${labels.min} `}{formatMoney(item.price, language, currency)}</strong><span className="aura-muted">{labels.perNight}</span></p>
                 <Link aria-label={`${labels.details} · ${item.name}`} to={destination}>

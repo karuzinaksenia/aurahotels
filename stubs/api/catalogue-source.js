@@ -15,6 +15,7 @@ const builtInHotels = [
   ...baseHotels,
   ...additionalHotels('aura-hotels-eu.json'),
   ...additionalHotels('aura-hotels-world.json'),
+  ...additionalHotels('aura-hotels-international.json'),
 ].map(hotel => ({ ...hotel, rooms: hotel.rooms ?? sampleRooms(hotel) }))
 
 async function readCatalogue() {

@@ -5,10 +5,31 @@ import { initialFilters, searchHotels } from '../src/aura-filter.ts'
 import { summarizeRatings } from '../stubs/api/review-store.js'
 import { sampleRooms } from '../src/aura-sample-rooms.cjs'
 
-const catalogue = ['base', 'eu', 'world'].flatMap(region =>
+const catalogue = ['base', 'eu', 'world', 'international'].flatMap(region =>
   JSON.parse(readFileSync(new URL(`../src/aura-hotels-${region}.json`, import.meta.url), 'utf8'))
 )
 const hotels = catalogue.map(hotel => ({ ...hotel, rooms: sampleRooms(hotel), rating: 0 }))
+
+function checkImage(hotel, filename) {
+  const photo = readFileSync(new URL(`../src/assets/hotels/${hotel.id}/${filename}`, import.meta.url))
+  const format = filename.split('.').at(-1)
+  if (format === 'jpg') assert.equal(photo.readUInt16BE(), 0xffd8, hotel.id)
+  else if (format === 'webp') assert.equal(photo.toString('ascii', 8, 12), 'WEBP', hotel.id)
+  else {
+    assert.equal(format, 'avif', hotel.id)
+    assert.equal(photo.toString('ascii', 4, 12), 'ftypavif', hotel.id)
+  }
+}
+
+test('every built-in hotel has a cover and two gallery photos with valid file signatures', () => {
+  for (const hotel of catalogue) {
+    assert.match(hotel.photo, /^cover\./)
+    assert.equal(hotel.gallery.length, 2, hotel.id)
+    const files = [hotel.photo, ...hotel.gallery]
+    assert.equal(new Set(files).size, 3, hotel.id)
+    for (const file of files) checkImage(hotel, file)
+  }
+})
 
 test('all eight travel collections contain three distinct hotels with local photos', () => {
   const collections = JSON.parse(readFileSync(new URL('../src/aura-trip-hotel-ids.json', import.meta.url), 'utf8'))
@@ -17,10 +38,7 @@ test('all eight travel collections contain three distinct hotels with local phot
     assert.equal(new Set(ids).size, 3, trip)
     const matches = hotels.filter(hotel => ids.includes(hotel.id))
     assert.equal(searchHotels(matches, initialFilters, '', 2).length, 3, trip)
-    for (const hotel of matches) {
-      const photo = readFileSync(new URL(`../src/assets/premium/expanded-world/${hotel.photo}`, import.meta.url))
-      assert.equal(photo.readUInt16BE(), 0xffd8, hotel.id)
-    }
+    for (const hotel of matches) checkImage(hotel, hotel.photo)
   }
 })
 
@@ -29,7 +47,7 @@ test('catalogue has at least 20 unique properties and keeps baseline scores sepa
   assert.equal(new Set(hotels.map(hotel => hotel.id)).size, hotels.length)
   assert.ok(new Set(hotels.map(hotel => hotel.city)).size >= 10)
   assert.ok(catalogue.every(hotel => !Object.hasOwn(hotel, 'rating')))
-  assert.ok(catalogue.every(hotel => hotel.catalogueRating >= 1 && hotel.catalogueRating <= 5))
+  assert.ok(catalogue.every(hotel => hotel.demo ? hotel.catalogueRating == null : hotel.catalogueRating >= 1 && hotel.catalogueRating <= 5))
 })
 
 test('destination accepts city names in both languages and rejects a hotel name', () => {
@@ -105,4 +123,12 @@ test('one room must satisfy capacity, price and the selected room amenities', ()
   assert.equal(match.price, 11000)
   assert.equal(match.matchingRoomId, 'family')
   assert.equal(hotel.price, 6000)
+})
+
+test('all 65 properties are searchable, including the new international destinations', () => {
+  assert.equal(hotels.length, 65)
+  assert.equal(searchHotels(hotels, initialFilters, 'country:AU', 2).length, 5)
+  assert.deepEqual(searchHotels(hotels, initialFilters, 'Найроби', 2).map(h => h.id), ['giraffe-manor'])
+  assert.equal(searchHotels(hotels, { ...initialFilters, maxDistance: 1 }, 'Сидней').length, 0)
+  assert.ok(searchHotels(hotels, initialFilters, 'Бора-Бора', 2)[0].matchingRoomId)
 })

@@ -4,7 +4,6 @@ export const hotelStyles = `
   .aura-detail-title p { margin-bottom: .4rem; }
   .aura-detail-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .55rem; }
   .aura-hotel-gallery-main { position: relative; }
-  .aura-hotel-archive-label { position: absolute; top: .7rem; left: .7rem; padding: .3rem .6rem; border-radius: .35rem; background: #211a15dd; color: white; }
   .aura-official-gallery { margin-top: .75rem; }
   .aura-detail-photo { display: block; width: 100%; max-height: 33rem; aspect-ratio: 1.8; object-fit: cover; border-radius: var(--radius); }
   .aura-detail-photo[data-portrait='true'] { object-fit: contain; background: var(--surface); }

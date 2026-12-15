@@ -60,6 +60,7 @@ export function HotelPage({ language, labels, user }: {
             <div id="room-booking" className="aura-detail-booking">
               {item.rooms && <div className="aura-booking-panel aura-room-list">
                 <h2>{labels.details}</h2>
+                {item.demo && <p className="aura-muted">{language === 'ru' ? 'Номера, услуги и цены приведены для учебного бронирования.' : 'Rooms, amenities and prices are provided for demo bookings.'}</p>}
                 <ul>
                   {item.rooms.map(room => (
                     <li key={room.id}>

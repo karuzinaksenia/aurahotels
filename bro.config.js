@@ -8,7 +8,7 @@ module.exports = {
       alias: { 'webpack-hot-middleware/client$': false }
     },
     module: {
-      rules: [{ test: /\.mp4$/i, type: 'asset/resource' }]
+      rules: [{ test: /\.(?:mp4|avif)$/i, type: 'asset/resource' }]
     },
     output: {
       publicPath: `/static/${pkg.name}/${process.env.VERSION || pkg.version}/`

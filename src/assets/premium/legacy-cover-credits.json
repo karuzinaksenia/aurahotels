@@ -1,0 +1,296 @@
+{
+  "ritz-paris": {
+    "file": "ritz-paris.jpg",
+    "author": "Quintin Soloviev",
+    "url": "https://commons.wikimedia.org/wiki/File:Hallway_inside_the_Ritz_Paris_hotel.jpg",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/"
+  },
+  "ritz-london": {
+    "file": "ritz-london.jpg",
+    "author": "RT6HPU (Jack Hardy)",
+    "url": "https://commons.wikimedia.org/wiki/File:The_hotel_lobby_mid_res.jpg",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  "fullerton-bay": {
+    "file": "fullerton-bay.jpg",
+    "author": "Basile Morin",
+    "url": "https://commons.wikimedia.org/wiki/File:Lobby_hall_with_couches_and_chandelier_at_The_Fullerton_Bay_Hotel_Singapore.jpg",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  "sacher": {
+    "file": "sacher.jpg",
+    "author": "Sacher Hotels Betriebsgesellschaft m.b.H.",
+    "url": "https://commons.wikimedia.org/wiki/File:Hotel_Sacher_Wien,_Wiener_Philharmoniker_Suite_%C2%A9_Hotel_Sacher.jpg",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  "adlon": {
+    "file": "adlon.jpg",
+    "author": "Klaus Bärwinkel",
+    "url": "https://commons.wikimedia.org/wiki/File:2023_Hotel_Adlon_Kempinski_Berlin.jpg",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  "ritz-madrid": {
+    "file": "ritz-madrid.jpg",
+    "author": "Luis García (Zaqarbal)",
+    "url": "https://commons.wikimedia.org/wiki/File:Hotel_Ritz_(Madrid)_01.jpg",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
+  },
+  "casa-fuster": {
+    "file": "casa-fuster.jpg",
+    "author": "Jordiferrer",
+    "url": "https://commons.wikimedia.org/wiki/File:BCN_Hotel_Casa_Fuster_03.jpg",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  "avenida-palace": {
+    "file": "avenida-palace.jpg",
+    "author": "Concierge.2C",
+    "url": "https://commons.wikimedia.org/wiki/File:Hotel_Avenida_Palace_%C3%A0_noite_(1).jpg",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
+  },
+  "kempinski-st-moritz": {
+    "file": "kempinski-st-moritz.jpg",
+    "author": "Marketinggrandhoteldesbains",
+    "url": "https://commons.wikimedia.org/wiki/File:Hotel_im_Sommer.jpg",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  "international-prague": {
+    "file": "international-prague.jpg",
+    "author": "Eliška Jindříšková",
+    "url": "https://commons.wikimedia.org/wiki/File:Hotel_International_Prague.jpg",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  "estherea": {
+    "file": "estherea.jpg",
+    "author": "Minke Wagenaar",
+    "url": "https://commons.wikimedia.org/wiki/File:WLM_-_Minke_Wagenaar_-_Estherea_Hotel_001.jpg",
+    "license": "CC BY-SA 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0/"
+  },
+  "adagio-vienna": {
+    "file": "adagio-vienna.jpg",
+    "author": "OhanaUnited",
+    "url": "https://commons.wikimedia.org/wiki/File:Aparthotel_Adagio_Vienna_City.jpg",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
+  },
+  "raffles-singapore": {
+    "file": "raffles-singapore.jpg",
+    "author": "Edogang1",
+    "url": "https://commons.wikimedia.org/wiki/File:Raffles_Hotel_in_Singapore.jpg",
+    "license": "CC0 1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  "marina-bay-sands": {
+    "file": "marina-bay-sands.jpg",
+    "author": "RoyalCathayan",
+    "url": "https://commons.wikimedia.org/wiki/File:Marina_Bay_Sands_Night_Panorama_2.jpg",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  "peninsula-hong-kong": {
+    "file": "peninsula-hong-kong.jpg",
+    "author": "PrzemekJaczewski",
+    "url": "https://commons.wikimedia.org/wiki/File:Peninsula_Hotel_in_Hong_Kong.jpg",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  "four-seasons-hong-kong": {
+    "file": "four-seasons-hong-kong.jpg",
+    "author": "Exploringlife",
+    "url": "https://commons.wikimedia.org/wiki/File:Four_Seasons_Hotel_Hong_Kong.jpg",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  "tokyo-dome-hotel": {
+    "file": "tokyo-dome-hotel.jpg",
+    "author": "Syced",
+    "url": "https://commons.wikimedia.org/wiki/File:Tokyo_Dome_Hotel.jpg",
+    "license": "CC0 1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  "bellagio-las-vegas": {
+    "file": "bellagio-las-vegas.jpg",
+    "author": "darwin cruz",
+    "url": "https://commons.wikimedia.org/wiki/File:Bellagio.jpg",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0/"
+  },
+  "sheraton-waikiki": {
+    "file": "sheraton-waikiki.jpg",
+    "author": "Tony Webster",
+    "url": "https://commons.wikimedia.org/wiki/File:Sheraton_Waikiki_Hotel_Resort%2C_Honolulu%2C_Hawaii_%2849538927683%29.jpg",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0/"
+  },
+  "hilton-hawaiian-village": {
+    "file": "hilton-hawaiian-village.jpg",
+    "author": "verygreen",
+    "url": "https://commons.wikimedia.org/wiki/File:Hilton_Hawaiian_Village_from_sea%2C_Rainbow_tower_-_panoramio.jpg",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
+  },
+  "waldorf-astoria-ny": {
+    "file": "waldorf-astoria-ny.jpg",
+    "author": "Epicgenius",
+    "url": "https://commons.wikimedia.org/wiki/File:Waldorf_Astoria_New_York_Nov_2025_05.jpg",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  "st-regis-new-york": {
+    "file": "st-regis-new-york.jpg",
+    "author": "Epicgenius",
+    "url": "https://commons.wikimedia.org/wiki/File:5_Av_Dec_2022_77.jpg",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  "imperial-hotel-tokyo": {
+    "file": "imperial-hotel-tokyo.jpg",
+    "author": "Ons",
+    "url": "https://commons.wikimedia.org/wiki/File:Imperial_Hotel,_Tokyo.jpg",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/"
+  },
+  "new-otani-tokyo": {
+    "file": "new-otani-tokyo.jpg",
+    "author": "DS80s at Japanese Wikipedia",
+    "url": "https://commons.wikimedia.org/wiki/File:Hotel_New_Otani_-_2007.jpg",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/"
+  },
+  "copacabana-palace": {
+    "file": "copacabana-palace.jpg",
+    "author": "Wilfredo Rodríguez (Wilfredor)",
+    "url": "https://commons.wikimedia.org/wiki/File:Hotel_Copacabana_Palace,_Rio_de_Janeiro.jpg",
+    "license": "CC0",
+    "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en"
+  },
+  "sheraton-rio": {
+    "file": "sheraton-rio.jpg",
+    "author": "Diego Baravelli",
+    "url": "https://commons.wikimedia.org/wiki/File:Sheraton_Grand_Rio_Hotel_%26_Resort_%2B_Praia_do_Vidigal_by_Diego_Baravelli.jpg",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  "hilton-rio": {
+    "file": "hilton-rio.jpg",
+    "author": "Hiltoncopacabana",
+    "url": "https://commons.wikimedia.org/wiki/File:Fachada_Hilton_Copacabana.jpg",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  "dere-suites": {
+    "file": "dere-suites.jpg",
+    "author": "Dere Suites",
+    "url": "https://commons.wikimedia.org/wiki/File:Dere_Suites_Cappadocia.jpg",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0"
+  },
+  "sacred-house": {
+    "file": "sacred-house.jpg",
+    "author": "Dosseman",
+    "url": "https://commons.wikimedia.org/wiki/File:%C3%9Crg%C3%BCp_Sacred_House_hotel_1587.jpg",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  "el-puente-cave": {
+    "file": "el-puente-cave.jpg",
+    "author": "Sanjorgedecappadocia",
+    "url": "https://commons.wikimedia.org/wiki/File:El_puente_Cave_hotel.jpg",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0"
+  },
+  "sofitel-munich": {
+    "file": "sofitel-munich.jpg",
+    "author": "User:Mattes",
+    "url": "https://commons.wikimedia.org/wiki/File:M%C3%BCnchen_%E2%80%94_Bayerstra%C3%9Fe_12_%E2%80%94_vorm._Haupteingang_(Hotel_Sofitel,_ehem._Bayerpost).jpg",
+    "license": "CC BY 3.0 de",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0/de/deed.en"
+  },
+  "bayerischer-hof": {
+    "file": "bayerischer-hof.jpg",
+    "author": "Rosa-Maria Rinkl",
+    "url": "https://commons.wikimedia.org/wiki/File:Hotel_Bayerischer_Hof.jpg",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  "vier-jahreszeiten-munich": {
+    "file": "vier-jahreszeiten-munich.jpg",
+    "author": "Henning Schlottmann (User: H-stt)",
+    "url": "https://commons.wikimedia.org/wiki/File:Hotel_Vier_Jahreszeiten_Kempinski_M%C3%BCnchen_0453.jpg",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  "scandic-ishavshotel": {
+    "file": "scandic-ishavshotel.jpg",
+    "author": "Bjoertvedt",
+    "url": "https://commons.wikimedia.org/wiki/File:Troms%C3%B6_IMG_4989_rica_ishavshotellet.JPG",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0"
+  },
+  "radisson-tromso": {
+    "file": "radisson-tromso.jpg",
+    "author": "Smitra0",
+    "url": "https://commons.wikimedia.org/wiki/File:Radisson_Blu_Hotel_in_Tromso.JPG",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  "clarion-with-tromso": {
+    "file": "clarion-with-tromso.jpg",
+    "author": "Lee Dyer from Preston, Lancashire, United Kingdom",
+    "url": "https://commons.wikimedia.org/wiki/File:Clarion_Collection_Hotel_With.jpg",
+    "license": "CC BY-SA 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0"
+  },
+  "mayak-listvyanka": {
+    "file": "mayak-listvyanka.jpg",
+    "author": "Newspaper \"Number One\" (photographer Garden_SV)",
+    "url": "https://commons.wikimedia.org/wiki/File:Mayak_Hotel_in_Listvyanka,_Irkutsk_region.jpg",
+    "license": "Public domain",
+    "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/"
+  },
+  "legend-baikal": {
+    "file": "legend-baikal.jpg",
+    "author": "Tomskyhaha",
+    "url": "https://commons.wikimedia.org/wiki/File:Lake_Baikal_near_Irkutsk_2015-07_08.jpg",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  "baikal-chalet": {
+    "file": "baikal-chalet.jpg",
+    "author": "Clay Gilliland",
+    "url": "https://commons.wikimedia.org/wiki/File:BAIKAL_CHALET_LISTVYANKA_(11532803703).jpg",
+    "license": "CC BY-SA 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0"
+  },
+  "manzherok-resort": {
+    "file": "manzherok-resort.jpg",
+    "author": "Post Scriptum Soul",
+    "url": "https://commons.wikimedia.org/wiki/File:%D0%9C%D0%B0%D0%BD%D0%B6%D0%B5%D1%80%D0%BE%D0%BA_%D0%93%D0%BB%D0%B0%D0%B2%D0%BD%D1%8B%D0%B9.jpg",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  "altay-resort": {
+    "file": "altay-resort.jpg",
+    "author": "RG72",
+    "url": "https://commons.wikimedia.org/wiki/File:Ripozejo_Altay_Resort_03.jpg",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  "park-hotel-manzherok": {
+    "file": "park-hotel-manzherok.jpg",
+    "author": "LedyAtlantis",
+    "url": "https://commons.wikimedia.org/wiki/File:%D0%9F%D0%B0%D1%80%D0%BA-%D0%BE%D1%82%D0%B5%D0%BB%D1%8C_%D0%9C%D0%B0%D0%BD%D0%B6%D0%B5%D1%80%D0%BE%D0%BA.jpg",
+    "license": "FAL",
+    "licenseUrl": "http://artlibre.org/licence/lal/en"
+  }
+}
