@@ -45,7 +45,7 @@ export function FilterPanel({ language, labels, filters, setFilters, opened, hot
   const numberLabel = new Intl.NumberFormat(language)
   const update = (patch: Partial<Filters>) => setFilters(current => ({ ...current, ...patch }))
   const priceLimit = Math.ceil(Math.max(0, ...hotels.flatMap(hotel => hotel.rooms?.map(room => room.price) ?? [hotel.price])) / 5000) * 5000
-  const distanceLimit = Math.ceil(Math.max(30, ...hotels.map(hotel => hotel.distance)) / 5) * 5
+  const distanceLimit = Math.ceil(Math.max(30, ...hotels.map(hotel => hotel.distance ?? 0)) / 5) * 5
   const rangeEnd = currency === 'RUB' ? priceLimit : Math.ceil(fromRub(priceLimit, currency))
 
   function displayPrice(value: number | undefined) {

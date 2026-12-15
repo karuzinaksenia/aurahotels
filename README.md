@@ -85,7 +85,7 @@ Dev-сервер откроется на `http://localhost:8099` (приложе
 
 ## Фото и видео
 
-- Авторы, источники и лицензии фотографий указаны в данных каталога `src/aura-hotels-*.json`, в `src/aura-gallery-credits.json` и в `src/pages/home/TripIdeas.tsx`. Изображения были уменьшены и перекодированы.
+- Для обложек и галерей используются фотографии, предоставленные командой, из `src/assets/hotels/<id>`. Обложка — `cover`, далее идут `2` и `3`. Сведения о старых изображениях хранятся в `src/assets/premium/legacy-cover-credits.json` и `src/aura-gallery-credits.json`. Авторы фотографий направлений указаны в `src/pages/home/TripIdeas.tsx`.
 - Фото баннера — [Antonio Araujo · Unsplash](https://unsplash.com/photos/luxurious-hotel-room-with-king-size-bed-and-seating-area-ZyyobP6qcvY).
 - Видео баннера — [Mixkit Stock Video Free License](https://mixkit.co/license/#videoFree).
 

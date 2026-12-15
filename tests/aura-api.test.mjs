@@ -234,3 +234,15 @@ test('browsers returning the probe keep HttpOnly authentication without exposing
     assert.ok(result.headers.get('set-cookie').includes('HttpOnly'))
   } finally { delete process.env.AURA_CROSS_SITE }
 })
+
+test('international catalogue supports a server-priced booking and cancellation', async () => {
+  const client = device()
+  const user = await client('/accounts/register', 201, { ...guest, email: randomUUID() + '@example.org' })
+  const checkOut = new Date(Date.parse(user.today) + 86400000).toISOString().slice(0, 10)
+  const stay = { id: randomUUID(), hotelId: 'capella-sydney', roomId: 'standard', checkIn: user.today,
+    checkOut, guests: 2, total: 54900, points: 0 }
+  await client('/accounts/bookings', 409, { ...stay, total: 100 })
+  const created = await client('/accounts/bookings', 201, stay)
+  assert.equal(created.hotelName, 'Capella Sydney')
+  await client('/accounts/bookings/' + created.id + '/cancel', 200, {})
+})

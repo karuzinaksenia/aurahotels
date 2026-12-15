@@ -22,7 +22,7 @@ const compare: Partial<Record<Sort, (first: Hotel, second: Hotel) => number>> = 
   cheapFirst: (first, second) => first.price - second.price,
   expensiveFirst: (first, second) => second.price - first.price,
   bestRated: (first, second) => second.rating - first.rating,
-  closest: (first, second) => first.distance - second.distance,
+  closest: (first, second) => (first.distance ?? Number.MAX_VALUE) - (second.distance ?? Number.MAX_VALUE),
 }
 
 export const cityCountries: Readonly<Record<string, string>> = countries
@@ -37,7 +37,7 @@ export function searchHotels(list: readonly Hotel[], filters: Filters, city = ''
     (!destination || (country
       ? (hotel.country ?? cityCountries[hotel.city]) === country
       : [hotel.city, hotel.cityRu, hotel.cityEn].some(name => name.toLocaleLowerCase() === destination)))
-    && hotel.rating >= minRating && hotel.distance <= maxDistance
+    && hotel.rating >= minRating && (maxDistance === Infinity || (hotel.distance != null && hotel.distance <= maxDistance))
     && (types.length === 0 || types.includes(hotel.type))
     && (stars.length === 0 || stars.includes(hotel.stars))
   ))

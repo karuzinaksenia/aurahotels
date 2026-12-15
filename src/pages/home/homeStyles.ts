@@ -75,7 +75,6 @@ export const homeCollectionStyles = `
   }
   .aura-featured-photo { min-height: clamp(18rem, 34vw, 29rem); touch-action: pan-y; }
   .aura-featured-photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-  .aura-card-photo[data-hotel='the-plaza'] img { object-position: center 12%; }
   .aura-featured-info { display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 1.2rem; padding: clamp(1.25rem, 4vw, 3.25rem); }
   .aura-featured-copy { display: grid; width: 100%; }
   .aura-featured-copy > div { grid-area: 1 / 1; min-width: 0; }
