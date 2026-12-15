@@ -7,7 +7,7 @@ export const homeHeroStyles = `
   }
   .aura-hero::after {
     content: ''; position: absolute; inset: 0; z-index: -1;
-    background: linear-gradient(90deg, #21150ed9, #24191385 40%, #271d1608 82%),
+    background: linear-gradient(90deg, #100f16cd, #10151b80 40%, #12182008 82%),
       linear-gradient(0deg, #1d140f88, transparent 36%);
   }
   .aura-hero-media, .aura-hero-media > img, .aura-hero-media > video { position: absolute; inset: 0; width: 100%; height: 100%; }
@@ -21,9 +21,14 @@ export const homeHeroStyles = `
   .aura-hero .aura-dots button { width: 1.65rem; }
   .aura-hero .aura-dots button::after { border: none; border-radius: 1rem; background: #ffffff75; width: 1.3rem; height: .17rem; }
   .aura-hero .aura-dots button[aria-pressed='true']::after { background: white; }
+  @media (max-width: 420px) {
+    .aura-hero .aura-slide-controls { gap: .1rem; right: 50%; transform: translateX(50%); }
+    .aura-hero .aura-dots button { width: clamp(1.15rem, 6vw, 1.55rem); }
+    .aura-hero .aura-dots button::after { width: 76%; }
+  }
   @media (max-width: 600px) {
     .aura .aura-hero h1 { font-size: clamp(2.15rem, 10.1vw, 3.8rem); }
-    .aura-hero::after { background: linear-gradient(90deg, #21150ee0, #24191360); }
+    .aura-hero::after { background: linear-gradient(90deg, #10141acd, #10151b55); }
   }
   .aura-hero-content { max-width: 45rem; }
   .aura-hero h1 {
