@@ -87,7 +87,7 @@ Dev-сервер откроется на `http://localhost:8099` (приложе
 
 - Для обложек и галерей используются фотографии, предоставленные командой, из `src/assets/hotels/<id>`. Обложка — `cover`, далее идут `2` и `3`. Сведения о старых изображениях хранятся в `src/assets/premium/legacy-cover-credits.json` и `src/aura-gallery-credits.json`. Авторы фотографий направлений указаны в `src/pages/home/TripIdeas.tsx`.
 - Фото баннера — [Antonio Araujo · Unsplash](https://unsplash.com/photos/luxurious-hotel-room-with-king-size-bed-and-seating-area-ZyyobP6qcvY).
-- Видео баннера — [Mixkit Stock Video Free License](https://mixkit.co/license/#videoFree).
+- На главной странице пять сцен с плавными переходами. [Авторы и источники видео](src/assets/premium/CREDITS.md).
 
 Прежние хеши из `.aura-data/admins/` автоматически импортируются в SQLite. Если доступ уже настроен через `AURA_ADMIN_EMAIL` и `AURA_ADMIN_PASSWORD`, он продолжит работать. Для перехода на хранение хеша создайте аккаунт с той же почтой через команду, затем удалите эти две переменные из `.env` и перезапустите сервер.
 

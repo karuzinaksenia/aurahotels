@@ -8,7 +8,15 @@ module.exports = {
       alias: { 'webpack-hot-middleware/client$': false }
     },
     module: {
-      rules: [{ test: /\.(?:mp4|avif)$/i, type: 'asset/resource' }]
+      rules: [
+        { test: /\.(?:mp4|avif)$/i, type: 'asset/resource' },
+        {
+          test: /\.mp4\.00$/,
+          type: 'asset/resource',
+          use: [require.resolve('./scripts/join-hero.cjs')],
+          generator: { filename: '[contenthash].mp4' }
+        }
+      ]
     },
     output: {
       publicPath: `/static/${pkg.name}/${process.env.VERSION || pkg.version}/`
