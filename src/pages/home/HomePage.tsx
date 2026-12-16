@@ -10,38 +10,28 @@ import { catalogUrl, hotelUrl } from '../../shared/routes'
 import { StaySearch } from '../../shared/search/StaySearch'
 import { TripIdeas } from './TripIdeas'
 import { sceneAt, secondsPerSlide, selectQuality } from './heroPlayback'
-import hd from '../../assets/premium/aura-tour.mp4'
+import wide from '../../assets/premium/aura-tour.mp4'
 import mobile from '../../assets/premium/aura-mobile.mp4'
-import uhd from '../../assets/premium/aura-uhd.mp4.00'
-import resort from '../../assets/premium/scene-0.jpg'
-import coast from '../../assets/premium/scene-1.jpg'
-import pool from '../../assets/premium/scene-2.jpg'
-import city from '../../assets/premium/scene-3.jpg'
-import hotel from '../../assets/premium/scene-4.jpg'
+import villa from '../../assets/premium/scene-0.jpg'
+import island from '../../assets/premium/scene-1.jpg'
+import sunset from '../../assets/premium/scene-2.jpg'
+import plaza from '../../assets/premium/scene-3.jpg'
+import city from '../../assets/premium/scene-4.jpg'
 
 const featuredHotels = ['the-plaza', 'ritz-paris', 'ritz-london', 'fullerton-bay']
   .flatMap(id => hotels.filter(hotel => hotel.id === id))
 
-const slides = [resort, coast, pool, city, hotel]
-const sources = { mobile, hd, uhd }
-
-function initialQuality() {
-  const { connection } = navigator as Navigator & { connection?: Parameters<typeof selectQuality>[2] }
-  return selectQuality(window.innerWidth, window.devicePixelRatio, connection)
-}
+const slides = [villa, island, sunset, plaza, city]
+const sources = { mobile, wide }
 
 function Carousel({ language, labels }: { language: Language, labels: Text }) {
   const [active, setActive] = useState(0)
   const [paused, setPaused] = useState(() => matchMedia('(prefers-reduced-motion: reduce)').matches)
-  const [quality, setQuality] = useState(initialQuality)
+  const [quality] = useState(() => selectQuality(window.innerWidth))
   const [failed, setFailed] = useState(false)
   const video = useRef<HTMLVideoElement>(null)
   const touchStart = useRef<number | null>(null)
   const ru = language === 'ru'
-  function downgrade() {
-    if (quality === 'uhd') setQuality('hd')
-    else setFailed(true)
-  }
   function select(index: number) {
     setActive(index)
     if (video.current) video.current.currentTime = index * secondsPerSlide
@@ -67,29 +57,9 @@ function Carousel({ language, labels }: { language: Language, labels: Text }) {
     else element.play().catch(error => {
       if (video.current !== element) return
       if (error.name === 'NotAllowedError') setPaused(true)
-      else if (error.name !== 'AbortError') downgrade()
+      else if (error.name !== 'AbortError') setFailed(true)
     })
-  }, [paused, failed, quality])
-
-  useEffect(() => {
-    const element = video.current
-    if (!element || paused || quality !== 'uhd') return
-    // Slow or unsupported UHD must not leave the hero stuck on its poster.
-    let timer: number
-    const clear = () => window.clearTimeout(timer)
-    const wait = () => {
-      clear()
-      timer = window.setTimeout(() => setQuality('hd'), 5000)
-    }
-    element.addEventListener('waiting', wait)
-    element.addEventListener('playing', clear)
-    if (element.readyState < 3) wait()
-    return () => {
-      clear()
-      element.removeEventListener('waiting', wait)
-      element.removeEventListener('playing', clear)
-    }
-  }, [paused, quality])
+  }, [paused, failed])
 
   return (
     <section
@@ -110,9 +80,9 @@ function Carousel({ language, labels }: { language: Language, labels: Text }) {
     >
       <div className="aura-hero-media" aria-hidden="true">
         {failed ? <img src={slides[active]} alt="" /> :
-          <video key={quality} ref={video} src={sources[quality]} poster={resort} muted playsInline loop
+          <video ref={video} src={sources[quality]} poster={villa} muted playsInline loop
             autoPlay={!paused} preload={paused ? 'metadata' : 'auto'}
-            onError={downgrade} onTimeUpdate={event => {
+            onError={() => setFailed(true)} onTimeUpdate={event => {
               setActive(sceneAt(event.currentTarget.currentTime, slides.length))
             }} />}
       </div>
