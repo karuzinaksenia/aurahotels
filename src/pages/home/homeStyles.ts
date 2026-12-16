@@ -22,20 +22,18 @@ export const homeHeroStyles = `
   .aura-hero .aura-dots button::after { border: none; border-radius: 1rem; background: #ffffff75; width: 1.3rem; height: .17rem; }
   .aura-hero .aura-dots button[aria-pressed='true']::after { background: white; }
   @media (max-width: 420px) {
-    .aura-hero .aura-slide-controls { gap: .1rem; right: 50%; transform: translateX(50%); }
+    .aura-hero .aura-slide-controls { gap: .1rem; right: 50%; translate: 50% 0; }
     .aura-hero .aura-dots button { width: clamp(1.15rem, 6vw, 1.55rem); }
     .aura-hero .aura-dots button::after { width: 76%; }
   }
   @media (max-width: 600px) {
-    .aura .aura-hero h1 { font-size: clamp(2.15rem, 10.1vw, 3.8rem); }
     .aura-hero::after { background: linear-gradient(90deg, #10141acd, #10151b55); }
   }
   .aura-hero-content { max-width: 45rem; }
   .aura-hero h1 {
-    max-width: 11ch; font-size: clamp(3.2rem, 7.15vw, 6.7rem); font-weight: 450; letter-spacing: -.065em;
-    min-height: 2.18em;
+    font-size: clamp(2rem, 10.1vw, 4.7rem); font-weight: 450; letter-spacing: -.049em; line-height: 1.02;
   }
-  .aura-hero-content p { max-width: 27rem; margin-top: 1.08rem; font-size: clamp(1rem, 1.7vw, 1.22rem); color: #f3e5d7; }
+  .aura-hero-content p { max-width: 27rem; margin-top: 1.08rem; font-size: clamp(1rem, 1.7vw, 1.22rem); text-wrap: balance; color: #fffaf4; }
   .aura-slide-controls { position: absolute; right: clamp(1rem, 4vw, 3.25rem); bottom: 4.5rem; display: flex; align-items: center; gap: .6rem; }
   .aura-slide-arrow {
     width: 2.55rem; height: 2.55rem; border: 1px solid #fff9f59e; display: grid; place-items: center;
@@ -75,20 +73,17 @@ export const homeSearchFieldStyles = `
 
 export const homeCollectionStyles = `
   .aura-featured-story {
-    display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
-    border: 1px solid var(--line); background: var(--surface); border-radius: var(--radius); overflow: clip;
+    display: grid; grid-template-columns: 1fr 1fr; gap: clamp(1rem, 5vw, 4rem);
   }
   .aura-featured-photo { min-height: clamp(18rem, 34vw, 29rem); touch-action: pan-y; }
   .aura-featured-photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-  .aura-featured-info { display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 1.2rem; padding: clamp(1.25rem, 4vw, 3.25rem); }
+  .aura-featured-info { display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 1.2rem; padding: .8rem 0; }
   .aura-featured-copy { display: grid; width: 100%; }
   .aura-featured-copy > div { grid-area: 1 / 1; min-width: 0; }
   .aura-featured-copy > [aria-hidden='true'] { visibility: hidden; }
   .aura-featured-info h3 { font-size: clamp(1.85rem, 4vw, 3.5rem); margin: .55rem 0 .7rem; }
   .aura-featured-location { display: flex; gap: .65rem; flex-wrap: wrap; align-items: baseline; color: var(--accent); font-weight: 650; }
   .aura-featured-location span { font-size: .75rem; letter-spacing: .13em; }
-  .aura-featured-rate { margin-top: 1.3rem; }
-  .aura-featured-rate strong { font-size: 1.33rem; }
   .aura-featured-controls, .aura-featured-indicators { display: flex; align-items: center; gap: .35rem; }
   .aura-featured-indicators button { display: grid; place-items: center; background: transparent; color: var(--accent); min-width: 1.6rem; min-height: 2.4rem; border: 0; cursor: pointer; }
   .aura-featured-indicators button::before { content: ''; width: .44rem; height: .44rem; border: 1px solid currentColor; border-radius: 50%; }
@@ -105,5 +100,5 @@ export const homeCollectionStyles = `
   .aura-trip-card:hover img, .aura-trip-card:focus-within img { transform: scale(1.055); }
   .aura-trip-caption { position: relative; z-index: 2; width: 100%; padding: clamp(.85rem, 2vw, 1.4rem); text-align: left; }
   .aura-trip-caption p { font-size: .78rem; color: #ffe4c5; margin: 0 0 .35rem; }
-  .aura-trip-caption h3 { font-size: clamp(1.12rem, 2.3vw, 1.65rem); min-height: 3lh; margin: 0; letter-spacing: -.025em; overflow-wrap: anywhere; }
+  .aura-trip-caption h3 { font-size: clamp(1.12rem, 2.3vw, 1.65rem); margin: 0; letter-spacing: -.025em; overflow-wrap: anywhere; }
 `

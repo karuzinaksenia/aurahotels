@@ -8,13 +8,12 @@ import { initialFilters, searchHotels } from '../../aura-filter'
 import type { HotelResult } from '../../aura-filter'
 import { useCatalogue } from '../../aura-live-catalog'
 import { formatMoney } from '../../aura-money'
-import tripHotelIds from '../../aura-trip-hotel-ids.json'
 import { FavoriteHeart } from '../../shared/FavoriteHeart'
 import { ratingText } from '../../shared/ratingText'
 import { catalogUrl, hotelUrl } from '../../shared/routes'
 import { StaySearch } from '../../shared/search/StaySearch'
 import { readStay } from '../../shared/search/readStay'
-import { tripIdeas } from '../home/TripIdeas'
+import { findCollection } from '../home/TripIdeas'
 import { AiAgent } from './AiAgent'
 import { FilterPanel } from './FilterPanel'
 
@@ -70,8 +69,8 @@ export function CatalogPage({ language, labels, aiEnabled }: { language: Languag
   const [agentOpen, setAgentOpen] = useState(false)
   const agentButton = useRef<HTMLButtonElement>(null)
   const invalidPrice = filters.minPrice !== undefined && filters.maxPrice !== undefined && filters.minPrice > filters.maxPrice
-  const trip = tripIdeas.find(idea => idea.id === params.get('trip'))
-  const hotelIds = trip && (tripHotelIds as Record<string, string[]>)[trip.id]
+  const trip = findCollection(params.get('trip'))
+  const hotelIds = trip?.hotelIds
   const { entries } = useCatalogue()
   const selection = hotelIds ? hotelIds.flatMap(id => entries.filter(hotel => hotel.id === id)) : entries
   const results = searchHotels(selection, filters, params.get('destination') || '', guests)

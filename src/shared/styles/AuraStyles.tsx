@@ -1,3 +1,5 @@
+import { continentStyles } from '../../pages/home/continentStyles'
+import { motionStyles } from '../../pages/home/motionStyles'
 import { profileStyles } from '../../pages/profile/styles'
 import React from 'react'
 import { Global, css } from '@emotion/react'
@@ -275,12 +277,6 @@ const styles = css`
     .aura-search { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .aura-search .aura-destination { grid-column: 1 / -1; }
   }
-  @media (min-width: 44rem) {
-    .aura-home-search .aura-search {
-      grid-template-columns: minmax(0, 1.45fr) repeat(2, minmax(0, 1fr)) minmax(0, .48fr) auto;
-    }
-    .aura-home-search .aura-destination { grid-column: auto; }
-  }
   @media (max-width: 43rem) {
     .aura-admin-fields, .aura-admin-choices { grid-template-columns: minmax(0, 1fr); }
     .aura-hero { padding: 3rem 1.3rem 6.5rem; min-height: 25.5rem; }
@@ -305,7 +301,6 @@ const styles = css`
   }
   @media (max-width: 29rem) {
     .aura-trip-grid { grid-template-columns: 1fr; }
-    .aura-trip-caption h3 { min-height: 2lh; }
   }
   @media (max-width: 26rem) {
     .aura-header { grid-template-columns: minmax(0, 1fr); }
@@ -314,6 +309,8 @@ const styles = css`
     .aura-support-control { position: static; }
     .aura-support-menu { inset-inline: 0 auto; }
   }
+  ${motionStyles}
+  ${continentStyles}
   @media (prefers-reduced-motion: reduce) {
     .aura-card-photo img, .aura-trip-card img { transition: none; }
     .aura-trip-card:hover img, .aura-trip-card:focus-within img { transform: none; }

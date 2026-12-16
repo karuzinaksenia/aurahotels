@@ -1,6 +1,6 @@
 import React, { FormEvent, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { LuSearch } from 'react-icons/lu'
+import { LuCompass, LuSearch } from 'react-icons/lu'
 import { localDate } from '../../aura-catalog'
 import type { Language, Text } from '../../aura-catalog'
 import { useCatalogue } from '../../aura-live-catalog'
@@ -48,6 +48,7 @@ export function StaySearch({ language, labels, home = false }: { language: Langu
 
   return (
     <div className={home ? 'aura-search-wrap aura-home-search' : 'aura-search-wrap'}>
+      {home && <h2>{language === 'ru' ? 'Ваша поездка' : 'Your trip'}<LuCompass aria-hidden="true" /></h2>}
       <form className="aura-search" key={params.toString()} onSubmit={submit}>
         <DestinationInput key={language} language={language} label={labels.destination} initial={destination} hotels={entries} />
         <label><span>{labels.arrival}</span><input type="date" name="checkIn" min={localDate()} defaultValue={stay.checkIn} /></label>
