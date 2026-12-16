@@ -10,19 +10,20 @@
 | `terrace-video.mp4`, `terrace-poster.jpg` | [White luxury boutique hotel room](https://mixkit.co/free-stock-video/white-luxury-boutique-hotel-room-4046/), Mixkit | [Mixkit Stock Video Free License](https://mixkit.co/license/#videoFree) | Trimmed to 4.5 seconds. Poster is a frame from the clip. |
 | `lounge-video.mp4`, `lounge-poster.jpg` | [Pan shot of the interior of a hotel room](https://mixkit.co/free-stock-video/pan-shot-of-the-interior-of-a-hotel-room-4198/), Mixkit | [Mixkit Stock Video Free License](https://mixkit.co/license/#videoFree) | Trimmed to 4.5 seconds. Poster is a frame from the clip. |
 
-## Home page film (0.6.0)
+## Home page film (0.6.1)
 
-The Mixkit video files above are archived and no longer served. The five shots in the current tour are edited from UHD footage under the [Pexels License](https://www.pexels.com/license/). They illustrate destinations and do not identify booked properties.
+The current carousel uses only the five clips selected by the Aura team.
+The Mixkit assets above are archived. The previous stock montage is preserved in release 0.6.0.
 
-| Start | Original | Creator | Input filename |
+| Start | Original | Input for scripts/hero.sh | Source size |
 | --- | --- | --- | --- |
-| 0 s | [An aerial view of the resort and pool](https://www.pexels.com/video/an-aerial-view-of-the-resort-and-pool-17401963/) | Andres Daza | `17401963-24.mp4` |
-| 5 s | [Aerial View of a Tropical Beach](https://www.pexels.com/video/aerial-view-of-a-tropical-beach-13551850/) | Hiurich G. | `13551850-60.mp4` |
-| 10 s | [The swimming pool at or near hotel](https://www.pexels.com/video/the-swimming-pool-at-or-near-hotel-20057397/) | Serg Alesenko | `20057397-24.mp4` |
-| 15 s | [Drone Footage of a City During Golden Hour](https://www.pexels.com/video/drone-footage-of-a-city-during-golden-hour-7066748/) | Laura Tancredi | `7066748-24.mp4` |
-| 20 s | [Historic Luxury Hotel](https://www.pexels.com/video/historic-luxury-hotel-18149682/) | Scott Unfried | `18149682-24.mp4` |
+| 0 s | Домик | villa.mp4 | 1280×720 |
+| 5 s | Остров | island.mp4 | 702×396 |
+| 10 s | Закат | sunset.mp4 | 640×352 |
+| 15 s | Плаза | plaza.mp4 | 736×414 |
+| 20 s | Нью-Йорк | nyc.mp4 | 736×414 |
 
-Run `sh scripts/hero.sh /path/to/inputs` with FFmpeg and the five files named above.
-The edit trims and retimes the clips, adjusts colour and adds 18-frame dissolves including the wrap to the start.
-The 25-second H.264 loop has three encodes, 3840×2160, 1920×1080 and a central 960×1080 crop for phones. Still frames scene-0 through scene-4 are extracted at each chapter.
-The UHD encode is stored in two parts for upload size limits. Webpack joins them at build time into one MP4.
+The three HLS clips were remuxed from the highest rendition listed in each supplied playlist.
+Run `sh scripts/hero.sh /path/to/inputs` with FFmpeg and the five MP4 files named above.
+The 25-second silent loop uses 21-frame dissolves at 30 fps. The last dissolve links directly to the first scene.
+The 1280×720 wide export and 720×720 mobile crop share the same timeline. The five fallback posters are frames of this film.
