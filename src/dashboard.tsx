@@ -13,7 +13,7 @@ import { AdminPage } from './pages/admin/AdminPage'
 import type { CatalogPage } from './pages/catalog/CatalogPage'
 import { FaqPage } from './pages/faq/FaqPage'
 import type { HomePage } from './pages/home/HomePage'
-import { tripIdeas } from './pages/home/TripIdeas'
+import { findCollection } from './pages/home/TripIdeas'
 import type { HotelPage } from './pages/hotel/HotelPage'
 import { LoginPage } from './pages/login/LoginPage'
 import { ProfilePage } from './pages/profile/ProfilePage'
@@ -74,7 +74,7 @@ export function Dashboard({ pages }: { pages: Pages }) {
   const accessLabel = language === 'ru' ? 'Вход / Регистрация' : 'Sign in / Register'
   const accessParams = new URLSearchParams(search)
   const tripTitle = pathname === catalogUrl
-    ? tripIdeas.find(idea => idea.id === accessParams.get('trip'))?.title[language]
+    ? findCollection(accessParams.get('trip'))?.title[language]
     : undefined
   const registerMode = accessParams.get('mode') === 'register'
   const legacyRegistration = new URLSearchParams(accessParams)

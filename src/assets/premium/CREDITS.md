@@ -27,3 +27,7 @@ The three HLS clips were remuxed from the highest rendition listed in each suppl
 Run `sh scripts/hero.sh /path/to/inputs` with FFmpeg and the five MP4 files named above.
 The 25-second silent loop uses 21-frame dissolves at 30 fps. The last dissolve links directly to the first scene.
 The 1280×720 wide export and 720×720 mobile crop share the same timeline. The five fallback posters are frames of this film.
+
+## Home page photography (0.7.0)
+
+The seven backgrounds in `../continents/` and eight destination cards in `../trips/` use JPEG files supplied by the Aura team in the Aura-Continents and Aura-Trip-Ideas archives. The files are unchanged apart from their names. The page crops them responsively with CSS.

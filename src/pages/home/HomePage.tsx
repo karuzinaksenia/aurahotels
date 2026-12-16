@@ -8,6 +8,9 @@ import { formatMoney } from '../../aura-money'
 import { FavoriteHeart } from '../../shared/FavoriteHeart'
 import { catalogUrl, hotelUrl } from '../../shared/routes'
 import { StaySearch } from '../../shared/search/StaySearch'
+import mountains from '../../assets/trips/altai.jpg'
+import { useHomeMotion } from './useHomeMotion'
+import { Continents } from './Continents'
 import { TripIdeas } from './TripIdeas'
 import { sceneAt, secondsPerSlide, selectQuality } from './heroPlayback'
 import wide from '../../assets/premium/aura-tour.mp4'
@@ -32,6 +35,7 @@ function Carousel({ language, labels }: { language: Language, labels: Text }) {
   const video = useRef<HTMLVideoElement>(null)
   const touchStart = useRef<number | null>(null)
   const ru = language === 'ru'
+  const split = ru ? labels.headline.indexOf(' ') : labels.headline.lastIndexOf(' ')
   function select(index: number) {
     setActive(index)
     if (video.current) video.current.currentTime = index * secondsPerSlide
@@ -87,7 +91,10 @@ function Carousel({ language, labels }: { language: Language, labels: Text }) {
             }} />}
       </div>
       <div className="aura-hero-content">
-        <h1>{labels.headline}</h1>
+        <h1>
+          <span><span>{labels.headline.slice(0, split)}</span></span>{' '}
+          <span><span>{labels.headline.slice(split + 1)}</span></span>
+        </h1>
         <p>{labels.intro}</p>
       </div>
       <div className="aura-slide-controls">
@@ -103,6 +110,19 @@ function Carousel({ language, labels }: { language: Language, labels: Text }) {
         </div>
         <button type="button" className="aura-slide-arrow" aria-label={labels.next} onClick={() => move(1)}><LuChevronRight /></button>
       </div>
+    </section>
+  )
+}
+
+function Scenery({ language }: { language: Language }) {
+  const ru = language === 'ru'
+  return (
+    <section className="aura-scenery" lang={language} aria-labelledby="aura-inspiration">
+      <h2 id="aura-inspiration">
+        <span>{ru ? 'Закат' : 'Sunset'} <img src={sunset} alt="" /> {ru ? 'у моря' : 'by the sea'}</span>{' '}
+        <span>{ru ? 'или рассвет' : 'or sunrise'} <img src={mountains} alt="" /> {ru ? 'в горах?' : 'in the mountains?'}</span>
+      </h2>
+      <Link to={catalogUrl}>{ru ? 'Выбрать направление' : 'Explore destinations'}<LuArrowUpRight aria-hidden="true" /></Link>
     </section>
   )
 }
@@ -129,7 +149,7 @@ function FeaturedHotels({ language, labels }: { language: Language, labels: Text
         <h2 id="featured-hotels">{ru ? 'Популярные отели' : 'Popular hotels'}</h2>
         <Link className="aura-quiet-button" to={catalogUrl}>{ru ? 'Весь каталог' : 'All hotels'}</Link>
       </div>
-      <article className="aura-featured-story">
+      <article className="aura-featured-story" data-reveal="">
         <div className="aura-featured-media">
           <Link to={hotelUrl(item.id)} className="aura-card-photo aura-featured-photo" data-hotel={item.id}
             aria-label={item.name} onTouchStart={event => { start.current = event.changedTouches[0].clientX }}
@@ -151,7 +171,11 @@ function FeaturedHotels({ language, labels }: { language: Language, labels: Text
                 <p className="aura-featured-location">{language === 'ru' ? hotel.cityRu : hotel.cityEn} <span aria-label={`${hotel.stars} ★`}>{'★'.repeat(hotel.stars)}</span></p>
                 <h3>{hotel.name}</h3>
                 <p className="aura-muted">{hotel.description[language]}</p>
-                <p className="aura-featured-rate"><strong>{formatMoney(hotel.price, language, currency)}</strong> <span className="aura-muted">{labels.perNight}</span></p>
+                <dl className="aura-hotel-facts">
+                  {hotel.distance !== undefined && <div><dt>{ru ? 'До центра' : 'City centre'}</dt><dd>{hotel.distance.toLocaleString(language)} {ru ? 'км' : 'km'}</dd></div>}
+                  <div><dt>{ru ? 'Максимум гостей' : 'Max guests'}</dt><dd>{hotel.maxGuests}</dd></div>
+                  <div><dt>{ru ? 'Цена за ночь' : 'Price per night'}</dt><dd>{formatMoney(hotel.price, language, currency)}</dd></div>
+                </dl>
               </div>
             ))}
           </div>
@@ -172,12 +196,17 @@ function FeaturedHotels({ language, labels }: { language: Language, labels: Text
 }
 
 export function HomePage({ language, labels }: { language: Language, labels: Text }) {
+  const root = useHomeMotion()
   return (
-    <>
-      <Carousel language={language} labels={labels} />
-      <StaySearch language={language} labels={labels} home />
+    <div className="aura-home" ref={root}>
+      <div className="aura-welcome">
+        <Carousel language={language} labels={labels} />
+        <StaySearch language={language} labels={labels} home />
+      </div>
+      <Scenery language={language} />
       <FeaturedHotels language={language} labels={labels} />
+      <Continents language={language} labels={labels} />
       <TripIdeas language={language} catalogUrl={catalogUrl} />
-    </>
+    </div>
   )
 }

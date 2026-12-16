@@ -1,3 +1,4 @@
+import { continents, wrapContinent } from '../src/pages/home/continents.ts'
 import { readFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
@@ -131,4 +132,34 @@ test('all 65 properties are searchable, including the new international destinat
   assert.deepEqual(searchHotels(hotels, initialFilters, 'Найроби', 2).map(h => h.id), ['giraffe-manor'])
   assert.equal(searchHotels(hotels, { ...initialFilters, maxDistance: 1 }, 'Сидней').length, 0)
   assert.ok(searchHotels(hotels, initialFilters, 'Бора-Бора', 2)[0].matchingRoomId)
+})
+
+test('seven continents link to 21 distinct hotels available for two guests', () => {
+  assert.deepEqual(continents.map(item => item.id), [
+    'europe', 'asia', 'north-america', 'south-america', 'africa', 'australia', 'oceania',
+  ])
+  assert.equal(new Set(continents.flatMap(item => item.hotelIds)).size, 21)
+  for (const { id, hotelIds } of continents) {
+    assert.equal(hotelIds.length, 3, id)
+    const selection = hotels.filter(hotel => hotelIds.includes(hotel.id))
+    assert.equal(searchHotels(selection, initialFilters, '', 2).length, 3, id)
+  }
+})
+
+test('continent navigation loops in both directions', () => {
+  assert.equal(wrapContinent(-1), 6)
+  assert.equal(wrapContinent(7), 0)
+  assert.equal(wrapContinent(2), 2)
+})
+
+test('each continent and trip has its own JPEG in the correct collection', () => {
+  const trips = JSON.parse(readFileSync(new URL('../src/aura-trip-hotel-ids.json', import.meta.url), 'utf8'))
+  const files = [
+    ...continents.map(({ id }) => 'continents/' + id),
+    ...Object.keys(trips).map(id => 'trips/' + id),
+  ]
+  for (const path of files) {
+    const data = readFileSync(new URL('../src/assets/' + path + '.jpg', import.meta.url))
+    assert.equal(data.readUInt16BE(), 0xffd8, path)
+  }
 })
