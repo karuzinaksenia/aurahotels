@@ -1,3 +1,4 @@
+import { StayDates } from './shared/search/StayDates'
 import { hotelUrl, catalogUrl as catalogPath } from './shared/routes'
 import { features } from './__data__/brojs'
 import React, { useEffect, useId, useRef, useState } from 'react'
@@ -113,8 +114,8 @@ export function BookingForm({
   const subtotal = Math.round(total * (100 - discount) / 100)
   const available = features.birthdayBonus ? Math.min(loyalty?.points ?? 0, subtotal) : 0
   const points = redeem ? available : 0
-  const arrivalInput = useRef<HTMLInputElement>(null)
-  const departureInput = useRef<HTMLInputElement>(null)
+  const arrivalInput = useRef<HTMLButtonElement>(null)
+  const departureInput = useRef<HTMLButtonElement>(null)
   const guestsInput = useRef<HTMLInputElement>(null)
   const successMessage = useRef<HTMLHeadingElement>(null)
 
@@ -167,40 +168,14 @@ export function BookingForm({
             <small>{text.capacity} {capacity}</small>
           </label>}
           <div className="aura-booking-fields">
-            <label>
-              <span>{text.checkIn}</span>
-              <input
-                ref={arrivalInput}
-                type="date"
-                name="checkIn"
-                min={today}
-                value={checkIn}
-                onChange={event => {
-                  const value = event.target.value
-                  setCheckIn(value)
-                  if (Number.isFinite(dateTimestamp(value)) && value >= checkOut) setCheckOut(nextDate(value))
-                }}
-                aria-invalid={submitted && arrivalError}
-                aria-describedby={submitted && arrivalError ? formId + '-arrival' : undefined}
-                required
-              />
-              {submitted && arrivalError && <span className="aura-booking-error" id={formId + '-arrival'}>{text.arrivalError}</span>}
-            </label>
-            <label>
-              <span>{text.checkOut}</span>
-              <input
-                ref={departureInput}
-                type="date"
-                name="checkOut"
-                min={Number.isFinite(dateTimestamp(checkIn)) ? nextDate(checkIn) : today}
-                value={checkOut}
-                onChange={event => setCheckOut(event.target.value)}
-                aria-invalid={submitted && departureError}
-                aria-describedby={submitted && departureError ? formId + '-departure' : undefined}
-                required
-              />
-              {submitted && departureError && <span className="aura-booking-error" id={formId + '-departure'}>{text.departureError}</span>}
-            </label>
+            <StayDates language={language} today={today} labels={text} value={{ checkIn, checkOut }}
+              arrivalRef={arrivalInput} departureRef={departureInput} onChange={range => {
+                setCheckIn(range.checkIn)
+                setCheckOut(range.checkOut)
+                setUnavailable(false)
+              }} />
+            {submitted && (arrivalError || departureError) &&
+              <span role="alert" className="aura-booking-error">{arrivalError ? text.arrivalError : text.departureError}</span>}
             <label>
               <span>{text.guests}</span>
               <input

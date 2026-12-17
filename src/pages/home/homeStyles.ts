@@ -61,7 +61,6 @@ export const homeSearchFieldStyles = `
     box-sizing: border-box; height: var(--search-control-height); min-height: 0;
     padding: 0 var(--search-input-inset); font: inherit; font-size: .85rem;
   }
-  .aura-home-search input[type='date']::-webkit-datetime-edit { padding: 0; }
   .aura-home-search .aura-destination-field { display: grid; }
   .aura .aura-home-search .aura-destination-field input[role='combobox'] { padding-inline-end: 1.9rem; }
   .aura-home-search .aura-destination-toggle { inset-inline-end: .12rem; width: 1.75rem; }

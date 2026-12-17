@@ -16,7 +16,7 @@ export const motionStyles = `
   .aura-welcome .aura-home-search .aura-search { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .9rem; }
   .aura-welcome .aura-home-search .aura-search > :is(.aura-destination, label:last-of-type, .aura-button) { grid-column: 1 / -1; }
   .aura-welcome .aura-home-search .aura-search .aura-button {
-    margin-top: .42rem; background: var(--ink); color: var(--paper); border-radius: 2rem; font-size: .96rem; height: 3rem;
+    margin-top: .42rem; border-radius: 2rem; font-size: .96rem; height: 3rem;
   }
   @media (min-width: 62.01rem) {
     .aura-welcome {
