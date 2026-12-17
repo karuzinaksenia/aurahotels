@@ -1,3 +1,4 @@
+import { StayDates } from './StayDates'
 import React, { FormEvent, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { LuCompass, LuSearch } from 'react-icons/lu'
@@ -51,8 +52,8 @@ export function StaySearch({ language, labels, home = false }: { language: Langu
       {home && <h2>{language === 'ru' ? 'Ваша поездка' : 'Your trip'}<LuCompass aria-hidden="true" /></h2>}
       <form className="aura-search" key={params.toString()} onSubmit={submit}>
         <DestinationInput key={language} language={language} label={labels.destination} initial={destination} hotels={entries} />
-        <label><span>{labels.arrival}</span><input type="date" name="checkIn" min={localDate()} defaultValue={stay.checkIn} /></label>
-        <label><span>{labels.departure}</span><input type="date" name="checkOut" min={localDate()} defaultValue={stay.checkOut} /></label>
+        <StayDates language={language} labels={{ checkIn: labels.arrival, checkOut: labels.departure }}
+          today={localDate()} initial={{ checkIn: stay.checkIn, checkOut: stay.checkOut }} onChange={() => setError('')} />
         <label>
           <span>{labels.guests}</span>
           <input name="guests" type="number" inputMode="numeric" min="1" step="1" defaultValue={stay.guests} required />

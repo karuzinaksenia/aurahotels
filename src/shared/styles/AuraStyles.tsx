@@ -1,3 +1,4 @@
+import { calendarStyles } from '../search/calendarStyles'
 import { continentStyles } from '../../pages/home/continentStyles'
 import { motionStyles } from '../../pages/home/motionStyles'
 import { profileStyles } from '../../pages/profile/styles'
@@ -152,8 +153,7 @@ const styles = css`
   .aura-destination { position: relative; }
   .aura-destination-field { position: relative; min-width: 0; }
   .aura .aura-destination-field input::placeholder,
-  .aura .aura-search-wrap .aura-search input:is([type='date'], [name='guests']) { color: var(--search-value-color); }
-  .aura-search input[type='date']::-webkit-datetime-edit { color: var(--search-value-color); }
+  .aura .aura-search-wrap .aura-search input[name='guests'] { color: var(--search-value-color); }
   .aura .aura-search-wrap .aura-destination-field input[role='combobox'] { padding-inline-end: 2.45rem; }
   .aura-destination-toggle {
     position: absolute; inset-inline-end: .3rem; inset-block-start: 50%; translate: 0 -50%;
@@ -352,6 +352,7 @@ const styles = css`
     .aura-support-menu { inset-inline-end: .3rem; }
   }
   ${motionStyles}
+  ${calendarStyles}
   ${continentStyles}
   @media (prefers-reduced-motion: reduce) {
     .aura-card-photo img, .aura-trip-card img { transition: none; }
