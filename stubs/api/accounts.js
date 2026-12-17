@@ -6,6 +6,7 @@ const { db, sessions, atomic, postgres } = require('./database')
 const { today, membership } = require('./loyalty')
 const { readCatalogue } = require('./catalogue-source')
 
+const stays = require('./stays')
 const router = Router()
 const derive = promisify(scrypt)
 const session = sessions('guest', 'auraSession', 24 * 14)
@@ -33,7 +34,9 @@ const invalid = res => res.status(400).json({ error: 'invalid' })
 const conflict = res => res.status(409).json({ error: 'stale' })
 
 async function loyalty(id, birthday, date, policy) {
-  const { count } = await db.prepare('SELECT count(*) AS count FROM bookings WHERE owner=? AND cancelled=0 AND departure<=?').get(id, date)
+  const upgrade = await stays.cutoff()
+  const past = await db.prepare('SELECT details FROM bookings WHERE owner=? AND cancelled=0 AND departure<=?').all(id, date)
+  const count = past.filter(row => stays.unpack(row, upgrade).status === 'completed').length
   const totals = await db.prepare('SELECT "bonusYear",sum(spent) AS spent FROM bookings WHERE owner=? AND cancelled=0 GROUP BY "bonusYear"').all(id)
   return membership(birthday, date, Number(count), year => Number(totals.find(t => t.bonusYear === year)?.spent ?? 0), policy)
 }
@@ -126,39 +129,54 @@ router.put('/accounts/favorites/:hotel', async (req, res) => {
   res.json(null)
 })
 
-const unpack = row => ({ ...JSON.parse(row.details), cancelled: !!row.cancelled })
 router.get('/accounts/bookings', async (req, res) => {
-  res.json((await db.prepare('SELECT details,cancelled FROM bookings WHERE owner=? ORDER BY rowid DESC').all(req.owner)).map(unpack))
+  const upgrade = await stays.cutoff()
+  const rows = await db.prepare('SELECT details,cancelled FROM bookings WHERE owner=? ORDER BY rowid DESC').all(req.owner)
+  res.json(rows.map(row => stays.forGuest(stays.unpack(row, upgrade))))
 })
 
 router.post('/accounts/bookings', async (req, res) => {
   const parsed = stay.safeParse(req.body)
   if (!parsed.success) return invalid(res)
   const { id, hotelId, roomId, checkIn, checkOut, guests, points, total } = parsed.data
-  const hotel = (await readCatalogue()).find(h => h.id === hotelId)
-  const room = hotel?.rooms?.find(r => r.id === roomId)
-  const date = today()
-  if (!room || guests > room.maxGuests || checkIn < date || checkOut <= checkIn) return invalid(res)
-  const booking = await atomic(async () => {
+  const result = await atomic(async () => {
+    await stays.lockHotel(hotelId)
     const { birthday } = await db.prepare('SELECT birthday FROM guests WHERE id=?' + (postgres ? ' FOR UPDATE' : '')).get(req.owner)
     const existing = await db.prepare('SELECT * FROM bookings WHERE id=?').get(id)
-    if (existing) return existing.owner === req.owner ? unpack(existing) : null
+    if (existing) {
+      const previous = stays.unpack(existing, await stays.cutoff())
+      if (existing.owner !== req.owner || Object.entries(parsed.data).some(([k,v]) => previous[k] !== v)) return { error: 'request_changed' }
+      return { booking: previous }
+    }
+    const hotel = (await readCatalogue()).find(h => h.id === hotelId)
+    const room = hotel?.rooms?.find(r => r.id === roomId)
+    const date = today()
+    if (!room || guests > room.maxGuests || checkIn < date || checkOut <= checkIn) return { error: 'invalid' }
+    const busy = await stays.active(checkIn, checkOut)
+    if (!stays.free(busy, hotelId, room, checkIn, checkOut)) return { error: 'sold_out' }
     const club = await loyalty(req.owner, birthday, date, req.policy)
     const nights = (Date.parse(checkOut) - Date.parse(checkIn)) / 86400000
     const subtotal = Math.round(room.price * nights * (100 - club.discount) / 100)
-    if (points > club.points || subtotal - points !== total) return null
-    const data = { id, hotelId, hotelName: hotel.name, roomName: room.name, checkIn, checkOut, guests, total, points, discount: club.discount, cancelled: false }
+    if (points > club.points || subtotal - points !== total) return { error: 'stale' }
+    const booking = { ...parsed.data, hotelName: hotel.name, roomName: room.name, discount: club.discount,
+      status: 'pending', createdAt: new Date().toISOString(), cancelled: false }
     await db.prepare('INSERT INTO bookings(id,owner,details,departure,"bonusYear",spent) VALUES(?,?,?,?,?,?)')
-      .run(id, req.owner, JSON.stringify(data), checkOut, points ? club.gift.year : null, points)
-    return data
+      .run(id, req.owner, JSON.stringify(booking), checkOut, points ? club.gift.year : null, points)
+    return { booking }
   })
-  if (!booking) return conflict(res)
-  res.status(201).json(booking)
+  if (result.error) return res.status(result.error === 'invalid' ? 400 : 409).json(result)
+  res.status(201).json(stays.forGuest(result.booking))
 })
 
 router.post('/accounts/bookings/:id/cancel', async (req, res) => {
-  const result = await db.prepare('UPDATE bookings SET cancelled=1 WHERE id=? AND owner=? AND departure>?').run(req.params.id, req.owner, today())
-  if (!result.changes) return res.status(404).json({ error: 'unavailable' })
-  res.json(null)
+  const code = await atomic(async () => {
+    const b = await stays.load(req.params.id, req.owner)
+    if (!b) return 404
+    if (b.status === 'cancelled') return 200
+    if (!stays.forGuest(b).canCancel) return 409
+    await stays.save({ ...b, status: 'cancelled', changedAt: new Date().toISOString() })
+    return 200
+  })
+  res.status(code).json(code === 200 ? null : { error: 'unavailable' })
 })
 module.exports = router

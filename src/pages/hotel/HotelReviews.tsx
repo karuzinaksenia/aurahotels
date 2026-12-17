@@ -1,7 +1,7 @@
 import React, { useEffect, useId, useRef, useState } from 'react'
 import { LuStar } from 'react-icons/lu'
 import { imageTypes, preparePhoto } from '../../aura-photo'
-import { useHotelReviewsQuery, usePostReviewMutation } from '../../__data__/api'
+import { useBookingsQuery, useHotelReviewsQuery, usePostReviewMutation } from '../../__data__/api'
 import type { Review } from '../../__data__/api'
 
 type Language = 'ru' | 'en'
@@ -48,15 +48,17 @@ function readReviews(storageKey: string): LocalReview[] {
     && typeof item.createdAt === 'string' && !Number.isNaN(Date.parse(item.createdAt)))
 }
 
-export function HotelReviews({ hotelId, language }: { hotelId: string, language: Language }) {
-  return <ReviewSection key={hotelId} hotelId={hotelId} language={language} />
+export function HotelReviews({ hotelId, language, accountId }: { hotelId: string, language: Language, accountId?: string }) {
+  return <ReviewSection accountId={accountId} key={hotelId} hotelId={hotelId} language={language} />
 }
 
-function ReviewSection({ hotelId, language }: { hotelId: string, language: Language }) {
+function ReviewSection({ hotelId, language, accountId }: { hotelId: string, language: Language, accountId?: string }) {
   const t = copy[language]
   const photoHelp = useId()
   const messageErrorId = useId()
   const { data: reviews = [], isLoading, isError } = useHotelReviewsQuery(hotelId, { pollingInterval: 5000 })
+  const { currentData } = useBookingsQuery(accountId || '', { skip: !accountId, pollingInterval: 30000 })
+  const bookingId = currentData?.find(b => b.hotelId === hotelId && b.status === 'completed' && !b.reviewId)?.id
   const [post, postState] = usePostReviewMutation()
   const [oldReviews, setOldReviews] = useState<LocalReview[]>([])
   const draftId = useRef<string>()
@@ -108,7 +110,7 @@ function ReviewSection({ hotelId, language }: { hotelId: string, language: Langu
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (processing) return
+    if (processing || !bookingId) return
     setSaved(false)
 
     const trimmed = message.trim()
@@ -119,7 +121,7 @@ function ReviewSection({ hotelId, language }: { hotelId: string, language: Langu
 
     try {
       draftId.current ??= crypto.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`
-      await post({ hotelId, review: { id: draftId.current, rating, message: trimmed, images } }).unwrap()
+      await post({ hotelId, bookingId, review: { id: draftId.current, rating, message: trimmed, images } }).unwrap()
       draftId.current = undefined
       setRating(0)
       setMessage('')
@@ -132,9 +134,10 @@ function ReviewSection({ hotelId, language }: { hotelId: string, language: Langu
   }
 
   async function publishOld(review: LocalReview) {
+    if (!bookingId) return
     setError('')
     try {
-      await post({ hotelId, review }).unwrap()
+      await post({ hotelId, bookingId, review }).unwrap()
       setSaved(true)
     } catch {
       setError('saveError')
@@ -163,59 +166,62 @@ function ReviewSection({ hotelId, language }: { hotelId: string, language: Langu
               </div>}
               {review.localOnly && <div className="aura-booking-actions">
                 <span className="aura-review-notice">{t.old}</span>
-                <button className="aura-quiet-button" type="button" disabled={postState.isLoading} onClick={() => publishOld(review)}>{t.publishOld}</button>
+                <button className="aura-quiet-button" type="button" disabled={!bookingId || postState.isLoading} onClick={() => publishOld(review)}>{t.publishOld}</button>
               </div>}
             </li>
           ))}
         </ul>
       ) : <p className="aura-review-notice">{isLoading ? t.loading : isError ? t.readError : t.empty}</p>}
-      <form className="aura-review-form" onSubmit={submit}>
-        <h3>{t.write}</h3>
-        <div className="aura-review-fields">
-          <fieldset className="aura-review-rating">
-            <legend>{t.rating}</legend>
-            <div className="aura-review-stars">
-              {[1, 2, 3, 4, 5].map(score => (
-                <label key={score} data-filled={score <= rating}>
-                  <input type="radio" name={photoHelp + '-rating'} value={score} checked={score === rating}
-                    aria-label={`${score} ${t.outOf} 5`} required onChange={() => setRating(score)} />
-                  <LuStar aria-hidden="true" />
-                </label>
+      {!bookingId ? <p className="aura-review-notice" role="status">{saved ? t.saved : language === 'ru'
+        ? 'Один отзыв за каждую завершённую поездку. Войдите в аккаунт гостя после выселения.'
+        : 'Sign in after checkout to post one review per completed stay.'}</p> :
+        <form className="aura-review-form"  onSubmit={submit}>
+          <h3>{t.write}</h3>
+          <div className="aura-review-fields">
+            <fieldset className="aura-review-rating">
+              <legend>{t.rating}</legend>
+              <div className="aura-review-stars">
+                {[1, 2, 3, 4, 5].map(score => (
+                  <label key={score} data-filled={score <= rating}>
+                    <input type="radio" name={photoHelp + '-rating'} value={score} checked={score === rating}
+                      aria-label={`${score} ${t.outOf} 5`} required onChange={() => setRating(score)} />
+                    <LuStar aria-hidden="true" />
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+            <label>
+              <span>{t.message}</span>
+              <textarea required maxLength={1000} rows={4} value={message}
+                aria-invalid={error === 'invalidMessage' || undefined}
+                aria-describedby={error === 'invalidMessage' ? messageErrorId : undefined}
+                onChange={event => {
+                  setMessage(event.target.value)
+                  if (error === 'invalidMessage') setError('')
+                }} />
+            </label>
+            <label>
+              <span>{t.addPhotos}</span>
+              <input type="file" accept={imageTypes.join(',')} multiple aria-describedby={photoHelp}
+                disabled={processing || images.length >= imageLimit} onChange={addPhotos} />
+              <small id={photoHelp}>{t.photoHelp}</small>
+            </label>
+          </div>
+          {images.length > 0 && (
+            <ul className="aura-review-images">
+              {images.map((image, index) => (
+                <li className="aura-review-preview" key={index}>
+                  <img src={image} alt={`${t.image} ${index + 1}`} />
+                  <button aria-label={`${t.remove} ${index + 1}`} className="aura-review-remove" type="button"
+                    onClick={() => setImages(images.filter((_, position) => position !== index))}>×</button>
+                </li>
               ))}
-            </div>
-          </fieldset>
-          <label>
-            <span>{t.message}</span>
-            <textarea required maxLength={1000} rows={4} value={message}
-              aria-invalid={error === 'invalidMessage' || undefined}
-              aria-describedby={error === 'invalidMessage' ? messageErrorId : undefined}
-              onChange={event => {
-                setMessage(event.target.value)
-                if (error === 'invalidMessage') setError('')
-              }} />
-          </label>
-          <label>
-            <span>{t.addPhotos}</span>
-            <input type="file" accept={imageTypes.join(',')} multiple aria-describedby={photoHelp}
-              disabled={processing || images.length >= imageLimit} onChange={addPhotos} />
-            <small id={photoHelp}>{t.photoHelp}</small>
-          </label>
-        </div>
-        {images.length > 0 && (
-          <ul className="aura-review-images">
-            {images.map((image, index) => (
-              <li className="aura-review-preview" key={index}>
-                <img src={image} alt={`${t.image} ${index + 1}`} />
-                <button aria-label={`${t.remove} ${index + 1}`} className="aura-review-remove" type="button"
-                  onClick={() => setImages(images.filter((_, position) => position !== index))}>×</button>
-              </li>
-            ))}
-          </ul>
-        )}
-        {error && <p className="aura-review-error" role="alert" id={messageErrorId}>{t[error]}</p>}
-        <p className="aura-review-notice" role="status">{processing ? t.processing : postState.isLoading ? t.sending : saved ? t.saved : ''}</p>
-        <button className="aura-button" type="submit" disabled={processing || postState.isLoading}>{t.submit}</button>
-      </form>
+            </ul>
+          )}
+          {error && <p className="aura-review-error" role="alert" id={messageErrorId}>{t[error]}</p>}
+          <p className="aura-review-notice" role="status">{processing ? t.processing : postState.isLoading ? t.sending : saved ? t.saved : ''}</p>
+          <button className="aura-button" type="submit" disabled={processing || postState.isLoading}>{t.submit}</button>
+        </form>}
     </section>
   )
 }

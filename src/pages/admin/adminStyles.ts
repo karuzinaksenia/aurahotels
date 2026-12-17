@@ -1,5 +1,6 @@
 export const adminStyles = `
-  .aura-admin-section { max-width: 56rem; }
+  .aura-admin-section { max-width: 64rem; }
+  .aura-admin-section .aura-profile-tabs { gap: .5rem; }
   .aura-admin-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .8rem 1rem; }
   .aura-admin-section .aura-account-form { gap: 1.15rem; }
   .aura-admin-section .aura-account-form[hidden] { display: none; }
@@ -21,4 +22,21 @@ export const adminStyles = `
   .aura-admin-choices input { margin-top: .2em; }
   .aura-admin-group > .aura-quiet-button, .aura-admin-room > .aura-quiet-button,
   .aura-admin-photo-field > .aura-quiet-button { justify-self: start; }
+
+  .aura-management { display: grid; min-width: 0; gap: 1rem; overflow-wrap: anywhere; }
+  .aura-management .aura-admin-fields { gap: .8rem; }
+  .aura-management .aura-bookings-list { margin: 0; padding: 0; }
+  .aura-management .aura-admin-controls { display: flex; align-items: center; flex-wrap: wrap; gap: .6rem; }
+  .aura-metrics { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,10rem),1fr)); gap: .65rem; margin: 0; }
+  .aura-metrics div { padding: .9rem; border: 1px solid var(--line); border-radius: .7rem; display: flex; flex-direction: column-reverse; justify-content: flex-end; }
+  .aura-metrics dd { font-size: 1.8rem; font-weight: 600; margin: 0; }
+  .aura-metrics dt { font-size: .88rem; color: var(--muted); }
+  .aura-occupancy { padding: 0; }
+  .aura-occupancy li { display: grid; align-items: center; grid-template-columns: 2fr 1fr 8rem; gap: .8rem; border-bottom: 1px solid var(--line); padding-block: .8rem; }
+  .aura-occupancy progress { width: 100%; accent-color: var(--accent); }
+  @media(max-width: 640px) {
+    .aura-management .aura-admin-fields, .aura-management .aura-admin-choices { grid-template-columns: minmax(0,1fr); }
+    .aura-occupancy li { grid-template-columns: 1fr auto; }
+    .aura-occupancy li span:first-child { grid-column: 1/-1; }
+  }
 `

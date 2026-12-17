@@ -82,7 +82,7 @@ function matchHotels(hotels, filters) {
   ))
   const results = properties.flatMap(hotel => {
     const rooms = hotel.rooms ?? [{ price: hotel.price, maxGuests: hotel.maxGuests, amenities: [] }]
-    const available = rooms.filter(room => room.price >= (filters.minPrice ?? 0) &&
+    const available = rooms.filter(room => !room.closed && room.price >= (filters.minPrice ?? 0) &&
       room.price <= (filters.maxPrice ?? Infinity) && room.maxGuests >= (filters.guests ?? 1) &&
       (filters.amenities ?? []).every(amenity => hotel.amenities.includes(amenity) || room.amenities.includes(amenity)))
     return available.length ? [{ id: hotel.id, rating: hotel.rating, price: Math.min(...available.map(room => room.price)) }] : []

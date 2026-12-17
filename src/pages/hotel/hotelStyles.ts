@@ -16,6 +16,8 @@ export const hotelStyles = `
   .aura-detail-body h2 { margin-top: 1.5rem; font-size: 1.75rem; }
   .aura-facilities { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .75rem; list-style: none; }
   .aura-facilities li { border-radius: .35rem; padding: .4rem .65rem; background: var(--accent-bg); color: var(--accent); }
+  .aura-detail-body > *, .aura-booking-panel { min-width: 0; }
+  .aura-booking-form, .aura-booking-room { grid-template-columns: minmax(0, 1fr); }
   .aura-detail-booking { scroll-margin-top: 1rem; }
   .aura-detail-booking > * + * { margin-top: 1rem; }
   .aura-room-list ul { display: grid; gap: .55rem; list-style: none; }

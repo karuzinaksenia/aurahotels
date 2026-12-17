@@ -145,7 +145,7 @@ test('parallel bookings cannot redeem the same birthday points twice', async () 
   assert.equal((await b('/accounts/bookings', 200)).length, 1)
 })
 
-test('hotel photos, ratings, support and admin replies survive restart', async () => {
+test('hotel photos, ratings, support and admin replies survive restart', async t => {
   const visitor = device(), staff = device()
   assert.equal((await visitor('/health', 200)).database, pg ? 'postgres' : 'sqlite')
   await staff('/admin/login', 200, admin)
@@ -156,7 +156,33 @@ test('hotel photos, ratings, support and admin replies survive restart', async (
     description: name, type: 'hotel', distance: 1, rooms: [{ name, price: 1800, maxGuests: 2, amenities: [] }], photo,
   })
   const path = '/hotels/' + hotel.id + '/reviews'
-  const review = await visitor(path, 201, { id: randomUUID(), rating: 5, message: 'Отлично', images: [] })
+  const account = await visitor('/accounts/register', 201, { ...guest, email: 'stay@example.org' })
+  const tomorrow = new Date(Date.parse(account.today) + 86400000).toISOString().slice(0,10)
+  const bookingId = randomUUID()
+  const draft = { id: randomUUID(), bookingId, rating: 5, message: 'Отлично', images: [] }
+  const write = '/accounts' + path
+  await visitor(path, 403, draft)
+  await device()(write, 401, draft)
+  await visitor(write, 403, draft)
+  await visitor('/accounts/bookings', 201, { id: bookingId, hotelId: hotel.id, roomId: hotel.rooms[0].id,
+    checkIn: account.today, checkOut: tomorrow, guests: 1, total: 1800, points: 0 })
+  const change = (status, code = 200) => staff('/admin/bookings/' + bookingId, code, { status })
+  await change('checkedIn', 409)
+  await change('confirmed')
+  await visitor('/accounts/bookings/' + bookingId + '/cancel', 409, {})
+  await change('checkedIn')
+  await change('completed', 409)
+  await change('cancelled', 409)
+  await visitor(write, 403, draft)
+  t.mock.timers.enable({ apis: ['Date'], now: Date.parse(tomorrow + 'T00:01:00+03:00') })
+  assert.equal((await visitor('/accounts/session', 200)).loyalty.completed, 0)
+  await change('completed')
+  assert.equal((await visitor('/accounts/session', 200)).loyalty.completed, 1)
+  await change('cancelled', 409)
+  const review = await visitor(write, 201, draft)
+  await visitor(write, 200, draft)
+  await visitor(write, 409, { ...draft, id: randomUUID() })
+  t.mock.timers.reset()
   await staff('/admin/reviews/' + hotel.id + '/' + review.id + '/reply', 200, { text: 'Спасибо' })
   const ticket = await visitor('/support/messages', 200, { id: randomUUID(), language: 'ru', text: 'Оператор' })
   await staff('/admin/support/' + ticket.id + '/reply', 200, { text: 'Здравствуйте' })
@@ -245,4 +271,81 @@ test('international catalogue supports a server-priced booking and cancellation'
   const created = await client('/accounts/bookings', 201, stay)
   assert.equal(created.hotelName, 'Capella Sydney')
   await client('/accounts/bookings/' + created.id + '/cancel', 200, {})
+})
+
+test('one room, simultaneous guests, same-day turnover, changes and rejections', async () => {
+  const a = device(), b = device(), staff = device()
+  await a('/admin/bookings', 401)
+  const user = await a('/accounts/register', 201, { ...guest, email: 'room-a@example.org' })
+  await b('/accounts/register', 201, { ...guest, email: 'room-b@example.org' })
+  await staff('/admin/login', 200, admin)
+  const hotel = (await a('/hotels/inventory', 200)).find(h => h.id === 'capella-sydney')
+  const room = hotel.rooms[0]
+  room.stock = 1
+  const edit = '/admin/hotels/' + hotel.id
+  await a(edit, 401, hotel, 'PUT')
+  await staff(edit, 200, hotel, 'PUT')
+  await staff(edit, 409, hotel, 'PUT')
+  const d = n => new Date(Date.parse(user.today) + n * 86400000).toISOString().slice(0,10)
+  const stay = { hotelId: hotel.id, roomId: room.id, checkIn: d(3), checkOut: d(5), guests: 2, total: room.price * 2, points: 0 }
+  const request = client => client('/accounts/bookings', [201,409], { ...stay, id: randomUUID() })
+  const results = await Promise.all([request(a), request(b)])
+  assert.equal(results.filter(r => r.error === 'sold_out').length, 1)
+  const index = results.findIndex(r => r.status === 'pending')
+  const active = results[index]
+  const available = async () => (await a('/availability?checkIn=' + d(3) + '&checkOut=' + d(5), 200))[hotel.id][room.id]
+  assert.equal(await available(), 0)
+  await [a,b][index]('/accounts/bookings', 409, { ...stay, id: active.id, guests: 1 })
+  await b('/accounts/bookings', 201, { ...stay, id: randomUUID(), checkIn: d(5), checkOut: d(7) })
+  await a('/admin/bookings/' + active.id, 401, { status: 'confirmed' })
+  const report = await staff('/admin/bookings', 200)
+  assert.ok(report.bookings.find(r => r.id === active.id).email)
+  await staff('/admin/bookings/' + active.id, 200, { status: 'rejected' })
+  assert.equal(await available(), 1)
+  hotel.revision++
+  room.closed = true
+  await staff(edit, 200, hotel, 'PUT')
+  assert.equal((await request(a)).error, 'sold_out')
+  room.closed = false
+  hotel.revision++
+  room.price += 100
+  await staff(edit, 200, hotel, 'PUT')
+  assert.equal((await request(a)).error, 'stale')
+  const booked = await a('/accounts/bookings', 201, { ...stay, total: room.price * 2, id: randomUUID() })
+  await staff('/admin/bookings/' + booked.id, 200, { status: 'confirmed' })
+  await staff('/admin/bookings/' + booked.id, 409, { status: 'checkedIn' })
+  await a('/accounts/bookings/' + booked.id + '/cancel', 200, {})
+  assert.equal(await available(), 1)
+})
+
+test('existing stays survive upgrade, stock cannot be cut below peak, decline restores points', async () => {
+  const { db } = require('../stubs/api/database')
+  const stays = require('../stubs/api/stays')
+  const a = device(), staff = device()
+  const profile = await a('/accounts/register', 201, { ...guest, email: 'legacy-stay@example.org' })
+  await staff('/admin/login', 200, admin)
+  const hotel = (await a('/hotels/inventory', 200)).find(h => h.id === 'ritz-london')
+  const room = hotel.rooms[0]
+  const d = n => new Date(Date.parse(profile.today) + n * 86400000).toISOString().slice(0,10)
+  const legacy = async (start,end) => {
+    const b = { id: randomUUID(), hotelId: hotel.id, hotelName: hotel.name, roomName: room.name,
+      checkIn: d(start), checkOut: d(end), guests: 1, total: room.price * (end-start), cancelled: false }
+    await db.prepare('INSERT INTO bookings(id,owner,details,departure,spent) VALUES(?,?,?,?,?)')
+      .run(b.id,profile.id,JSON.stringify(b),b.checkOut,0)
+    return b
+  }
+  await legacy(-3,-2)
+  const first = await legacy(3,5), second = await legacy(5,7)
+  assert.equal(stays.peak([first,second],hotel.id,room,d(2),d(9)),1)
+  await legacy(4,6)
+  assert.deepEqual((await a('/accounts/bookings', 200)).map(b => b.status),['confirmed','confirmed','confirmed','completed'])
+  assert.equal((await a('/accounts/session', 200)).loyalty.completed,1)
+  room.stock = 1
+  assert.equal((await staff('/admin/hotels/'+hotel.id,409,hotel,'PUT')).error,'occupied')
+  await a('/accounts/profile', 200, { name: guest.name, city: '', birthday: '2000'+profile.today.slice(4), avatar:'' }, 'PUT')
+  const b = await a('/accounts/bookings',201,{ id:randomUUID(), hotelId:hotel.id,roomId:room.id,checkIn:d(9),checkOut:d(10),guests:1,total:room.price-3000,points:3000 })
+  assert.equal((await a('/accounts/session',200)).loyalty.points,0)
+  await staff('/admin/bookings/'+b.id,200,{status:'rejected'})
+  assert.equal((await a('/accounts/session',200)).loyalty.points,3000)
+  await a('/accounts/bookings/'+b.id+'/cancel',409,{})
 })

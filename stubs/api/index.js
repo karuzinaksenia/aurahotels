@@ -29,6 +29,7 @@ router.get('/health', async (req, res) => {
 router.use(require('./assistant'))
 router.use(require('./accounts'))
 router.use(require('./admin'))
+router.use(require('./operations'))
 router.use(require('./support'))
 router.use(require('./reviews'))
 module.exports = router

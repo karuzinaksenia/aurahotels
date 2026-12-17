@@ -55,7 +55,7 @@ export function HotelPage({ language, labels, user }: {
               <p>{item.description[language]}</p>
               <h2>{labels.facilities}</h2>
               <ul className="aura-facilities">{item.amenities.map(amenity => <li key={amenity}>{amenityNames[amenity][language]}</li>)}</ul>
-              {features.hotelReviews && <HotelReviews key={item.id} hotelId={item.id} language={language} />}
+              {features.hotelReviews && <HotelReviews accountId={user?.id} key={item.id + user?.id} hotelId={item.id} language={language} />}
             </div>
             <div id="room-booking" className="aura-detail-booking">
               {item.rooms && <div className="aura-booking-panel aura-room-list">
@@ -68,7 +68,8 @@ export function HotelPage({ language, labels, user }: {
                       <span>{formatMoney(room.price, language, currency)} {labels.perNight}</span>
                       <span>{language === 'ru' ? `Вместимость: ${room.maxGuests}` : `Maximum guests: ${room.maxGuests}`}</span>
                       {room.amenities.length > 0 && <span>{room.amenities.map(amenity => amenityNames[amenity][language]).join(' · ')}</span>}
-                      {features.booking && !user && <Link className="aura-room-choose" to={signInForRoom(room.id)}
+                      {room.closed && <span>{language === 'ru' ? 'Временно закрыто' : 'Temporarily closed'}</span>}
+                      {features.booking && !user && !room.closed && <Link className="aura-room-choose" to={signInForRoom(room.id)}
                         aria-label={language === 'ru' ? `Выбрать номер «${room.name.ru}»` : `Choose ${room.name.en}`}>
                         {language === 'ru' ? 'Выбрать номер' : 'Choose room'}
                       </Link>}

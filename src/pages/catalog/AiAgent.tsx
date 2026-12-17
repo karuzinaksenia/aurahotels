@@ -3,7 +3,6 @@ import { Link } from 'react-router-dom'
 import { LuSparkles, LuX } from 'react-icons/lu'
 
 import { useSearchWithAiAgentMutation } from '../../__data__/api'
-import { useCatalogue } from '../../aura-live-catalog'
 import type { Amenity, Hotel, Language } from '../../aura-catalog'
 import { useCurrency } from '../../aura-currency'
 import { formatMoney } from '../../aura-money'
@@ -66,14 +65,14 @@ function localSearch(message: string, text: typeof texts[Language], hotels: read
   return { reply: results.length === 0 ? text.empty : text.found, hotelIds: results.map(hotel => hotel.id) }
 }
 
-export function AiAgent({ language, hotelUrl, search, close }: {
+export function AiAgent({ language, hotelUrl, search, close, hotels }: {
+  hotels: Hotel[]
   language: Language
   hotelUrl: (id: string) => string
   search: string
   close: () => void
 }) {
   const currency = useCurrency()
-  const { entries: hotels } = useCatalogue()
   const text = texts[language]
   const [message, setMessage] = useState('')
   const [response, setResponse] = useState<{ reply: string, hotelIds: string[], mode: 'gigachat' | 'catalogue', missingKey?: boolean }>()
@@ -81,6 +80,8 @@ export function AiAgent({ language, hotelUrl, search, close }: {
   const input = useRef<HTMLTextAreaElement>(null)
 
   useEffect(() => { input.current?.focus() }, [])
+
+  const matches = response?.hotelIds.filter(id => hotels.some(h => h.id === id)) ?? []
 
   async function searchHotelsWithAssistant(event: React.FormEvent) {
     event.preventDefault()
@@ -119,9 +120,9 @@ export function AiAgent({ language, hotelUrl, search, close }: {
         <div className="aura-ai-agent-reply" role="status">
           <strong>{response.mode === 'gigachat' ? text.powered : text.catalogue}</strong>
           {response.mode === 'catalogue' && <p className="aura-muted">{response.missingKey ? text.noKey : text.offline}</p>}
-          <p>{response.reply}</p>
-          {response.hotelIds.length > 0 && (
-            <ul>{response.hotelIds.map(id => {
+          <p>{response.hotelIds.length && !matches.length ? text.empty : response.reply}</p>
+          {matches.length > 0 && (
+            <ul>{matches.map(id => {
               const hotel = hotels.find(entry => entry.id === id)
               return hotel && (
                 <li key={id}><Link to={{ pathname: hotelUrl(id), search }}>{hotel.name}</Link>

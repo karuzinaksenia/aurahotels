@@ -23,6 +23,9 @@ db.exec(`
   PRAGMA busy_timeout=5000;
   PRAGMA journal_mode=${native ? 'WAL' : 'DELETE'};
   PRAGMA foreign_keys=ON;
+  CREATE TABLE IF NOT EXISTS hotel_settings (id TEXT PRIMARY KEY, settings TEXT NOT NULL);
+  CREATE TABLE IF NOT EXISTS stay_upgrade (id INTEGER PRIMARY KEY, day TEXT NOT NULL);
+  INSERT INTO stay_upgrade(id,day) VALUES(1,'${require('./loyalty').today()}') ON CONFLICT(id) DO NOTHING;
   CREATE TABLE IF NOT EXISTS guests (
     id TEXT PRIMARY KEY, email TEXT NOT NULL UNIQUE COLLATE NOCASE,
     salt TEXT NOT NULL, passwordHash TEXT NOT NULL, name TEXT NOT NULL,
@@ -41,6 +44,7 @@ db.exec(`
     id TEXT PRIMARY KEY, owner TEXT REFERENCES guests(id), details TEXT NOT NULL,
     departure TEXT NOT NULL, bonusYear INTEGER, spent INTEGER NOT NULL, cancelled INTEGER NOT NULL DEFAULT 0
   );
+  CREATE INDEX IF NOT EXISTS booking_dates ON bookings(cancelled,departure);
   CREATE INDEX IF NOT EXISTS booking_owner ON bookings(owner, cancelled, departure);
 `)
 

@@ -1,7 +1,17 @@
 import type { Room } from './aura-catalog'
 
 export type Stay = { checkIn: string, checkOut: string, guests: number }
+export const statusLabels = {
+  pending: { ru: 'Ожидает подтверждения', en: 'Pending confirmation' },
+  confirmed: { ru: 'Подтверждена', en: 'Confirmed' },
+  checkedIn: { ru: 'Гость заселён', en: 'Checked in' },
+  completed: { ru: 'Завершена', en: 'Completed' },
+  cancelled: { ru: 'Отменена', en: 'Cancelled' },
+  rejected: { ru: 'Отклонена', en: 'Declined' },
+}
+export type Status = keyof typeof statusLabels
 export type Booking = Stay & {
+  roomId?: string, status?: Status, canCancel?: boolean, cancelUntil?: string, reviewId?: string,
   id: string,
   hotelId: string,
   hotelName: string,
