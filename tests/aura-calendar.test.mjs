@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { chooseDate, duration, emptyDates, monthGrid, shiftDay, shiftMonth, validDates } from '../src/shared/search/calendar.ts'
+import { chooseDate, dateText, duration, emptyDates, maskDate, monthGrid, parseDateText, shiftDay, shiftMonth, validDates } from '../src/shared/search/calendar.ts'
 
 test('Calendar starts weeks on Monday and includes leap days', () => {
   const leap = monthGrid('2024-02-01')
@@ -47,4 +47,24 @@ test('Night counts use calendar days and localized plural forms', () => {
     assert.equal(duration(dates, false), n + (n === 1 ? ' night' : ' nights'))
   }
   assert.equal(duration(emptyDates, true), '')
+})
+
+test('Manual input supports eight digits or a formatted date with leading zeros', () => {
+  assert.equal(maskDate('01'), '01')
+  assert.equal(maskDate('010'), '01.0')
+  assert.equal(maskDate('01.02.2028'), '01.02.2028')
+  assert.equal(maskDate('01022028'), '01.02.2028')
+  assert.equal(parseDateText('01022028'), '2028-02-01')
+  assert.equal(parseDateText(dateText('2028-02-29')), '2028-02-29')
+  assert.equal(dateText(''), '')
+})
+
+test('Incomplete dates and non-existent days cannot be applied', () => {
+  for (const text of ['', '01.01.20', '00.03.2027', '31.04.2027', '29.02.2027', '08132027']) {
+    assert.equal(parseDateText(text), '')
+  }
+  const checkIn = parseDateText('13.12.2027')
+  for (const text of ['13.12.2027', '12.12.2027', '']) {
+    assert.equal(validDates({ checkIn, checkOut: parseDateText(text) }, '2026-12-18'), false)
+  }
 })
