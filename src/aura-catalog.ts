@@ -44,7 +44,7 @@ export const propertyTypes = {
 }
 
 export type Amenity = keyof typeof amenityNames
-export type Room = { id: string, name: Localized, price: number, maxGuests: number, amenities: Amenity[] }
+export type Room = { stock?: number, closed?: boolean, id: string, name: Localized, price: number, maxGuests: number, amenities: Amenity[] }
 export type PropertyType = keyof typeof propertyTypes
 export type Credit = { author: string, url: string, license: string, licenseUrl: string, archival?: boolean }
 export type Hotel = {

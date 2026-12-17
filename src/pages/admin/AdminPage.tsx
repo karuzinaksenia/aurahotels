@@ -1,3 +1,4 @@
+import { Management } from './Management'
 import { features } from '../../__data__/brojs'
 import React, { useId, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
@@ -31,8 +32,9 @@ function errorCode(error: unknown) {
 
 export function AdminPage({ language }: { language: Language }) {
   const ru = language === 'ru'
-  const [section, setSection] = useState<'hotel' | 'support' | 'reviews'>('hotel')
-  const sections = { hotel: ru ? 'Добавить отель' : 'Add a hotel', support: ru ? 'Обращения' : 'Support requests', reviews: ru ? 'Отзывы' : 'Reviews' }
+  const [section, setSection] = useState<'hotel' | 'support' | 'reviews' | 'reservations' | 'inventory' | 'analytics'>('reservations')
+  const sections = { reservations: ru ? 'Бронирования' : 'Bookings', inventory: ru ? 'Номерной фонд' : 'Inventory',
+    analytics: ru ? 'Аналитика' : 'Analytics', hotel: ru ? 'Добавить отель' : 'Add a hotel', support: ru ? 'Обращения' : 'Support requests', reviews: ru ? 'Отзывы' : 'Reviews' }
   const { data: session, isLoading, isError, refetch } = useAdminSessionQuery(undefined, { refetchOnMountOrArgChange: true })
   const [checking, setChecking] = useState(false)
   const [invited, setInvited] = useState(false)
@@ -97,7 +99,7 @@ export function AdminPage({ language }: { language: Language }) {
       setCreated(undefined)
       setPhotoFile(undefined)
       setRooms([1])
-      setSection('hotel')
+      setSection('reservations')
     } catch {
       setMessage(fallback)
     }
@@ -130,6 +132,7 @@ export function AdminPage({ language }: { language: Language }) {
         rooms: rooms.map(id => ({
           name: { ru: field(`room-ru-${id}`), en: field(`room-en-${id}`) },
           price: Math.round(toRub(Number(field(`room-price-${id}`)), rateCurrency)),
+          stock: Number(field(`room-stock-${id}`)),
           maxGuests: Number(field(`room-guests-${id}`)),
           amenities: amenities(`room-amenities-${id}`),
         })),
@@ -169,11 +172,14 @@ export function AdminPage({ language }: { language: Language }) {
               ? 'Хранилище браузера недоступно. После обновления страницы потребуется снова войти.'
               : 'Browser storage is unavailable. Sign in again after reloading the page.'}</p>}
             <nav className="aura-profile-tabs" aria-label={ru ? 'Разделы админки' : 'Administration sections'}>
-              {(['hotel', 'support', 'reviews'] as const).filter(item => item === 'hotel' || (item === 'support' ? features.supportChat : features.hotelReviews)).map(item => (
-                <button key={item} type="button" className="aura-quiet-button" aria-pressed={section === item} disabled={saving}
-                  onClick={() => { setSection(item); setMessage('') }}>{sections[item]}</button>
-              ))}
+              {(['reservations', 'inventory', 'analytics', 'hotel', 'support', 'reviews'] as const)
+                .filter(item => item === 'support' ? features.supportChat : item === 'reviews' ? features.hotelReviews : true).map(item => (
+                  <button key={item} type="button" className="aura-quiet-button" aria-pressed={section === item} disabled={saving}
+                    onClick={() => { setSection(item); setMessage('') }}>{sections[item]}</button>
+                ))}
             </nav>
+            {(section === 'inventory' || section === 'reservations' || section === 'analytics') &&
+              <Management section={section} language={language} />}
             {section === 'support' && <AdminSupport language={language} />}
             {section === 'reviews' && <AdminReviews language={language} />}
             <form className="aura-account-form" hidden={section !== 'hotel'} onSubmit={saveHotel}>
@@ -235,6 +241,7 @@ export function AdminPage({ language }: { language: Language }) {
                       <label>{ru ? 'Цена за ночь' : 'Price per night'}, {rateCurrency}
                         <input name={`room-price-${id}`} type="number" min={rateCurrency === 'RUB' ? 1 : 0.01} max={fromRub(10000000, rateCurrency)} step={rateCurrency === 'RUB' ? 1 : 0.01} required />
                       </label>
+                      <label>{ru ? 'Количество номеров' : 'Units'}<input name={`room-stock-${id}`} type="number" min={1} max={10000} required defaultValue={5} /></label>
                       <label>{ru ? 'Гостей в номере' : 'Guests per room'}<input name={`room-guests-${id}`} type="number" min={1} max={6} required defaultValue={2} /></label>
                     </div>
                     <AmenityChoices language={language} name={`room-amenities-${id}`} options={amenityGroups.room} title={ru ? 'Удобства в номере' : 'Room amenities'} />

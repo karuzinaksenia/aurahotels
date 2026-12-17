@@ -1,3 +1,5 @@
+const { atomic } = require('./database')
+const stays = require('./stays')
 const Router = require('./async-router')
 const { z } = require('zod')
 const { requireAdmin } = require('./admin')
@@ -28,17 +30,27 @@ router.get('/hotels/:hotelId/reviews', async (request, response) => {
   response.set('Cache-Control', 'no-store').json((await reviews.read({ hotelId: request.params.hotelId })).filter(review => review.hotelId === request.params.hotelId))
 })
 
-router.post('/hotels/:hotelId/reviews', async (request, response) => {
+// Account routes also use the guest bearer-token fallback on Safari.
+router.post('/hotels/:hotelId/reviews', (_req, res) => res.status(403).json({ error: 'stay_required' }))
+router.post('/accounts/hotels/:hotelId/reviews', async (request, response) => {
   const parsed = reviewInput.safeParse(request.body)
-  if (!parsed.success) return response.status(400).json({ error: 'invalid_review' })
+  const booking = z.string().uuid().safeParse(request.body?.bookingId)
+  if (!parsed.success || !booking.success) return response.status(400).json({ error: 'invalid_review' })
   const hotelId = request.params.hotelId
-  if (!(await readCatalogue()).some(hotel => hotel.id === hotelId)) return response.status(404).json({ error: 'hotel_not_found' })
-  const all = await reviews.read({ hotelId: request.params.hotelId })
-  const duplicate = all.find(review => review.hotelId === hotelId && review.id === parsed.data.id)
-  if (duplicate) return response.json(duplicate)
-  const review = { ...parsed.data, hotelId, createdAt: new Date().toISOString() }
-  await reviews.save(review)
-  return response.status(201).json(review)
+  const result = await atomic(async () => {
+    await stays.lockHotel(hotelId)
+    const b = await stays.load(booking.data, request.owner)
+    if (!b || b.hotelId !== hotelId || b.status !== 'completed') return { code: 403, error: 'stay_required' }
+    if (b.reviewId && b.reviewId !== parsed.data.id) return { code: 409, error: 'already_reviewed' }
+    const all = await reviews.read({ hotelId })
+    const existing = all.find(review => review.hotelId === hotelId && review.id === parsed.data.id)
+    if (existing) return b.reviewId === existing.id ? { code: 200, review: existing } : { code: 409, error: 'duplicate' }
+    const review = { ...parsed.data, hotelId, createdAt: new Date().toISOString() }
+    await stays.save({ ...b, reviewId: review.id })
+    await reviews.save(review)
+    return { code: 201, review }
+  })
+  response.status(result.code).json(result.review ?? { error: result.error })
 })
 
 router.get('/admin/reviews', requireAdmin, async (_request, response) => {

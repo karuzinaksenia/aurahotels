@@ -3,6 +3,9 @@ const { AsyncLocalStorage } = require('node:async_hooks')
 
 // Use a dedicated database for Aura. Bootstrap is idempotent on a cold start.
 const schema = `
+  CREATE TABLE IF NOT EXISTS hotel_settings (id TEXT PRIMARY KEY, settings TEXT NOT NULL);
+  CREATE TABLE IF NOT EXISTS stay_upgrade (id INTEGER PRIMARY KEY, day TEXT NOT NULL);
+  INSERT INTO stay_upgrade(id,day) VALUES(1,'${require('./loyalty').today()}') ON CONFLICT(id) DO NOTHING;
   CREATE TABLE IF NOT EXISTS guests (
     id TEXT PRIMARY KEY, email TEXT NOT NULL UNIQUE,
     salt TEXT NOT NULL, "passwordHash" TEXT NOT NULL, name TEXT NOT NULL,
@@ -22,6 +25,7 @@ const schema = `
     departure TEXT NOT NULL, "bonusYear" INTEGER, spent INTEGER NOT NULL,
     cancelled INTEGER NOT NULL DEFAULT 0, rowid BIGSERIAL UNIQUE
   );
+  CREATE INDEX IF NOT EXISTS booking_dates ON bookings(cancelled,departure);
   CREATE INDEX IF NOT EXISTS booking_owner ON bookings(owner, cancelled, departure);
   CREATE TABLE IF NOT EXISTS added_hotels (
     id TEXT PRIMARY KEY, details JSONB NOT NULL, photo BYTEA, created BIGSERIAL

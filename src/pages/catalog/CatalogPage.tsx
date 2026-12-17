@@ -1,3 +1,4 @@
+import { useAvailabilityQuery } from '../../__data__/api'
 import React, { useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { LuArrowUpRight, LuChevronDown, LuSlidersHorizontal, LuSparkles } from 'react-icons/lu'
@@ -63,7 +64,11 @@ function HotelGrid({ items, language, labels, search = '' }: {
 export function CatalogPage({ language, labels, aiEnabled }: { language: Language, labels: Text, aiEnabled: boolean }) {
   const currency = useCurrency()
   const [params] = useSearchParams()
-  const { guests } = readStay(params)
+  const { guests, checkIn, checkOut } = readStay(params)
+  const dated = Boolean(checkIn && checkOut)
+  const { currentData, isError } = useAvailabilityQuery({ checkIn, checkOut }, {
+    skip: !dated, pollingInterval: 30000, refetchOnMountOrArgChange: true,
+  })
   const [filters, setFilters] = useState(initialFilters)
   const [filtersOpen, setFiltersOpen] = useState(false)
   const [agentOpen, setAgentOpen] = useState(false)
@@ -72,7 +77,9 @@ export function CatalogPage({ language, labels, aiEnabled }: { language: Languag
   const trip = findCollection(params.get('trip'))
   const hotelIds = trip?.hotelIds
   const { entries } = useCatalogue()
-  const selection = hotelIds ? hotelIds.flatMap(id => entries.filter(hotel => hotel.id === id)) : entries
+  const available = entries.map(h => ({ ...h, rooms: h.rooms?.filter(r =>
+    !r.closed && (!dated || (currentData?.[h.id]?.[r.id] ?? 0) > 0)) }))
+  const selection = hotelIds ? hotelIds.flatMap(id => available.filter(hotel => hotel.id === id)) : available
   const results = searchHotels(selection, filters, params.get('destination') || '', guests)
 
   function closeAgent() {
@@ -103,7 +110,7 @@ export function CatalogPage({ language, labels, aiEnabled }: { language: Languag
           )}
         </div>
         <FilterPanel language={language} labels={labels} filters={filters} setFilters={setFilters} opened={filtersOpen} hotels={entries} />
-        {aiEnabled && agentOpen && <AiAgent language={language} hotelUrl={hotelUrl} search={params.toString()} close={closeAgent} />}
+        {aiEnabled && agentOpen && <AiAgent hotels={searchHotels(available, initialFilters, '', guests)} language={language} hotelUrl={hotelUrl} search={params.toString()} close={closeAgent} />}
       </div>
       <section id="catalogue" className="aura-section" aria-labelledby="hotel-list-title">
         <div className="aura-section-heading">
@@ -113,7 +120,10 @@ export function CatalogPage({ language, labels, aiEnabled }: { language: Languag
         </div>
         <div className="aura-results">
           <p className="aura-result-count" role="status">{labels.results}: {results.length}</p>
-          {results.length === 0 && <p className="aura-no-results">{invalidPrice ? labels.invalidPrice : labels.noResults}</p>}
+          {results.length === 0 && <p className="aura-no-results">{invalidPrice ? labels.invalidPrice : dated && !currentData
+            ? isError ? (language === 'ru' ? 'Проверьте даты и повторите поиск.' : 'Check dates and try again.')
+              : (language === 'ru' ? 'Проверяем свободные номера…' : 'Checking availability…')
+            : dated ? (language === 'ru' ? 'Нет подходящих номеров. Попробуйте другие даты или измените фильтры.' : 'Try other dates or filters.') : labels.noResults}</p>}
           <HotelGrid items={results} language={language} labels={labels} search={params.toString()} />
         </div>
       </section>

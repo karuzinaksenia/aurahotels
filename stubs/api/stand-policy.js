@@ -54,7 +54,7 @@ function blocked(path, method, policy) {
   if (path === '/assistant') return !policy.aiagent
   if (path === '/accounts/bookings' && method === 'POST') return !policy.booking
   if (/^\/(admin\/)?support(\/|$)/.test(path)) return !policy.supportChat
-  if (/^\/(hotels\/(ratings|[^/]+\/reviews)|admin\/reviews)(\/|$)/.test(path)) return !policy.hotelReviews
+  if (/^\/((accounts\/)?hotels\/(ratings|[^/]+\/reviews)|admin\/reviews)(\/|$)/.test(path)) return !policy.hotelReviews
   return false
 }
 

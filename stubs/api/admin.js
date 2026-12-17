@@ -18,6 +18,7 @@ const capacity = z.number().int().min(1).max(6)
 const room = z.object({
   name: z.object({ ru: text(80), en: text(80) }),
   price,
+  stock: z.number().int().min(1).max(10000).default(5),
   maxGuests: capacity,
   amenities: z.array(z.enum(amenityGroups.room)).max(amenityGroups.room.length),
 })

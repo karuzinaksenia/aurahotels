@@ -1,3 +1,4 @@
+import { hotelUrl, catalogUrl as catalogPath } from './shared/routes'
 import { features } from './__data__/brojs'
 import React, { useEffect, useId, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
@@ -5,9 +6,9 @@ import { useCurrency } from './aura-currency'
 import { formatMoney } from './aura-money'
 import type { Hotel, Language } from './aura-catalog'
 
-import { useBookingsQuery, useBookMutation, useCancelMutation } from './__data__/api'
+import { useAvailabilityQuery, useBookingsQuery, useBookMutation, useCancelMutation } from './__data__/api'
 import type { Loyalty } from './__data__/api'
-import { dateTimestamp, dayMs, guestsValid, localDate, nextDate, priceStay, readBookings, cancelBooking } from './aura-booking-data'
+import { statusLabels, dateTimestamp, dayMs, guestsValid, localDate, nextDate, priceStay, readBookings, cancelBooking } from './aura-booking-data'
 import type { Booking, Stay } from './aura-booking-data'
 
 const labels = {
@@ -19,7 +20,7 @@ const labels = {
     guestsError: 'Укажите число гостей в пределах вместимости номера.',
     storageError: 'Не удалось сохранить изменения. Проверьте цену и баланс бонусов, затем попробуйте ещё раз.',
     unavailable: 'Не удалось открыть список бронирований в этом браузере.',
-    confirmed: 'Бронирование создано', bookings: 'Мои бронирования',
+    confirmed: 'Заявка отправлена', bookings: 'Мои бронирования',
     empty: 'Здесь появятся ваши бронирования.', catalog: 'Посмотреть отели',
     cancel: 'Отменить бронь', confirmCancel: 'Подтвердить отмену',
     keep: 'Сохранить бронь', cancelPrompt: 'Отменить это бронирование?',
@@ -34,7 +35,7 @@ const labels = {
     guestsError: 'Choose a guest count within the room capacity.',
     storageError: 'Your changes could not be saved. Check the price and your points and try again.',
     unavailable: 'Bookings could not be opened in this browser.',
-    confirmed: 'Booking created', bookings: 'My bookings',
+    confirmed: 'Request sent', bookings: 'My bookings',
     empty: 'Your bookings will appear here.', catalog: 'Browse hotels',
     cancel: 'Cancel booking', confirmCancel: 'Confirm cancellation',
     keep: 'Keep booking', cancelPrompt: 'Cancel this booking?',
@@ -89,7 +90,7 @@ export function BookingForm({
       : Math.min(2, hotel.maxGuests)
   ))
   const [roomId, setRoomId] = useState(() => hotel.rooms?.find(room => room.id === initialRoom)?.id ??
-    hotel.rooms?.filter(room => room.maxGuests >= guests).sort((a, b) => a.price - b.price)[0]?.id ?? hotel.rooms?.[0]?.id)
+    hotel.rooms?.filter(room => !room.closed && room.maxGuests >= guests).sort((a, b) => a.price - b.price)[0]?.id ?? hotel.rooms?.[0]?.id)
   const room = hotel.rooms?.find(room => room.id === roomId)
   const capacity = room?.maxGuests ?? hotel.maxGuests
   const rate = room?.price ?? hotel.price
@@ -98,6 +99,13 @@ export function BookingForm({
   const [unavailable, setUnavailable] = useState(false)
 
   const { arrivalError, departureError, guestsError, total } = priceStay({ checkIn, checkOut, guests }, today, capacity, rate)
+  const ru = language === 'ru'
+  const validDates = !arrivalError && !departureError
+  const availability = useAvailabilityQuery({ checkIn, checkOut }, {
+    skip: !validDates || !!saved, pollingInterval: 20000, refetchOnMountOrArgChange: true,
+  })
+  const counts = availability.currentData?.[hotel.id]
+  const left = room && !room.closed ? counts?.[room.id] : 0
   const [book, bookingState] = useBookMutation()
   const [redeem, setRedeem] = useState(false)
   const [requestId] = useState(() => crypto.randomUUID())
@@ -125,7 +133,7 @@ export function BookingForm({
       return
     }
 
-    if (bookingState.isLoading || !room) return
+    if (bookingState.isLoading || !room || !left) return
     try {
       const booking = await book({ id: requestId, hotelId: hotel.id, roomId: room.id, checkIn, checkOut, guests,
         points, total: subtotal - points }).unwrap()
@@ -142,6 +150,7 @@ export function BookingForm({
       </h2>
       {saved ? (
         <div className="aura-booking-success">
+          <p>{ru ? 'Номер зарезервирован до решения администратора. Статус можно проверить в личном кабинете.' : 'Your room is held pending approval. Check your account for updates.'}</p>
           <p>{text.number}: <strong>{saved.id.slice(0, 8).toUpperCase()}</strong></p>
           <Link className="aura-button" to={bookingsUrl}>{text.bookings}</Link>
         </div>
@@ -151,9 +160,11 @@ export function BookingForm({
             {text.room}
             <select value={roomId} onChange={event => setRoomId(event.target.value)}>
               {hotel.rooms.map(option => <option key={option.id} value={option.id}>
-                {option.name[language]} · {formatMoney(option.price, language, currency)} · {text.capacity} {option.maxGuests}
+                {option.name[language]} · {formatMoney(option.price, language, currency)}
+                {counts && ' · ' + (ru ? 'своб. ' : 'left ') + (counts[option.id] ?? 0)}
               </option>)}
             </select>
+            <small>{text.capacity} {capacity}</small>
           </label>}
           <div className="aura-booking-fields">
             <label>
@@ -209,6 +220,15 @@ export function BookingForm({
               {submitted && guestsError && <span className="aura-booking-error" id={formId + '-guests'}>{text.guestsError}</span>}
             </label>
           </div>
+          {validDates && <div role="status">
+            {availability.isError ? <button type="button" className="aura-quiet-button" onClick={() => availability.refetch()}>
+              {ru ? 'Повторить проверку наличия' : 'Retry availability check'}</button>
+              : left === undefined ? (ru ? 'Проверяем наличие…' : 'Checking availability…')
+                : left > 0 ? (ru ? 'Свободных номеров на все даты — ' : 'Available for the whole stay — ') + left
+                  : <>{ru ? 'Выберите другую категорию или даты. ' : 'Try a different room or dates. '}
+                    <Link to={{ pathname: catalogPath, search: new URLSearchParams({ checkIn, checkOut, guests: String(guests) }).toString() }}>
+                      {ru ? 'Другие отели на эти даты' : 'Other hotels for these dates'}</Link></>}
+          </div>}
           {discount > 0 && <p>Aura Club · {loyalty.level} −{discount}%</p>}
           {available > 0 && !arrivalError && !departureError && <label className="aura-redeem">
             <input type="checkbox" checked={redeem} onChange={event => setRedeem(event.target.checked)} />
@@ -218,8 +238,10 @@ export function BookingForm({
             <span>{text.nightly} {formatMoney(rate, language, currency)}</span>
             {!arrivalError && !departureError && <strong>{text.total} {formatMoney(subtotal - points, language, currency)}</strong>}
           </div>
-          {unavailable && <p className="aura-booking-error" role="alert">{text.storageError}</p>}
-          <button type="submit" className="aura-button" disabled={bookingState.isLoading}>{text.book}</button>
+          <small>{ru ? 'Бронь подтверждает администратор. До подтверждения заявку можно отозвать. После — не позднее 14:00 мск за день до заезда.'
+            : 'Staff confirm your request. Withdraw pending requests anytime. After confirmation cancel by 14:00 Moscow time the day before arrival.'}</small>
+          {unavailable && left !== 0 && <p className="aura-booking-error" role="alert">{text.storageError}</p>}
+          <button type="submit" className="aura-button" disabled={bookingState.isLoading || (validDates && (!left || availability.isError))}>{text.book}</button>
         </form>
       )}
     </section>
@@ -265,7 +287,7 @@ export function BookingList({ language, catalogUrl, accountId, today }: { langua
   return (
     <>
       {isLoading && <p role="status">{language === 'ru' ? 'Загрузка…' : 'Loading…'}</p>}
-      {(error || isError) && <p className="aura-booking-error" role="alert">{isError ? text.unavailable : text.storageError}</p>}
+      {(error || isError) && <p className="aura-booking-error" role="alert">{isError ? text.unavailable : language === 'ru' ? 'Не удалось отменить бронь. Проверьте статус или свяжитесь с поддержкой.' : 'Check the booking status or contact support.'}</p>}
       {bookings.length === 0 && !error && !isLoading && !isError ? (
         <div className="aura-empty">
           <p>{text.empty}</p>
@@ -282,7 +304,7 @@ export function BookingList({ language, catalogUrl, accountId, today }: { langua
                 tabIndex={cancelled === booking.id ? -1 : undefined}
                 ref={cancelled === booking.id ? statusTarget : undefined}
               >
-                {booking.cancelled ? text.cancelled : booking.checkOut <= today ? (language === 'ru' ? 'Завершена' : 'Completed') : text.active}
+                {booking.status ? statusLabels[booking.status][language] : booking.cancelled ? text.cancelled : booking.checkOut <= today ? (language === 'ru' ? 'Завершена' : 'Completed') : text.active}
               </span>
               {legacy.includes(booking) && <p>{language === 'ru' ? 'Архив этого устройства' : 'Device archive'}</p>}
               <dl className="aura-booking-details">
@@ -295,7 +317,14 @@ export function BookingList({ language, catalogUrl, accountId, today }: { langua
                 <div><dt>{text.nights}</dt><dd>{(dateTimestamp(booking.checkOut) - dateTimestamp(booking.checkIn)) / dayMs}</dd></div>
                 <div><dt>{text.total}</dt><dd>{formatMoney(booking.total, language, currency)}</dd></div>
               </dl>
-              {!booking.cancelled && booking.checkOut > today && (
+              {booking.status === 'confirmed' && <p className="aura-muted">
+                {booking.canCancel && booking.cancelUntil
+                  ? (language === 'ru' ? 'Отмена до ' : 'Cancel by ') + booking.cancelUntil.slice(0, 10) + ' · 14:00 MSK'
+                  : language === 'ru' ? 'Для отмены до заселения свяжитесь с поддержкой.' : 'Contact support to cancel before arrival.'}
+              </p>}
+              {features.hotelReviews && booking.status === 'completed' && !booking.reviewId &&
+                <Link className="aura-quiet-button" to={hotelUrl(booking.hotelId) + '#reviews'}>{language === 'ru' ? 'Оставить отзыв' : 'Write a review'}</Link>}
+              {(booking.canCancel ?? (!booking.cancelled && booking.checkOut > today)) && (
                 <div className="aura-booking-actions">
                   <button
                     className="aura-quiet-button"
