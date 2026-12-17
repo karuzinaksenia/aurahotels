@@ -1,7 +1,7 @@
 import React, { useEffect, useId, useRef, useState } from 'react'
 import { LuArrowRight, LuCalendarDays, LuChevronLeft, LuChevronRight, LuMoon, LuX } from 'react-icons/lu'
 import type { Language } from '../../aura-catalog'
-import { chooseDate, duration, emptyDates, monthGrid, shiftDay, shiftMonth, validDates } from './calendar'
+import { chooseDate, dateText, duration, emptyDates, maskDate, monthGrid, parseDateText, shiftDay, shiftMonth, validDates } from './calendar'
 import type { Dates, End } from './calendar'
 
 type Props = {
@@ -22,11 +22,13 @@ export function StayDates({ language, today, labels, initial, value, onChange, a
   const [selected, setSelected] = useState(initial && validDates(initial, today) ? initial : emptyDates)
   const dates = value ?? selected
   const [editing, setEditing] = useState<End>()
-  const [draft, setDraft] = useState(emptyDates)
+  const [fields, setFields] = useState(emptyDates)
+  const draft = { checkIn: parseDateText(fields.checkIn), checkOut: parseDateText(fields.checkOut) }
   const [month, setMonth] = useState(shiftMonth(today))
   const [cursor, setCursor] = useState(today)
   const [preview, setPreview] = useState('')
-  const [wide, setWide] = useState(false)
+  const arrival = useRef<HTMLInputElement>(null)
+  const departure = useRef<HTMLInputElement>(null)
   const modal = useRef<HTMLDialogElement>(null)
   const opener = useRef<HTMLButtonElement>(null)
   const restoreDay = useRef(false)
@@ -41,16 +43,15 @@ export function StayDates({ language, today, labels, initial, value, onChange, a
   const weekdays = ru ? ['Пн','Вт','Ср','Чт','Пт','Сб','Вс'] : ['Mo','Tu','We','Th','Fr','Sa','Su']
   const first = shiftMonth(today)
   const canApply = validDates(draft, today)
-  const finish = draft.checkOut || (preview > draft.checkIn ? preview : '')
+  const finish = draft.checkIn && preview > draft.checkIn ? preview : canApply ? draft.checkOut : ''
   const nights = duration(draft, ru)
-
-  useEffect(() => {
-    const media = window.matchMedia('(min-width: 47rem)')
-    const sync = () => setWide(media.matches)
-    sync()
-    media.addEventListener('change', sync)
-    return () => media.removeEventListener('change', sync)
-  }, [])
+  const placeholder = ru ? 'ДД.ММ.ГГГГ' : 'DD.MM.YYYY'
+  const invalid = (end: End) => fields[end] && !draft[end] && (fields[end].length >= 10 || editing !== end)
+  const past = draft.checkIn && draft.checkIn < today
+  const reversed = draft.checkIn && draft.checkOut && draft.checkIn >= draft.checkOut
+  const error = invalid('checkIn') || invalid('checkOut') ? (ru ? 'Проверьте дату' : 'Check the date')
+    : past ? (ru ? 'Заезд в прошлом' : 'Arrival in the past')
+      : reversed ? (ru ? 'Выезд должен быть позже заезда' : 'Check-out must follow check-in') : ''
 
   useEffect(() => {
     if (!editing) return
@@ -62,18 +63,38 @@ export function StayDates({ language, today, labels, initial, value, onChange, a
     }
   }, [editing, cursor, month])
 
-  // Keep the keyboard cursor accessible if rotating hides the second month.
-  useEffect(() => {
-    if (editing && !wide && cursor >= shiftMonth(month, 1)) setMonth(shiftMonth(cursor))
-  }, [editing, wide, cursor, month])
-
-  function show(end: End) {
-    const active = end === 'checkOut' && !draft.checkIn ? 'checkIn' : end
-    const day = draft[active] || draft.checkIn || today
-    setEditing(active)
-    setMonth(shiftMonth(day))
-    setCursor(day)
+  function focusDate(end: End) {
+    const day = draft[end] || draft.checkIn || today
+    setEditing(end)
+    if (day >= today) {
+      setMonth(shiftMonth(day))
+      setCursor(day)
+    }
     setPreview('')
+  }
+
+  function typeDate(end: End, input: HTMLInputElement) {
+    const raw = input.value
+    const appending = input.selectionStart === raw.length && raw.length > fields[end].length
+    const text = (appending && /[0-9]$/.test(raw)) || /^\d{8}$/.test(raw) ? maskDate(raw) : raw
+    const day = parseDateText(text)
+    setFields({ ...fields, [end]: text })
+    setPreview('')
+    if (day >= today) {
+      setCursor(day)
+      setMonth(shiftMonth(day))
+    }
+  }
+
+  function confirmInput(event: React.KeyboardEvent, end: End) {
+    if (event.key !== 'Enter') return
+    event.preventDefault()
+    if (end === 'checkIn' && draft.checkIn >= today) departure.current?.focus()
+    else if (canApply) commit(draft)
+  }
+
+  function setRange(range: Dates) {
+    setFields({ checkIn: dateText(range.checkIn), checkOut: dateText(range.checkOut) })
   }
 
   function open(end: End, trigger: HTMLButtonElement) {
@@ -81,7 +102,7 @@ export function StayDates({ language, today, labels, initial, value, onChange, a
     const range = validDates(dates, today) ? dates : emptyDates
     const active = end === 'checkOut' && !range.checkIn ? 'checkIn' : end
     const day = range[active] || today
-    setDraft(range)
+    setRange(range)
     setEditing(active)
     setMonth(shiftMonth(day))
     setCursor(day)
@@ -102,8 +123,9 @@ export function StayDates({ language, today, labels, initial, value, onChange, a
   }
 
   function pick(day: string) {
-    const range = chooseDate(draft, editing, day, today)
-    setDraft(range)
+    const end = draft.checkIn >= today && !fields.checkOut ? 'checkOut' : editing
+    const range = chooseDate(draft, past ? 'checkIn' : end, day, today)
+    setRange(range)
     setCursor(day)
     setPreview('')
     setEditing(range.checkOut ? 'checkIn' : 'checkOut')
@@ -118,6 +140,13 @@ export function StayDates({ language, today, labels, initial, value, onChange, a
   }
 
   function key(event: React.KeyboardEvent, day: string) {
+    if (/^[0-9]$/.test(event.key) && !event.ctrlKey && !event.altKey && !event.metaKey) {
+      event.preventDefault()
+      const input = editing === 'checkIn' ? arrival : departure
+      input.current?.focus()
+      setFields({ ...fields, [editing]: event.key })
+      return
+    }
     let next: string
     if (arrows[event.key]) next = shiftDay(day, arrows[event.key])
     else if (event.key === 'PageDown' || event.key === 'PageUp') {
@@ -127,7 +156,7 @@ export function StayDates({ language, today, labels, initial, value, onChange, a
     } else return
     event.preventDefault()
     if (next < today) return
-    if (next < month || next >= shiftMonth(month, wide ? 2 : 1)) setMonth(shiftMonth(next))
+    if (shiftMonth(next) !== month) setMonth(shiftMonth(next))
     restoreDay.current = true
     setCursor(next)
     setPreview(editing === 'checkOut' ? next : '')
@@ -141,11 +170,11 @@ export function StayDates({ language, today, labels, initial, value, onChange, a
       <div className="aura-days" onPointerLeave={() => setPreview('')}>
         {weekdays.map(d => <span aria-hidden="true" key={d}>{d}</span>)}
         {grid.days.map((day, i) => {
-          const edge = day === draft.checkIn || day === draft.checkOut
+          const edge = day === draft.checkIn || (canApply && day === draft.checkOut)
           const inRange = draft.checkIn && finish && day >= draft.checkIn && day <= finish
           return <button key={day} type="button" data-day={day} data-weekday={(grid.offset + i) % 7} disabled={day < today}
             tabIndex={cursor === day ? 0 : -1} aria-label={full.format(new Date(day))}
-            aria-pressed={edge} aria-current={day === today ? 'date' : undefined}
+            data-highlight={day === draft.checkIn || day === finish} aria-pressed={edge} aria-current={day === today ? 'date' : undefined}
             data-range={inRange ? day === draft.checkIn ? 'start' : day === finish ? 'end' : 'mid' : undefined}
             style={!i ? { gridColumnStart: grid.offset + 1 } : undefined}
             onKeyDown={e => key(e, day)} onClick={() => pick(day)}
@@ -178,21 +207,27 @@ export function StayDates({ language, today, labels, initial, value, onChange, a
         <div className="aura-range">
           {ends.map(end => <React.Fragment key={end}>
             {end === 'checkOut' && <LuArrowRight aria-hidden="true" />}
-            <button type="button" aria-pressed={editing === end} onClick={() => show(end)} disabled={end === 'checkOut' && !draft.checkIn}>
-              <small>{labels[end]}</small><strong>{format(draft[end])}</strong>
-            </button>
+            <label data-active={editing === end}>
+              <small>{labels[end]}</small>
+              <input ref={end === 'checkOut' ? departure : arrival} type="text" inputMode="numeric"
+                placeholder={placeholder} autoComplete="off" maxLength={10} value={fields[end]}
+                aria-invalid={Boolean(invalid(end) || (end === 'checkIn' ? past : reversed))}
+                aria-describedby={id + '-status'} disabled={end === 'checkOut' && (!draft.checkIn || !!past)}
+                enterKeyHint={end === 'checkIn' ? 'next' : 'done'}
+                onFocus={e => { focusDate(end); e.currentTarget.select() }}
+                onChange={e => typeDate(end, e.currentTarget)} onKeyDown={e => confirmInput(e, end)} />
+            </label>
           </React.Fragment>)}
         </div>
         <div className="aura-months">
           <button className="aura-cal-icon" type="button" aria-label={ru ? 'Предыдущий месяц' : 'Previous month'}
             disabled={month <= first} onClick={() => navigate(-1)}><LuChevronLeft /></button>
           {renderMonth(month)}
-          {wide && renderMonth(shiftMonth(month, 1))}
           <button className="aura-cal-icon" type="button" aria-label={ru ? 'Следующий месяц' : 'Next month'}
             onClick={() => navigate(1)}><LuChevronRight /></button>
         </div>
         <div className="aura-calendar-foot">
-          <span role="status"><LuMoon aria-hidden="true" />{nights || (draft.checkIn
+          <span role="status" id={id + '-status'}>{!error && <LuMoon aria-hidden="true" />}{error || nights || (draft.checkIn
             ? ru ? 'Выберите выезд' : 'Choose check-out'
             : ru ? 'Выберите заезд' : 'Choose check-in')}</span>
           {!value && <button className="aura-calendar-clear" type="button" onClick={() => commit(emptyDates)}>{ru ? 'Сбросить' : 'Clear'}</button>}

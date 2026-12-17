@@ -230,7 +230,7 @@ const styles = css`
   .aura-bookings-list, .aura-review-fields, .aura-review-fields label { display: grid; gap: .65rem; }
   .aura-booking-form, .aura-booking-success, .aura-bookings-list { margin-top: .85rem; }
   .aura-booking-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .aura-booking-fields label:last-child { grid-column: 1 / -1; }
+  .aura-booking-fields > label:last-child { grid-column: 1 / -1; }
   .aura-booking-total { display: grid; gap: .3rem; border-block: 1px solid var(--line); padding-block: .65rem; }
   .aura-review-notice { color: var(--muted); font-size: .9rem; }
   .aura-bookings-list, .aura-review-list, .aura-review-images { list-style: none; }

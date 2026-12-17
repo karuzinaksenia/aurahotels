@@ -35,3 +35,20 @@ export function duration({ checkIn, checkOut }: Dates, ru: boolean) {
   const unit = ru ? (form === 'one' ? 'ночь' : form === 'few' ? 'ночи' : 'ночей') : n === 1 ? 'night' : 'nights'
   return n + ' ' + unit
 }
+
+export function dateText(day: string) {
+  return day.split('-').reverse().join('.')
+}
+
+export function parseDateText(text: string) {
+  const match = /^(\d{2})\.?(\d{2})\.?(\d{4})$/.exec(text)
+  if (!match) return ''
+  const day = match[3] + '-' + match[2] + '-' + match[1]
+  return Number.isFinite(dateTimestamp(day)) ? day : ''
+}
+
+// Insert separators as digits are appended. Leave partial edits intact for the caret.
+export function maskDate(text: string) {
+  const digits = text.replace(/\D/g, '').slice(0, 8)
+  return [digits.slice(0, 2), digits.slice(2, 4), digits.slice(4)].filter(Boolean).join('.')
+}

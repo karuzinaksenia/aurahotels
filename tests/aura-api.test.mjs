@@ -176,6 +176,8 @@ test('hotel photos, ratings, support and admin replies survive restart', async t
   await visitor(write, 403, draft)
   t.mock.timers.enable({ apis: ['Date'], now: Date.parse(tomorrow + 'T00:01:00+03:00') })
   assert.equal((await visitor('/accounts/session', 200)).loyalty.completed, 0)
+  // Advancing to tomorrow can exceed the eight-hour admin session.
+  await staff('/admin/login', 200, admin)
   await change('completed')
   assert.equal((await visitor('/accounts/session', 200)).loyalty.completed, 1)
   await change('cancelled', 409)
