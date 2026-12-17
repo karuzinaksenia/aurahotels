@@ -45,13 +45,14 @@ const styles = css`
   .aura input:is([type='checkbox'], [type='radio']) { flex: 0 0 1.05rem; width: 1.05rem; height: 1.05rem; accent-color: var(--accent); }
   .aura label { min-width: 0; }
   .aura-main { flex: 1; min-width: 0; }
-  .aura { --section-width: min(100% - 4.25rem, 77rem); --header-height: 5.2rem; }
+  .aura {
+    --section-width: min(100% - 4.25rem, 77rem); --header-height: 5.2rem;
+    --header-gold: #ead5aa; --header-ink: #29231d;
+  }
   .aura-section, .aura-footer-inner { width: var(--section-width); margin-inline: auto; }
   .aura-header {
     --header-inset: max(5%, (100% - 86rem) / 2);
     position: relative; z-index: 4; width: 100%; padding-inline: var(--header-inset);
-    --header-gold: #ead5aa;
-    --header-ink: #29231d;
     --header-line: #ead5aa80;
     color: var(--header-gold); background: var(--header-ink);
     min-height: var(--header-height); display: grid; grid-template-columns: auto minmax(0, 1fr) auto;

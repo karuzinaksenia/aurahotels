@@ -2,12 +2,17 @@ export const motionStyles = `
   .aura-home { overflow-x: clip; --ease: cubic-bezier(.18,.78,.2,1); }
   .aura-hero-content h1 > span { display: block; overflow: hidden; padding: 0 .1em .14em; margin: 0 -.1em -.14em; }
   .aura-hero-content h1 > span > span { display: block; }
-  .aura-welcome .aura-home-search { border-radius: 1.35rem; padding: clamp(1rem, 2vw, 1.8rem); }
+  .aura-welcome .aura-home-search {
+    --trip-inset: clamp(1rem, 2vw, 1.8rem);
+    border-radius: 1.35rem; padding: 0 var(--trip-inset) var(--trip-inset);
+  }
   .aura-home-search h2 {
     display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem;
+    margin-inline: calc(-1 * var(--trip-inset)); padding: 1rem var(--trip-inset);
+    border-radius: 1.35rem 1.35rem 0 0; color: var(--header-gold); background: var(--header-ink);
     font-size: clamp(1.5rem, 2.2vw, 2rem); font-weight: 500;
   }
-  .aura-home-search h2 svg { color: var(--accent); stroke-width: 1.25; }
+  .aura-home-search h2 svg { stroke-width: 1.25; }
   .aura-welcome .aura-home-search .aura-search { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .9rem; }
   .aura-welcome .aura-home-search .aura-search > :is(.aura-destination, label:last-of-type, .aura-button) { grid-column: 1 / -1; }
   .aura-welcome .aura-home-search .aura-search .aura-button {
