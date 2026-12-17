@@ -14,19 +14,10 @@ export const motionStyles = `
     margin-top: .42rem; background: var(--ink); color: var(--paper); border-radius: 2rem; font-size: .96rem; height: 3rem;
   }
   @media (min-width: 62.01rem) {
-    .aura:has(.aura-welcome) .aura-header {
-      position: relative; z-index: 4; color: white; margin-bottom: -5.2rem;
-      width: min(90%, 86rem); border-bottom: 1px solid #ffffff3b;
-    }
-    .aura-header:has(+ .aura-main .aura-welcome) :is(.aura-brand, nav, .aura-setting-select, .aura-settings > button, .aura-support-trigger) {
-      --accent: white; --accent-bg: #ffffff25; --line: #ffffff69;
-    }
-    .aura:has(.aura-welcome) .aura-header :is(select,.aura-access-link) { color: white; background: #17131035; border-radius: 2rem; }
-    .aura:has(.aura-welcome) .aura-header select option { color: var(--ink); background: var(--surface); }
     .aura-welcome {
       --inset: max(5vw, (100% - 86rem) / 2);
       display: grid; grid-template-columns: minmax(0, 1fr) clamp(22rem, 30vw, 27rem) var(--inset);
-      grid-template-rows: 5.2rem auto; min-height: clamp(38rem, 96svh, 65rem);
+      grid-template-rows: var(--header-height) auto; min-height: clamp(38rem, 96svh, 65rem);
     }
     .aura-welcome .aura-hero {
       grid-area: 1 / 1 / 3 / -1; width: 100%; margin: 0; border-radius: 0;
@@ -98,9 +89,7 @@ export const motionStyles = `
   @keyframes aura-lift { from { opacity: 0; transform: translateY(2.5rem); } }
   @keyframes aura-glide { from { opacity: 0; transform: translateX(130%); } }
   @keyframes aura-focus { from { transform: scale(1.09); } }
-  @keyframes aura-nav { from { opacity: 0; transform: translateY(-1rem); } }
   @media (prefers-reduced-motion: no-preference) {
-    .aura:has(.aura-welcome) .aura-header { animation: aura-nav .8s .12s backwards; }
     .aura-hero-media { animation: aura-focus 2.6s var(--ease) backwards; }
     .aura-hero-content h1 > span > span { animation: aura-rise 1.08s var(--ease) .22s backwards; }
     .aura-hero-content h1 > span + span > span { animation-delay: .37s; }

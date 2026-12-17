@@ -3,6 +3,7 @@ import { motionStyles } from '../../pages/home/motionStyles'
 import { profileStyles } from '../../pages/profile/styles'
 import React from 'react'
 import { Global, css } from '@emotion/react'
+import headerPhoto from '../../assets/premium/scene-0.jpg'
 import latin from '../../assets/fonts/onest-latin.woff2'
 import cyrillic from '../../assets/fonts/onest-cyrillic.woff2'
 
@@ -45,11 +46,26 @@ const styles = css`
   .aura input:is([type='checkbox'], [type='radio']) { flex: 0 0 1.05rem; width: 1.05rem; height: 1.05rem; accent-color: var(--accent); }
   .aura label { min-width: 0; }
   .aura-main { flex: 1; min-width: 0; }
-  .aura { --section-width: min(100% - 4.25rem, 77rem); }
-  .aura-header, .aura-section, .aura-footer-inner { width: var(--section-width); margin-inline: auto; }
+  .aura { --section-width: min(100% - 4.25rem, 77rem); --header-height: 5.2rem; }
+  .aura-section, .aura-footer-inner { width: var(--section-width); margin-inline: auto; }
   .aura-header {
-    min-height: 5.2rem; display: grid; grid-template-columns: auto minmax(0, 1fr) auto;
+    --header-inset: max(5%, (100% - 86rem) / 2);
+    position: relative; z-index: 4; width: 100%; padding-inline: var(--header-inset);
+    color: white; background: linear-gradient(90deg, #080e17ab, #0e141c3d 58%, #13171916),
+      linear-gradient(#0d1119bd, #0d11199e), url(${headerPhoto}) center 7% / cover #192330;
+    min-height: var(--header-height); display: grid; grid-template-columns: auto minmax(0, 1fr) auto;
     align-items: center; gap: 1.5rem;
+  }
+  .aura-header::after {
+    content: ''; position: absolute; inset: auto var(--header-inset) 0; height: 1px; background: #ffffff3b;
+  }
+  .aura-header :is(.aura-brand, nav, .aura-setting-select, .aura-settings > button, .aura-support-trigger) {
+    --accent: white; --accent-bg: #ffffff25; --line: #ffffff69;
+  }
+  @media (min-width: 62.01rem) {
+    .aura:has(.aura-welcome) .aura-header {
+      margin-bottom: calc(-1 * var(--header-height)); background: transparent;
+    }
   }
   .aura-brand { display: inline-flex; align-items: center; gap: .3rem; width: fit-content; white-space: nowrap; font-size: 1.1rem; letter-spacing: .22em; font-weight: 750; }
   .aura-brand > span { color: var(--accent); font-size: 1.35rem; margin-right: .25rem; }
@@ -61,19 +77,28 @@ const styles = css`
     align-items: center; justify-self: end; gap: .55rem;
   }
   .aura-header nav a { white-space: nowrap; font-size: .9rem; font-weight: 600; }
+  .aura-header nav a[aria-current='page']:not(.aura-access-link) { text-decoration: underline; text-underline-offset: .48em; }
   .aura-header nav .aura-access-link {
     display: inline-flex; align-items: center; min-height: 2.5rem; padding: .25rem .8rem;
-    border: 1px solid var(--accent); border-radius: .4rem; color: var(--accent);
+    border: 1px solid white; border-radius: 2rem; background: #17131035; color: white;
   }
-  .aura-header nav .aura-access-link:hover, .aura-header nav .aura-access-link[aria-current='page'] {
-    background: var(--accent-bg); text-decoration: none;
+  .aura-header nav .aura-access-link[aria-current='page'] { background: #ffffff30; }
+  .aura-header nav .aura-access-link:is(:hover, :focus-visible, :active) {
+    background: white; color: #17212b; text-decoration: none; box-shadow: 0 .25rem 1rem #0002;
+    outline-color: white;
   }
-  .aura-header nav a[aria-current='page'] { color: var(--accent); text-decoration: underline; text-underline-offset: .48em; }
+  @keyframes aura-nav { from { opacity: 0; transform: translateY(-1rem); } }
+  @media (prefers-reduced-motion: no-preference) {
+    .aura-header nav .aura-access-link { transition: background-color .18s ease, color .18s ease, box-shadow .18s ease; }
+    .aura:has(.aura-welcome) .aura-header { animation: aura-nav .8s .12s backwards; }
+  }
   .aura-setting-select { display: grid; position: relative; }
   .aura-settings select {
+    color: white; background: #17131035; border-radius: 2rem;
     appearance: none; box-sizing: border-box; width: 100%; height: var(--setting-height); min-height: 0;
     padding: 0 1.65rem 0 .65rem; font: inherit; font-size: .875rem; line-height: 1.2; cursor: pointer;
   }
+  .aura-settings select option { color: var(--ink); background: var(--surface); }
   .aura-setting-select svg {
     position: absolute; inset-inline-end: .55rem; top: 50%; transform: translateY(-50%);
     width: .85rem; height: .85rem; color: var(--accent); pointer-events: none;
@@ -270,7 +295,7 @@ const styles = css`
     .aura-card-body { padding-inline: .75rem; }
   }
   @media (max-width: 62rem) {
-    .aura-header { grid-template-columns: 1fr auto; padding-block: .65rem; }
+    .aura-header { --header-inset: 1rem; grid-template-columns: 1fr auto; padding-block: .65rem; }
     .aura-header nav { grid-row: 2; grid-column: 1 / -1; justify-content: space-between; flex-wrap: wrap; }
   }
   @media (max-width: 52rem) {
@@ -290,12 +315,14 @@ const styles = css`
     .aura-detail-body, .aura-footer-inner { grid-template-columns: 1fr; }
     .aura-detail-title { align-items: start; flex-direction: column; }
   }
-  @media (max-width: 32rem) {
+  @media (max-width: 34rem) {
     .aura-header .aura-brand { gap: .18rem; font-size: .9rem; letter-spacing: .12em; }
     .aura-header .aura-brand > span { margin-right: .1rem; }
     .aura-settings { --setting-width: 4.8rem; --setting-height: 2.35rem; gap: .3rem; }
     .aura-settings select { padding-inline: .4rem 1.15rem; font-size: .8rem; }
     .aura-setting-select svg { inset-inline-end: .3rem; width: .72rem; height: .72rem; }
+  }
+  @media (max-width: 32rem) {
     .aura-grid, .aura-booking-fields { grid-template-columns: 1fr; }
     .aura-ai-agent-form { flex-direction: column; align-items: stretch; }
   }
@@ -305,7 +332,9 @@ const styles = css`
   @media (max-width: 26rem) {
     .aura-header { grid-template-columns: minmax(0, 1fr); }
     .aura-settings { grid-row: 2; justify-self: start; }
-    .aura-header nav { grid-row: 3; }
+    .aura-header nav { grid-row: 3; gap: .35rem; }
+    .aura-header nav a { font-size: clamp(.76rem, 3.65vw, .9rem); }
+    .aura-header nav .aura-access-link { padding-inline: .62rem; }
     .aura-support-control { position: static; }
     .aura-support-menu { inset-inline: 0 auto; }
   }
