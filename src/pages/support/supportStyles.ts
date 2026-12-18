@@ -1,5 +1,13 @@
 export const supportStyles = `
   .aura-support-section { max-width: 46rem; }
+  .aura-support-actions {
+    display: grid; gap: .55rem; grid-auto-rows: 1fr;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  }
+  .aura-support-actions > button {
+    display: flex; align-items: center; justify-content: center; min-width: 0; min-height: 3rem;
+    padding: .65rem .85rem; border-radius: .45rem; text-align: center; overflow-wrap: anywhere;
+  }
   .aura-faq-list { border-block: 1px solid var(--line); }
   .aura-faq-list details + details { border-top: 1px solid var(--line); }
   .aura-faq-list summary {
