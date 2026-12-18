@@ -1,3 +1,4 @@
+import { ChoiceField } from '../../shared/ChoiceField'
 import React, { useState } from 'react'
 import { useEditHotelMutation, useInventoryQuery, useReportQuery, useTransitionMutation } from '../../__data__/api'
 import type { Inventory, Report, Reservation } from '../../__data__/api'
@@ -60,10 +61,9 @@ function Reservations({ report, language }: View) {
         <input type="search" value={query} onChange={e => setQuery(e.target.value)}
           placeholder={ru ? 'Гость, почта, отель, дата или номер' : 'Guest, email, hotel, date or reference'} />
       </label>
-      <label>{ru ? 'Статус' : 'Status'}<select value={filter} onChange={e => setFilter(e.target.value)}>
-        <option value="">{ru ? 'Все статусы' : 'All statuses'}</option>
-        {Object.entries(statusLabels).map(([id, label]) => <option key={id} value={id}>{label[language]}</option>)}
-      </select></label>
+      <ChoiceField label={ru ? 'Статус' : 'Status'} value={filter} onChange={setFilter}
+        options={[{ value: '', label: ru ? 'Все статусы' : 'All statuses' },
+          ...Object.entries(statusLabels).map(([value, name]) => ({ value, label: name[language] }))]} />
     </div>
     <p role="status">{ru ? 'Найдено' : 'Results'} · {matches.length}</p>
     <ul className="aura-bookings-list">{matches.map(item =>
@@ -101,7 +101,7 @@ function Analytics({ report, language }: View) {
   </>
 }
 
-function Editor({ hotel, language, report, onSaved }: View & { hotel: Inventory, onSaved: () => void }) {
+function Editor({ hotel, language, report, onSaved }: View & { hotel: Inventory, onSaved: (saved: boolean) => void }) {
   const ru = language === 'ru'
   const [save, state] = useEditHotelMutation()
   const [message, setMessage] = useState('')
@@ -118,17 +118,16 @@ function Editor({ hotel, language, report, onSaved }: View & { hotel: Inventory,
       setMessage(code === 'occupied' ? (ru ? 'На отдельные даты уже забронировано больше номеров.' : 'Existing stays require more rooms.')
         : code === 'stale' ? (ru ? 'Данные изменились. Проверьте обновлённые поля.' : 'Data changed. Check refreshed values.')
           : (ru ? 'Не удалось сохранить. Проверьте данные.' : 'Check the form and try again.'))
-    } else onSaved()
+    } else onSaved(true)
   }
   return <form className="aura-account-form" onSubmit={submit}>
     <fieldset className="aura-admin-group">
       <legend>{ru ? 'Об отеле' : 'Hotel details'}</legend>
       <div className="aura-admin-fields">
         <label>{ru ? 'Название' : 'Name'}<input name="name" required maxLength={120} defaultValue={hotel.name} /></label>
-        <label>{ru ? 'Звёзды' : 'Stars'}<select name="stars" defaultValue={hotel.stars}>
-          <option value={0}>{ru ? 'Не указано' : 'Unspecified'}</option>
-          {[3,4,5].map(n => <option key={n}>{n}</option>)}
-        </select></label>
+        <ChoiceField label={ru ? 'Звёзды' : 'Stars'} name="stars" defaultValue={String(hotel.stars)}
+          onChange={() => onSaved(false)} options={[{ value: '0', label: ru ? 'Не указано' : 'Unspecified' },
+            ...[3,4,5].map(n => ({ value: String(n), label: n + ' ★' }))]} />
         {(['ru','en'] as const).map(lang => <label key={lang}>{ru ? 'Описание' : 'Description'} · {lang.toUpperCase()}
           <textarea name={lang} required rows={4} maxLength={4000} defaultValue={hotel.description[lang]} /></label>)}
       </div>
@@ -159,13 +158,11 @@ function InventoryPanel({ report, language }: View) {
   const hotel = data?.find(h => h.id === selected) ?? data?.[0]
   if (!hotel) return <p role="status">{isError ? (ru ? 'Ошибка загрузки' : 'Could not load') : '…'}</p>
   return <>
-    <div className="aura-account-form"><label>{ru ? 'Выберите отель' : 'Select hotel'}
-      <select value={hotel.id} onChange={e => { setSelected(e.target.value); setSaved(false) }}>
-        {data?.map(h => <option key={h.id} value={h.id}>{h.name}</option>)}
-      </select>
-    </label></div>
+    <ChoiceField label={ru ? 'Выберите отель' : 'Select hotel'} value={hotel.id}
+      onChange={id => { setSelected(id); setSaved(false) }}
+      options={data.map(h => ({ value: h.id, label: h.name }))} />
     <div onChange={() => setSaved(false)}>
-      <Editor key={hotel.id + hotel.revision} report={report} hotel={hotel} language={language} onSaved={() => setSaved(true)} />
+      <Editor key={hotel.id + hotel.revision} report={report} hotel={hotel} language={language} onSaved={setSaved} />
     </div>
     {saved && <p role="status">{ru ? 'Изменения сохранены' : 'Changes saved'}</p>}
   </>

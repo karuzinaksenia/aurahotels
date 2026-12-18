@@ -1,3 +1,4 @@
+import { choiceStyles } from './choice'
 import { calendarStyles } from '../search/calendarStyles'
 import { continentStyles } from '../../pages/home/continentStyles'
 import { motionStyles } from '../../pages/home/motionStyles'
@@ -193,7 +194,7 @@ const styles = css`
   .aura-section-heading { display: flex; align-items: end; justify-content: space-between; gap: 1rem; margin-bottom: 1.5rem; }
   .aura-section-heading p { margin-top: .45rem; }
   .aura h1.aura-trip-results-title { font-size: clamp(1.7rem, 3.2vw, 2.85rem); }
-  .aura-sort > span { display: block; margin-bottom: .4rem; font-size: .95rem; font-weight: 650; }
+  ${choiceStyles}
   .aura-muted, .aura-result-count { color: var(--muted); font-size: .9rem; }
   ${catalogFilterStyles}
 

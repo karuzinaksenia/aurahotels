@@ -1,3 +1,4 @@
+import { ChoiceField } from '../../shared/ChoiceField'
 import { Management } from './Management'
 import { features } from '../../__data__/brojs'
 import React, { useId, useRef, useState } from 'react'
@@ -190,12 +191,10 @@ export function AdminPage({ language }: { language: Language }) {
                   <label>{ru ? 'Город по-русски' : 'City in Russian'}<input name="cityRu" required maxLength={80} /></label>
                   <label>{ru ? 'Город по-английски' : 'City in English'}<input name="cityEn" required maxLength={80} /></label>
                   <label>{ru ? 'Код страны (например, FR)' : 'Country code (e.g. FR)'}<input name="country" required pattern="[A-Za-z]{2}" maxLength={2} /></label>
-                  <label>{ru ? 'Звёзды' : 'Stars'}
-                    <select name="stars" defaultValue="5"><option value="5">5 ★</option><option value="4">4 ★</option><option value="3">3 ★</option></select>
-                  </label>
-                  <label>{ru ? 'Тип размещения' : 'Property type'}
-                    <select name="type">{Object.entries(propertyTypes).map(([id, name]) => <option value={id} key={id}>{name[language]}</option>)}</select>
-                  </label>
+                  <ChoiceField label={ru ? 'Звёзды' : 'Stars'} name="stars" defaultValue="5"
+                    options={[5,4,3].map(n => ({ value: String(n), label: n + ' ★' }))} />
+                  <ChoiceField label={ru ? 'Тип размещения' : 'Property type'} name="type"
+                    options={Object.entries(propertyTypes).map(([value, name]) => ({ value, label: name[language] }))} />
                   <label>{ru ? 'Расстояние от центра, км' : 'Distance from centre, km'}<input name="distance" type="number" min={0} max={500} step="any" required /></label>
                   <div className="aura-admin-photo-field">
                     <label>{ru ? 'Загрузить фото с устройства' : 'Upload a photo from your device'}
@@ -225,11 +224,8 @@ export function AdminPage({ language }: { language: Language }) {
               <fieldset className="aura-admin-group">
                 <legend>{ru ? 'Категории номеров' : 'Room categories'}</legend>
                 <div className="aura-admin-fields">
-                  <label>{ru ? 'Валюта цен номеров' : 'Room rate currency'}
-                    <select value={rateCurrency} onChange={event => setRateCurrency(readCurrency(event.target.value))}>
-                      {currencies.map(currency => <option key={currency}>{currency}</option>)}
-                    </select>
-                  </label>
+                  <ChoiceField label={ru ? 'Валюта цен номеров' : 'Room rate currency'} value={rateCurrency}
+                    onChange={code => setRateCurrency(readCurrency(code))} options={currencies.map(value => ({ value, label: value }))} />
                 </div>
                 {rateCurrency !== 'RUB' && <p>{ru ? 'Цены пересчитываются по условному курсу сайта.' : 'Prices are converted at the site’s exchange rates.'}</p>}
                 {rooms.map((id, index) => (
