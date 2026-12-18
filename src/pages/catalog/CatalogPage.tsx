@@ -97,7 +97,7 @@ export function CatalogPage({ language, labels, aiEnabled }: { language: Languag
       <div className="aura-catalog-search"><StaySearch language={language} labels={labels} /></div>
       <div className="aura-search-tools">
         <div className="aura-search-tools-actions">
-          <button type="button" className="aura-advanced-trigger" aria-expanded={filtersOpen}
+          <button type="button" className="aura-button aura-advanced-trigger" aria-expanded={filtersOpen}
             aria-controls="aura-filters" onClick={() => setFiltersOpen(open => !open)}>
             <LuSlidersHorizontal aria-hidden="true" />{labels.filters}<LuChevronDown aria-hidden="true" />
           </button>
