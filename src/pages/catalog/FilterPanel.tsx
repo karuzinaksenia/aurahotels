@@ -5,7 +5,14 @@ import type { Amenity, Hotel, Language, Text } from '../../aura-catalog'
 import { initialFilters, sortOptions } from '../../aura-filter'
 import type { Filters, Sort } from '../../aura-filter'
 import { useCurrency } from '../../aura-currency'
-import { fromRub, toRub } from '../../aura-money'
+import { LuArrowDownWideNarrow, LuArrowUpNarrowWide, LuMapPin, LuSparkles, LuStar } from 'react-icons/lu'
+import { ChoiceField } from '../../shared/ChoiceField'
+import { PriceRange } from './PriceRange'
+
+const sortIcons = {
+  recommended: LuSparkles, cheapFirst: LuArrowUpNarrowWide, expensiveFirst: LuArrowDownWideNarrow,
+  bestRated: LuStar, closest: LuMapPin,
+}
 
 type Choice<T> = { value: T, label: string }
 
@@ -40,21 +47,11 @@ export function FilterPanel({ language, labels, filters, setFilters, opened, hot
   hotels: readonly Hotel[]
 }) {
   const currency = useCurrency()
-  const invalidPrice = filters.minPrice !== undefined && filters.maxPrice !== undefined && filters.minPrice > filters.maxPrice
   const amenities = (keys: readonly Amenity[]) => keys.map(value => ({ value, label: amenityNames[value][language] }))
   const numberLabel = new Intl.NumberFormat(language)
   const update = (patch: Partial<Filters>) => setFilters(current => ({ ...current, ...patch }))
   const priceLimit = Math.ceil(Math.max(0, ...hotels.flatMap(hotel => hotel.rooms?.map(room => room.price) ?? [hotel.price])) / 5000) * 5000
   const distanceLimit = Math.ceil(Math.max(30, ...hotels.map(hotel => hotel.distance ?? 0)) / 5) * 5
-  const rangeEnd = currency === 'RUB' ? priceLimit : Math.ceil(fromRub(priceLimit, currency))
-
-  function displayPrice(value: number | undefined) {
-    return value === undefined ? '' : fromRub(value, currency)
-  }
-
-  function editPrice(value: string) {
-    return value === '' ? undefined : toRub(Number(value), currency)
-  }
 
   function editAmenities(group: readonly Amenity[], values: Amenity[]) {
     setFilters(current => ({
@@ -67,25 +64,14 @@ export function FilterPanel({ language, labels, filters, setFilters, opened, hot
     <aside id="aura-filters" className="aura-filters" hidden={!opened} aria-label={labels.filters}>
       <div className="aura-filter-title"><button type="button" onClick={() => setFilters(initialFilters)}>{labels.reset}</button></div>
       <div className="aura-filter-groups">
-        <label className="aura-sort">
-          <span>{labels.sort}</span>
-          <select value={filters.sort} onChange={event => update({ sort: event.target.value as Sort })}>
-            {sortOptions.map(option => <option key={option} value={option}>{labels[option]}</option>)}
-          </select>
-        </label>
-        <fieldset>
-          <legend>{labels.price}</legend>
-          <div className="aura-price-range">
-            <label>{labels.min}, {currency}<input type="number" min="0" step="any" value={displayPrice(filters.minPrice)}
-              onChange={event => update({ minPrice: editPrice(event.target.value) })} aria-invalid={invalidPrice} /></label>
-            <label>{labels.max}, {currency}<input type="number" min="0" step="any" value={displayPrice(filters.maxPrice)}
-              onChange={event => update({ maxPrice: editPrice(event.target.value) })} aria-invalid={invalidPrice} /></label>
-          </div>
-          <input type="range" min="0" max={rangeEnd} step="any" aria-label={labels.price + ' · ' + labels.max + ', ' + currency}
-            value={filters.maxPrice === undefined ? rangeEnd : fromRub(filters.maxPrice, currency)}
-            onChange={event => update({ maxPrice: editPrice(event.target.value) })} />
-          {invalidPrice && <p className="aura-search-error" role="alert">{labels.invalidPrice}</p>}
-        </fieldset>
+        <div className="aura-sort">
+          <ChoiceField label={labels.sort} value={filters.sort} onChange={sort => update({ sort: sort as Sort })}
+            options={sortOptions.map(value => {
+              const Icon = sortIcons[value]
+              return { value, label: labels[value], icon: <Icon aria-hidden="true" /> }
+            })} />
+        </div>
+        <PriceRange labels={labels} currency={currency} filters={filters} priceLimit={priceLimit} update={update} />
         <Checks title={labels.property} selected={filters.types}
           choices={(Object.keys(propertyTypes) as (keyof typeof propertyTypes)[]).map(value => ({ value, label: propertyTypes[value][language] }))}
           change={types => update({ types })} />
