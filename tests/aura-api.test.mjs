@@ -354,3 +354,37 @@ test('existing stays survive upgrade, stock cannot be cut below peak, decline re
   assert.equal((await a('/accounts/session',200)).loyalty.points,3000)
   await a('/accounts/bookings/'+b.id+'/cancel',409,{})
 })
+
+test('hotel galleries validate all photos before saving and preserve cover and order after restart', async () => {
+  const staff = device()
+  await staff('/admin/login', 200, admin)
+  const name = { ru: 'Галерея', en: 'Gallery' }
+  const jpeg = n => 'data:image/jpeg;base64,' + Buffer.from([255,216,255,n,255,217]).toString('base64')
+  const details = {
+    name: 'Gallery', cityRu: 'Казань', cityEn: 'Kazan', country: 'RU', stars: 4, amenities: [],
+    description: name, type: 'hotel', distance: 1, rooms: [{ name, price: 1800, maxGuests: 2, amenities: [] }],
+    photo: jpeg(1), gallery: [jpeg(2), jpeg(3), jpeg(4)],
+  }
+  const list = () => device()('/hotels/added', 200)
+  const before = await list()
+  await staff('/admin/hotels', 400, { ...details, gallery: [jpeg(2), 'data:image/jpeg;base64,YQ=='] })
+  await staff('/admin/hotels', 400, { ...details, gallery: [jpeg(2), jpeg(3), jpeg(4), jpeg(5)] })
+  await staff('/admin/hotels', 400, { ...details, gallery: ['http://example.org/photo.jpg'] })
+  assert.deepEqual(await list(), before)
+  const hotel = await staff('/admin/hotels', 201, details)
+  const link = 'https://example.org/hotel.jpg'
+  const mixed = await staff('/admin/hotels', 201, { ...details, photo: link, gallery: [jpeg(2)] })
+  await stop()
+  await start()
+  const restored = (await list()).find(item => item.id === hotel.id)
+  assert.equal(restored.gallery.length, 3)
+  assert.equal(mixed.photo, link)
+  assert.equal((await fetch(new URL(mixed.gallery[0], url))).status, 200)
+  for (const [i, path] of [restored.photo, ...restored.gallery].entries()) {
+    assert.ok(path.startsWith('/api/hotels/photos/'))
+    const image = await fetch(new URL(path, url))
+    assert.equal(image.headers.get('content-type'), 'image/jpeg')
+    assert.equal(Buffer.from(await image.arrayBuffer()).toString('base64'), jpeg(i + 1).split(',')[1])
+  }
+  for (const suffix of ['/0', '/4', '/x']) assert.equal((await fetch(new URL(restored.photo + suffix, url))).status, 404)
+})

@@ -83,10 +83,10 @@ export function PriceRange({ labels, filters, currency, priceLimit, update }: Pr
           aria-invalid={invalid} aria-describedby={invalid ? errorId : undefined} />
       </label>)}
     </div>
-    <div className="aura-price-slider" onPointerDown={start} onPointerMove={move}
+    <div className="aura-range-slider" onPointerDown={start} onPointerMove={move}
       onLostPointerCapture={() => { drag.current = undefined }}>
-      <div className="aura-price-rail" ref={track}>
-        <div className="aura-price-fill" style={{ left: low / limit * 100 + '%', right: (1 - high / limit) * 100 + '%' }} />
+      <div className="aura-range-rail" ref={track}>
+        <div className="aura-range-fill" style={{ left: low / limit * 100 + '%', right: (1 - high / limit) * 100 + '%' }} />
         {bounds.map(bound => {
           const value = bound === 'minPrice' ? low : high
           return <input key={bound} type="range" min={0} max={limit} step="any" data-bound={bound}

@@ -1,12 +1,12 @@
 import { ChoiceField } from '../../shared/ChoiceField'
 import { Management } from './Management'
 import { features } from '../../__data__/brojs'
-import React, { useId, useRef, useState } from 'react'
+import React, { useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { sessions, useAddHotelMutation, useAdminLoginMutation, useAdminLogoutMutation, useAdminSessionQuery } from '../../__data__/api'
 import { amenityGroups, amenityNames, propertyTypes } from '../../aura-catalog'
 import type { Amenity, Hotel, Language, PropertyType } from '../../aura-catalog'
-import { imageTypes, preparePhoto } from '../../aura-photo'
+import { HotelPhotos } from './HotelPhotos'
 import { currencies, readCurrency, toRub, fromRub } from '../../aura-money'
 import { useCurrency } from '../../aura-currency'
 import { hotelUrl } from '../../shared/routes'
@@ -44,10 +44,8 @@ export function AdminPage({ language }: { language: Language }) {
   const [add, addState] = useAddHotelMutation()
   const [message, setMessage] = useState('')
   const [created, setCreated] = useState<Hotel>()
-  const [photoFile, setPhotoFile] = useState<File>()
+  const [photos, setPhotos] = useState<string[]>([])
   const [preparingPhoto, setPreparingPhoto] = useState(false)
-  const photoHelp = useId()
-  const photoInput = useRef<HTMLInputElement>(null)
   const [rooms, setRooms] = useState([1])
   const nextRoom = useRef(2)
   const siteCurrency = useCurrency()
@@ -98,7 +96,7 @@ export function AdminPage({ language }: { language: Language }) {
     try {
       await logout().unwrap()
       setCreated(undefined)
-      setPhotoFile(undefined)
+      setPhotos([])
       setRooms([1])
       setSection('reservations')
     } catch {
@@ -114,22 +112,17 @@ export function AdminPage({ language }: { language: Language }) {
     const amenities = (name: string) => values.getAll(name) as Amenity[]
     setMessage('')
     setCreated(undefined)
-    let photo = field('photo')
-    if (photoFile) {
-      setPreparingPhoto(true)
-      try {
-        photo = await preparePhoto(photoFile, 1600, 0.84)
-      } catch {
-        setMessage(photoError)
-        return
-      } finally {
-        setPreparingPhoto(false)
-      }
+    if (saving) return
+    const link = field('photo')
+    const [photo, ...gallery] = link ? [...photos, link] : photos
+    if (!photo) {
+      setMessage(ru ? 'Добавьте хотя бы одно фото.' : 'Add at least one photo.')
+      return
     }
     try {
       const hotel = await add({
         name: field('name'), cityRu: field('cityRu'), cityEn: field('cityEn'), country: field('country'),
-        photo, amenities: amenities('amenities'),
+        photo, gallery, amenities: amenities('amenities'),
         rooms: rooms.map(id => ({
           name: { ru: field(`room-ru-${id}`), en: field(`room-en-${id}`) },
           price: Math.round(toRub(Number(field(`room-price-${id}`)), rateCurrency)),
@@ -142,7 +135,7 @@ export function AdminPage({ language }: { language: Language }) {
       }).unwrap()
       setCreated(hotel)
       form.reset()
-      setPhotoFile(undefined)
+      setPhotos([])
       setRooms([1])
     } catch (error) {
       switch (errorCode(error)) {
@@ -196,22 +189,8 @@ export function AdminPage({ language }: { language: Language }) {
                   <ChoiceField label={ru ? 'Тип размещения' : 'Property type'} name="type"
                     options={Object.entries(propertyTypes).map(([value, name]) => ({ value, label: name[language] }))} />
                   <label>{ru ? 'Расстояние от центра, км' : 'Distance from centre, km'}<input name="distance" type="number" min={0} max={500} step="any" required /></label>
-                  <div className="aura-admin-photo-field">
-                    <label>{ru ? 'Загрузить фото с устройства' : 'Upload a photo from your device'}
-                      <input ref={photoInput} type="file" accept={imageTypes.join(',')} aria-describedby={photoHelp}
-                        disabled={saving} onChange={event => { setPhotoFile(event.target.files?.[0]); setMessage('') }} />
-                    </label>
-                    <small id={photoHelp}>{ru ? 'JPG, PNG или WebP, до 5 МБ.' : 'JPG, PNG or WebP, up to 5 MB.'}</small>
-                    {photoFile && <button className="aura-quiet-button" type="button" disabled={saving} onClick={() => {
-                      if (photoInput.current) photoInput.current.value = ''
-                      setPhotoFile(undefined)
-                      setMessage('')
-                      photoInput.current?.focus()
-                    }}>{ru ? 'Убрать выбранное фото' : 'Remove selected photo'}</button>}
-                  </div>
-                  <label>{ru ? 'Или вставить HTTPS-ссылку на фото' : 'Or paste an HTTPS photo URL'}
-                    <input name="photo" type="url" disabled={Boolean(photoFile)} required={!photoFile} maxLength={2048} />
-                  </label>
+                  <HotelPhotos language={language} photos={photos} change={setPhotos} disabled={saving}
+                    setBusy={setPreparingPhoto} error={setMessage} />
                   <label>{ru ? 'Описание по-русски' : 'Description in Russian'}<textarea name="descriptionRu" required maxLength={1000} rows={3} /></label>
                   <label>{ru ? 'Описание по-английски' : 'Description in English'}<textarea name="descriptionEn" required maxLength={1000} rows={3} /></label>
                 </div>

@@ -1,7 +1,7 @@
 const { randomUUID } = require('node:crypto')
 const Router = require('./async-router')
 const { z } = require('zod')
-const { readHotels, addHotel, photoDirectory } = require('./hotels-store')
+const { readHotels, addHotel, photoDirectory, photoName } = require('./hotels-store')
 const { credentials, hasAdmins, verifyAdmin, addAdmin } = require('./admin-accounts')
 const amenityGroups = require('../../src/aura-amenity-groups.json')
 
@@ -23,15 +23,17 @@ const room = z.object({
   amenities: z.array(z.enum(amenityGroups.room)).max(amenityGroups.room.length),
 })
 const propertyAmenities = [...amenityGroups.hotel, ...amenityGroups.policy, ...amenityGroups.location]
+const photoSource = z.union([
+  z.string().trim().max(2048).url().refine(value => value.startsWith('https://')),
+  z.string().max(2800000).startsWith(photoPrefix),
+])
 const hotelDetails = z.object({
   name: text(120),
   cityRu: text(80),
   cityEn: text(80),
   country: z.string().trim().toUpperCase().regex(/^[A-Z]{2}$/),
-  photo: z.union([
-    z.string().trim().max(2048).url().refine(value => value.startsWith('https://')),
-    z.string().max(2800000).startsWith(photoPrefix),
-  ]),
+  photo: photoSource,
+  gallery: z.array(photoSource).max(3).default([]),
   amenities: z.array(z.enum(propertyAmenities)).max(propertyAmenities.length),
   rooms: z.array(room).min(1).max(12),
   stars: z.number().int().min(3).max(5),
@@ -54,15 +56,20 @@ router.get('/hotels/added', async (_request, response) => {
   response.set('Cache-Control', 'no-store').json(await readHotels())
 })
 
-router.get('/hotels/photos/:id', async (request, response) => {
-  if (!hotelPhotoId.test(request.params.id)) return response.sendStatus(404)
+router.get(['/hotels/photos/:id', '/hotels/photos/:id/:index'], async (request, response) => {
+  const { id, index } = request.params
+  if (!hotelPhotoId.test(id) || (index !== undefined && !/^[1-3]$/.test(index))) return response.sendStatus(404)
   if (postgres) {
-    const row = await db.prepare('SELECT photo FROM added_hotels WHERE id=?').get(request.params.id)
+    const row = index
+      ? await db.prepare('SELECT photo FROM hotel_gallery WHERE hotel_id=? AND position=?').get(id, Number(index))
+      : await db.prepare('SELECT photo FROM added_hotels WHERE id=?').get(id)
     if (!row?.photo) return response.sendStatus(404)
     return response.set('X-Content-Type-Options', 'nosniff').type('image/jpeg').send(row.photo)
   }
-  return response.sendFile(request.params.id + '.jpg', {
+  return response.sendFile(photoName(id, index), {
     root: photoDirectory, maxAge: '1d', headers: { 'X-Content-Type-Options': 'nosniff' },
+  }, error => {
+    if (error && !response.headersSent) response.sendStatus(error.code === 'ENOENT' ? 404 : 500)
   })
 })
 
@@ -120,25 +127,36 @@ router.post('/admin/hotels', async (request, response) => {
   if (!await isAdmin(request)) return response.status(401).json({ error: 'admin_required' })
   const parsed = hotelDetails.safeParse(request.body)
   if (!parsed.success) return response.status(400).json({ error: 'invalid_hotel' })
-  const { photo, rooms, amenities, ...details } = parsed.data
+  const { photo, gallery, rooms, amenities, ...details } = parsed.data
   const city = details.cityEn.toLowerCase().replace(/\s+/g, '-')
   const id = 'added-' + randomUUID()
-  let photoBytes
-  if (photo.startsWith(photoPrefix)) {
-    const encoded = photo.slice(photoPrefix.length)
-    photoBytes = Buffer.from(encoded, 'base64')
-    const valid = photoBytes.length >= 5 && photoBytes.length <= 2 * 1024 * 1024 &&
-      photoBytes.toString('base64') === encoded && photoBytes.subarray(0, 3).equals(Buffer.from([0xff, 0xd8, 0xff])) &&
-      photoBytes.subarray(-2).equals(Buffer.from([0xff, 0xd9]))
+  const sources = [photo, ...gallery]
+  const images = []
+  const links = []
+  const base = (process.env.AURA_COOKIE_PATH || request.baseUrl) + '/hotels/photos/' + id
+  for (const [index, source] of sources.entries()) {
+    if (!source.startsWith(photoPrefix)) {
+      if (links.includes(source)) return response.status(400).json({ error: 'invalid_photo' })
+      images.push(null)
+      links.push(source)
+      continue
+    }
+    const encoded = source.slice(photoPrefix.length)
+    const bytes = Buffer.from(encoded, 'base64')
+    const valid = bytes.length >= 5 && bytes.length <= 2 * 1024 * 1024 &&
+      bytes.toString('base64') === encoded && bytes.subarray(0, 3).equals(Buffer.from([0xff, 0xd8, 0xff])) &&
+      bytes.subarray(-2).equals(Buffer.from([0xff, 0xd9]))
     if (!valid) return response.status(400).json({ error: 'invalid_photo' })
+    images.push(bytes)
+    links.push(index ? base + '/' + index : base)
   }
   const hotel = await addHotel({
-    ...details, city, id, photo: photoBytes ? (process.env.AURA_COOKIE_PATH || request.baseUrl) + '/hotels/photos/' + id : photo,
+    ...details, city, id, photo: links[0], gallery: links.slice(1),
     price: Math.min(...rooms.map(room => room.price)),
     maxGuests: Math.max(...rooms.map(room => room.maxGuests)),
     rooms: rooms.map(room => ({ ...room, id: randomUUID(), amenities: [...new Set(room.amenities)] })),
     rating: 0, amenities: [...new Set(amenities)], illustrative: false,
-  }, photoBytes)
+  }, images)
   return response.status(201).json(hotel)
 })
 

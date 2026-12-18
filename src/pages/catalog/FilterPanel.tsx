@@ -53,6 +53,8 @@ export function FilterPanel({ language, labels, filters, setFilters, opened, hot
   const priceLimit = Math.ceil(Math.max(0, ...hotels.flatMap(hotel => hotel.rooms?.map(room => room.price) ?? [hotel.price])) / 5000) * 5000
   const distanceLimit = Math.ceil(Math.max(30, ...hotels.map(hotel => hotel.distance ?? 0)) / 5) * 5
 
+  const distance = Math.min(distanceLimit, Math.max(0, filters.maxDistance ?? distanceLimit))
+
   function editAmenities(group: readonly Amenity[], values: Amenity[]) {
     setFilters(current => ({
       ...current,
@@ -83,8 +85,14 @@ export function FilterPanel({ language, labels, filters, setFilters, opened, hot
               onChange={event => update({ maxDistance: event.target.value ? Number(event.target.value) : undefined })} />
             <span>{labels.km}</span>
           </div>
-          <input type="range" min="0" max={distanceLimit} step="0.5" aria-label={labels.distance + ' · ' + labels.max}
-            value={filters.maxDistance ?? distanceLimit} onChange={event => update({ maxDistance: Number(event.target.value) })} />
+          <div className="aura-range-slider">
+            <div className="aura-range-rail">
+              <div className="aura-range-fill" style={{ width: distance / distanceLimit * 100 + '%' }} />
+              <input type="range" min="0" max={distanceLimit} step="0.5" aria-label={labels.distance + ' · ' + labels.max}
+                aria-valuetext={numberLabel.format(distance) + ' ' + labels.km}
+                value={distance} onChange={event => update({ maxDistance: event.target.valueAsNumber })} />
+            </div>
+          </div>
           <label className="aura-metro"><input type="checkbox" checked={filters.amenities.includes('metro')}
             onChange={event => editAmenities(['metro'], event.target.checked ? ['metro'] : [])} /> {amenityNames.metro[language]}</label>
         </fieldset>
