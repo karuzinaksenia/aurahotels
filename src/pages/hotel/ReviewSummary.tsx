@@ -10,9 +10,9 @@ function sources(n: number, ru: boolean) {
   return n + ' ' + (form === 'one' ? 'отзыв' : form === 'few' ? 'отзыва' : 'отзывов')
 }
 
-type Props = { hotelId: string, count: number, language: Language, heading: React.ReactNode }
+type Props = { hotelId: string, count: number, language: Language, title: string }
 
-export function ReviewSummary({ hotelId, count, language, heading }: Props) {
+export function ReviewSummary({ hotelId, count, language, title }: Props) {
   const [summarize, { data, isLoading, isError }] = useSummarizeReviewsMutation()
   const [open, setOpen] = useState(false)
   const id = useId()
@@ -25,7 +25,7 @@ export function ReviewSummary({ hotelId, count, language, heading }: Props) {
 
   return <>
     <div className="aura-review-heading">
-      {heading}
+      <h2 id="aura-reviews-heading">{title}</h2>
       {features.aiagent && <button className="aura-digest-toggle" type="button" aria-expanded={open} aria-controls={id} onClick={toggle}>
         <LuSparkles aria-hidden="true" />
         {open ? (ru ? 'Свернуть' : 'Hide summary') : (ru ? 'Кратко с ИИ' : 'AI summary')}
