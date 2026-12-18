@@ -53,40 +53,40 @@ export const catalogFilterStyles = `
   }
   .aura-filter-groups > :last-child { border-bottom: 0; margin-bottom: 0; padding-bottom: 0; }
   .aura-filters legend { margin-bottom: .4rem; font-size: .95rem; font-weight: 650; }
-  .aura-filters input[type='range'] { width: 100%; margin-top: .65rem; accent-color: var(--accent); }
   .aura-distance { display: flex; gap: .45rem; align-items: center; color: var(--muted); }
   .aura-metro { display: flex; gap: .5rem; align-items: center; margin-top: .45rem; font-size: .9rem; }
   .aura-price-range { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; }
   .aura-price-range label { color: var(--muted); display: grid; gap: .2rem; font-size: .86rem; }
   .aura-price-range label { min-width: 0; }
-  .aura .aura-price-range input[type=number] {
+  .aura :is(.aura-price-range, .aura-distance) input[type=number] {
     appearance: textfield; border-radius: .65rem; font-size: 1rem; font-variant-numeric: tabular-nums;
   }
-  .aura-price-range input::-webkit-inner-spin-button, .aura-price-range input::-webkit-outer-spin-button {
+  :is(.aura-price-range, .aura-distance) input::-webkit-inner-spin-button, :is(.aura-price-range, .aura-distance) input::-webkit-outer-spin-button {
     -webkit-appearance: none; margin: 0;
   }
-  .aura-price-slider {
+  .aura-range-slider {
     display: flex; align-items: center; height: 44px; margin-top: .25rem; padding-inline: 10px;
     touch-action: pan-y; cursor: pointer; -webkit-user-select: none; user-select: none;
   }
-  .aura-price-rail { position: relative; width: 100%; height: 5px; background: var(--line); border-radius: 1rem; }
-  .aura-price-fill { position: absolute; inset-block: 0; background: var(--accent); border-radius: inherit; }
-  .aura-filters .aura-price-rail input[type=range] {
+  .aura-range-rail { position: relative; width: 100%; height: 5px; background: var(--line); border-radius: 1rem; }
+  .aura-range-fill { position: absolute; inset-block: 0; background: var(--accent); border-radius: inherit; }
+  .aura-filters .aura-range-rail input[type=range] {
     -webkit-appearance: none; appearance: none; position: absolute; top: 50%; left: -10px;
     transform: translateY(-50%); width: calc(100% + 20px); max-width: none; height: 44px;
-    background: transparent; pointer-events: none; margin: 0; padding: 0; border: 0;
+    background: transparent; cursor: pointer; margin: 0; padding: 0; border: 0;
     --thumb-shadow: 0 2px 5px #29180a28;
   }
-  .aura .aura-price-rail input[type=range]:focus-visible {
+  .aura-range-rail input[data-bound] { pointer-events: none; }
+  .aura .aura-range-rail input[type=range]:focus-visible {
     outline: none; z-index: 2; --thumb-shadow: 0 0 0 4px var(--accent-bg), 0 0 0 5px var(--accent);
   }
-  .aura-price-rail input::-webkit-slider-runnable-track { background: transparent; height: 20px; }
-  .aura-price-rail input::-moz-range-track { background: transparent; height: 20px; }
-  .aura-price-rail input::-webkit-slider-thumb {
+  .aura-range-rail input::-webkit-slider-runnable-track { background: transparent; height: 20px; }
+  .aura-range-rail input::-moz-range-track { background: transparent; height: 20px; }
+  .aura-range-rail input::-webkit-slider-thumb {
     -webkit-appearance: none; appearance: none; box-sizing: border-box; width: 20px; height: 20px;
     border-radius: 50%; border: 3px solid var(--accent); background: var(--surface); box-shadow: var(--thumb-shadow);
   }
-  .aura-price-rail input::-moz-range-thumb {
+  .aura-range-rail input::-moz-range-thumb {
     -webkit-appearance: none; appearance: none; box-sizing: border-box; width: 20px; height: 20px;
     border-radius: 50%; border: 3px solid var(--accent); background: var(--surface); box-shadow: var(--thumb-shadow);
   }

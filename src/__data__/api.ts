@@ -36,7 +36,7 @@ type ReviewSummary = { count: number, highlights: string, considerations: string
 export type ReviewInput = { id: string, rating: number, message: string, images: string[] }
 export type Review = ReviewInput & { hotelId: string, createdAt: string, reply?: { text: string, createdAt: string } }
 export type AdminReview = Omit<Review, 'images'> & { hotelName: string }
-export type NewHotel = Pick<Hotel, 'name' | 'cityRu' | 'cityEn' | 'photo' | 'stars' | 'description' | 'type' | 'distance' | 'amenities'> & {
+export type NewHotel = Pick<Hotel, 'name' | 'cityRu' | 'cityEn' | 'photo' | 'gallery' | 'stars' | 'description' | 'type' | 'distance' | 'amenities'> & {
   country: string
   rooms: Omit<Room, 'id'>[]
 }
@@ -52,6 +52,7 @@ interface GenerateImageRequest {
 
 const apiBase = getAuraConfig('api') || '/api'
 const apiOrigin = new URL(apiBase, window.location.origin).origin
+const photoUrl = (url: string) => url.startsWith('/') ? apiOrigin + url : url
 export const sessions = createSessionFetch(new URL(apiBase, window.location.origin))
 export const api = createApi({
   baseQuery: fetchBaseQuery({ baseUrl: apiBase, fetchFn: sessions.fetch, credentials: 'include', timeout: apiOrigin === window.location.origin ? 30000 : 100000 }),
@@ -119,7 +120,7 @@ export const api = createApi({
     addedHotels: builder.query<Hotel[], void>({
       query: () => '/hotels/added', providesTags: ['AddedHotels'],
       transformResponse: (hotels: Hotel[]) => hotels.map(hotel => ({
-        ...hotel, photo: hotel.photo.startsWith('/') ? apiOrigin + hotel.photo : hotel.photo,
+        ...hotel, photo: photoUrl(hotel.photo), gallery: hotel.gallery?.map(photoUrl),
       })),
     }),
     adminSession: builder.query<AdminSession, void>({

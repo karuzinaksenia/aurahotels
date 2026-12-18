@@ -15,6 +15,27 @@ export const adminStyles = `
   .aura-admin-wide { grid-column: 1 / -1; }
   .aura-admin-photo-field { min-width: 0; display: grid; gap: .45rem; }
   .aura-admin-photo-field small { color: var(--muted); }
+  .aura-admin-photo-field input[hidden] { display: none; }
+  .aura-admin-photo-field [role=alert] { color: var(--ink); overflow-wrap: anywhere; }
+  .aura-photo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 10rem), 1fr)); gap: .75rem; margin-block: .35rem; }
+  .aura-photo-tile, .aura-photo-pick {
+    position: relative; display: grid; overflow: hidden; min-height: 7rem; border-radius: .8rem;
+    color: var(--accent); background: var(--accent-bg); border: 1px solid var(--line);
+  }
+  .aura-photo-pick { border: 1px dashed var(--accent); place-content: center; justify-items: center; gap: .4rem; }
+  .aura-photo-pick svg { width: 1.6rem; height: 1.6rem; }
+  .aura-photo-tile img { width: 100%; aspect-ratio: 1.55; object-fit: cover; }
+  .aura-photo-tile > :last-child { display: grid; place-items: center; min-height: 2.6rem; font-size: .88rem; font-weight: 650; }
+  .aura-photo-tile > span { background: var(--accent); color: var(--surface); }
+  .aura-photo-tile button:hover, .aura-photo-pick:hover { background: var(--surface); }
+  .aura-photo-tile .aura-photo-remove {
+    position: absolute; top: .35rem; right: .35rem; border-radius: 50%; width: 2.25rem; height: 2.25rem;
+    display: grid; place-items: center; background: var(--surface); box-shadow: 0 2px 6px #0002;
+  }
+  @media (max-width: 32rem) {
+    .aura-photo-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .4rem; }
+    .aura-photo-pick, .aura-photo-tile > :last-child { font-size: .81rem; }
+  }
   .aura-admin-fields textarea { resize: vertical; }
   .aura-admin-choices { padding: .5rem 0 0; border: 0; gap: .65rem 1rem; }
   .aura-admin-choices legend { font-weight: 650; }

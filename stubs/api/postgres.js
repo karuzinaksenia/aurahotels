@@ -30,6 +30,11 @@ const schema = `
   CREATE TABLE IF NOT EXISTS added_hotels (
     id TEXT PRIMARY KEY, details JSONB NOT NULL, photo BYTEA, created BIGSERIAL
   );
+  CREATE TABLE IF NOT EXISTS hotel_gallery (
+    hotel_id TEXT NOT NULL REFERENCES added_hotels(id) ON DELETE CASCADE,
+    position SMALLINT NOT NULL CHECK (position BETWEEN 1 AND 3),
+    photo BYTEA NOT NULL, PRIMARY KEY(hotel_id,position)
+  );
   CREATE TABLE IF NOT EXISTS documents (
     kind TEXT NOT NULL, id TEXT NOT NULL, payload JSONB NOT NULL,
     created BIGSERIAL, PRIMARY KEY(kind,id)
