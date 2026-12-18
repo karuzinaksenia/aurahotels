@@ -173,7 +173,7 @@ export function Dashboard({ pages }: { pages: Pages }) {
           <div><h3>{labels.why}</h3><ul>{labels.benefits.map(benefit => <li key={benefit}>{benefit}</li>)}</ul></div>
           <div>
             <h3>{labels.contact}</h3>
-            {email ? <a href={'mailto:' + email}>{email}</a> : <p>{labels.contactPending}</p>}
+            {email && <a href={'mailto:' + email}>{email}</a>}
             <p><Link to={adminUrl}>{adminLabel}</Link></p>
             <p><Link to={features.supportChat ? supportUrl : faqUrl}>{features.supportChat ? supportLabel : faqLabel}</Link></p>
           </div>

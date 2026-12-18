@@ -107,7 +107,7 @@ export const copy = {
     about: 'О проекте Aura Hotels', why: 'Почему Aura Hotels',
     benefits: ['Премиальные отели в одном каталоге', 'Итоговая цена видна до брони', 'Брони можно посмотреть и отменить'],
     aboutText: 'Aura Hotels — командный проект о том, как выбирать премиальные отели и бронировать их онлайн.',
-    contact: 'Почта команды', contactPending: 'Контактная почта появится перед публикацией.',
+    contact: 'Команда',
   },
   en: {
     catalog: 'Hotels', hotel: 'Hotel', bookings: 'My bookings', contacts: 'About', theme: 'Dark theme',
@@ -130,7 +130,7 @@ export const copy = {
     about: 'About Aura Hotels', why: 'Why Aura Hotels',
     benefits: ['Find premium hotels in one place', 'See the total before you book', 'View and cancel your bookings'],
     aboutText: 'Aura Hotels is a team project about finding premium hotels and booking a stay online.',
-    contact: 'Team email', contactPending: 'Contact details will be added before launch.',
+    contact: 'Team',
   },
 }
 
