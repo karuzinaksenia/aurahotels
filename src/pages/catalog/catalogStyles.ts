@@ -7,15 +7,8 @@ export const catalogHeadingStyles = `
 export const catalogToolsStyles = `
   .aura-search-tools { width: min(100% - 4.25rem, 73rem); margin: .85rem auto 0; }
   .aura-search-tools-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .55rem; }
-  .aura-advanced-trigger {
-    display: inline-flex; align-items: center; gap: .55rem; min-height: 2.85rem;
-    color: var(--accent); padding-inline: .9rem;
-    border: 1px solid var(--line); border-radius: .45rem; font-weight: 720;
-  }
-  .aura-advanced-trigger { background: var(--surface); }
-  .aura-advanced-trigger[aria-expanded='true'] { background: var(--accent-bg); }
   .aura-advanced-trigger[aria-expanded='true'] svg:last-child { transform: rotate(180deg); }
-  .aura-advanced-trigger:hover, .aura-ai-agent-examples button:hover { border-color: var(--accent); }
+  .aura-ai-agent-examples button:hover { border-color: var(--accent); }
   .aura-ai-agent {
     display: grid; gap: .65rem; margin-top: .65rem; padding: 1.15rem;
     background: var(--surface); border-radius: var(--radius); border: 1px solid var(--line);
