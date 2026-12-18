@@ -102,7 +102,7 @@ export function CatalogPage({ language, labels, aiEnabled }: { language: Languag
             <LuSlidersHorizontal aria-hidden="true" />{labels.filters}<LuChevronDown aria-hidden="true" />
           </button>
           {aiEnabled && (
-            <button type="button" ref={agentButton} className="aura-ai-agent-trigger"
+            <button type="button" ref={agentButton} className="aura-button aura-ai-agent-trigger"
               aria-expanded={agentOpen} aria-controls={agentOpen ? 'aura-ai-agent' : undefined}
               onClick={() => setAgentOpen(open => !open)}>
               <LuSparkles aria-hidden="true" />{language === 'ru' ? 'ИИ-агент' : 'AI agent'}
