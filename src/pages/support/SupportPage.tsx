@@ -88,7 +88,7 @@ export function SupportPage({ language }: { language: Language }) {
             }} />
           </label>
           {error && <p role="alert" className="aura-booking-error">{t.failed}</p>}
-          <div className="aura-booking-actions">
+          <div className="aura-support-actions">
             <button type="submit" className="aura-button" disabled={isLoading || (isError && ticket === undefined) || sendState.isLoading || handoffState.isLoading}>
               {sendState.isLoading ? t.sending : t.send}
             </button>
