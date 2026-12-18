@@ -150,7 +150,7 @@ const styles = css`
   .aura-search > :is(label, .aura-destination) { display: grid; gap: .3rem; min-width: 0; }
   .aura-search > label > span, .aura-destination > label { color: var(--muted); font-size: .84rem; font-weight: 600; }
   .aura .aura-search-wrap .aura-search input:not([type='hidden']) { height: 2.75rem; font-size: .9rem; }
-  .aura-search > .aura-button { min-height: 2.75rem; padding-block: .4rem; }
+  :is(.aura-search > .aura-button, .aura-ai-agent-trigger) { min-height: 2.75rem; padding-block: .4rem; }
   .aura-destination { position: relative; }
   .aura-destination-field { position: relative; min-width: 0; }
   .aura .aura-destination-field input::placeholder,
@@ -312,7 +312,7 @@ const styles = css`
     .aura-hero { padding: 3rem 1.3rem 6.5rem; min-height: 25.5rem; }
     .aura-slide-controls { bottom: 2.2rem; }
     .aura-search-wrap, .aura-search-tools { width: calc(100% - 2rem); }
-    .aura-search > .aura-button { padding-inline: .5rem; gap: .35rem; font-size: .88rem; white-space: nowrap; }
+    :is(.aura-search > .aura-button, .aura-ai-agent-trigger) { padding-inline: .5rem; gap: .35rem; font-size: .88rem; white-space: nowrap; }
     .aura-section-heading { flex-wrap: wrap; }
     .aura-featured-story { grid-template-columns: 1fr; }
     .aura-featured-photo { min-height: 0; aspect-ratio: 1.5; }

@@ -19,10 +19,10 @@ export const calendarStyles = `
     .aura-date-display svg { display: none; }
     .aura-date-display { justify-content: center; }
   }
-  .aura .aura-search > .aura-button {
+  .aura :is(.aura-search > .aura-button, .aura-ai-agent-trigger) {
     background: var(--header-ink); color: var(--header-gold); border: 1px solid #ead5aa55;
   }
-  .aura .aura-search > .aura-button:is(:hover, :focus-visible) {
+  .aura :is(.aura-search > .aura-button, .aura-ai-agent-trigger):is(:hover, :focus-visible) {
     background: var(--header-gold); color: var(--header-ink); filter: none;
   }
 
