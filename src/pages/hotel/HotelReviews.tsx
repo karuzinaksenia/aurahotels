@@ -75,6 +75,13 @@ function ReviewSection({ hotelId, language, accountId }: { hotelId: string, lang
     ...oldReviews.filter(old => !reviews.some(review => review.id === old.id)).map(old => ({ ...old, hotelId, localOnly: true })),
   ]
 
+  const examplesOnly = visible.length > 0 && visible.every(review => review.demo)
+  const example = language === 'ru' ? 'Учебный пример' : 'Classroom example'
+  const heading = <div>
+    <h2 id="aura-reviews-heading">{t.title}</h2>
+    {examplesOnly && <small className="aura-review-notice">{example}</small>}
+  </div>
+
   useEffect(() => {
     try {
       setOldReviews(readReviews(storageKey))
@@ -147,14 +154,15 @@ function ReviewSection({ hotelId, language, accountId }: { hotelId: string, lang
 
   return (
     <section className="aura-reviews" id="reviews" aria-labelledby="aura-reviews-heading">
-      {isLoading || isError ? <h2 id="aura-reviews-heading">{t.title}</h2> :
-        <ReviewSummary key={language + ':' + reviews.length} hotelId={hotelId} count={reviews.length} language={language} title={t.title} />}
+      {isLoading || isError ? heading :
+        <ReviewSummary key={language + ':' + reviews.length} hotelId={hotelId} count={reviews.length} language={language} heading={heading} />}
       {visible.length ? (
         <ul className="aura-review-list">
           {visible.map(review => (
             <li className="aura-review" key={review.id}>
               <div className="aura-review-meta">
                 <strong className="aura-review-score">{review.rating}</strong>
+                {review.demo && !examplesOnly && <small>{example}</small>}
                 <time dateTime={review.createdAt}>{new Intl.DateTimeFormat(t.locale).format(new Date(review.createdAt))}</time>
               </div>
               <p>{review.message}</p>

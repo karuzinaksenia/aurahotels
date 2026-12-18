@@ -34,7 +34,7 @@ export type Ticket = {
 }
 type ReviewSummary = { count: number, highlights: string, considerations: string }
 export type ReviewInput = { id: string, rating: number, message: string, images: string[] }
-export type Review = ReviewInput & { hotelId: string, createdAt: string, reply?: { text: string, createdAt: string } }
+export type Review = ReviewInput & { demo?: boolean, hotelId: string, createdAt: string, reply?: { text: string, createdAt: string } }
 export type AdminReview = Omit<Review, 'images'> & { hotelName: string }
 export type NewHotel = Pick<Hotel, 'name' | 'cityRu' | 'cityEn' | 'photo' | 'stars' | 'description' | 'type' | 'distance' | 'amenities'> & {
   country: string
