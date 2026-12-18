@@ -11,7 +11,7 @@ router.use(cookieParser())
 router.use((req, res, next) => {
   res.set('Cache-Control', 'no-store')
   if (req.method === 'GET' || req.method === 'HEAD') return next()
-  if (/^\/(accounts|admin)\/(login|register)$|^\/assistant$/.test(req.path)) {
+  if (/^\/(accounts|admin)\/(login|register)$|^\/assistant$|^\/hotels\/[^/]+\/reviews\/summary\/?$/i.test(req.path)) {
     const now = Date.now()
     for (const [ip, data] of requests) if (data.expires <= now) requests.delete(ip)
     const limit = requests.get(req.ip) || { count: 0, expires: now + 60000 }

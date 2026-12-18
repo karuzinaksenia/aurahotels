@@ -24,5 +24,23 @@ export const hotelStyles = `
   .aura-room-list li { display: grid; gap: .2rem; border-top: 1px solid var(--line); padding-block: .6rem; }
   .aura-room-list li span { color: var(--muted); font-size: .9rem; }
   .aura-room-choose { justify-self: start; color: var(--accent); font-weight: 650; }
+  .aura-review-heading {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    margin: 1.65rem 0 .85rem; gap: .75rem;
+  }
+  .aura-review-heading h2 { margin: 0; }
+  .aura-digest-toggle, .aura-digest-source { display: inline-flex; gap: .5rem; align-items: center; }
+  .aura-digest-toggle {
+    background: var(--header-ink); color: var(--header-gold); border: 1px solid #ead5aa66;
+    padding: .6rem 1rem; border-radius: 2rem; min-height: 2.75rem; font-size: .92rem; font-weight: 580;
+  }
+  .aura-digest-toggle:is(:hover, :focus-visible, [aria-expanded=true]) { background: var(--header-gold); color: var(--header-ink); }
+  .aura-digest:not([hidden]) {
+    display: grid; justify-items: start; gap: .9rem; padding: clamp(1rem, 3vw, 1.4rem); margin-bottom: 1rem;
+    background: var(--accent-bg); border: 1px solid var(--line); border-radius: var(--radius); overflow-wrap: anywhere;
+  }
+  .aura-digest h3 { font-size: 1.1rem; margin-bottom: .25rem; letter-spacing: -.025em; }
+  .aura-digest-source { font-weight: 600; color: var(--accent); font-size: .88rem; }
+  .aura-digest small { color: var(--muted); line-height: 1.45; }
   .aura-booking-room { display: grid; gap: .4rem; }
 `

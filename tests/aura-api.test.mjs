@@ -156,6 +156,9 @@ test('hotel photos, ratings, support and admin replies survive restart', async t
     description: name, type: 'hotel', distance: 1, rooms: [{ name, price: 1800, maxGuests: 2, amenities: [] }], photo,
   })
   const path = '/hotels/' + hotel.id + '/reviews'
+  const summary = path + '/summary'
+  assert.equal((await visitor(summary, 200, { language: 'ru' })).count, 0)
+  await visitor(summary, 400, { language: 'ru', reviews: ['forged'] })
   const account = await visitor('/accounts/register', 201, { ...guest, email: 'stay@example.org' })
   const tomorrow = new Date(Date.parse(account.today) + 86400000).toISOString().slice(0,10)
   const bookingId = randomUUID()

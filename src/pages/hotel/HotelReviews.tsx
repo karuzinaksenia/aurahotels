@@ -2,6 +2,7 @@ import React, { useEffect, useId, useRef, useState } from 'react'
 import { LuStar } from 'react-icons/lu'
 import { imageTypes, preparePhoto } from '../../aura-photo'
 import { useBookingsQuery, useHotelReviewsQuery, usePostReviewMutation } from '../../__data__/api'
+import { ReviewSummary } from './ReviewSummary'
 import type { Review } from '../../__data__/api'
 
 type Language = 'ru' | 'en'
@@ -146,7 +147,8 @@ function ReviewSection({ hotelId, language, accountId }: { hotelId: string, lang
 
   return (
     <section className="aura-reviews" id="reviews" aria-labelledby="aura-reviews-heading">
-      <h2 id="aura-reviews-heading">{t.title}</h2>
+      {isLoading || isError ? <h2 id="aura-reviews-heading">{t.title}</h2> :
+        <ReviewSummary key={language + ':' + reviews.length} hotelId={hotelId} count={reviews.length} language={language} title={t.title} />}
       {visible.length ? (
         <ul className="aura-review-list">
           {visible.map(review => (

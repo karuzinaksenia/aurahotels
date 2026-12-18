@@ -32,6 +32,7 @@ export type Ticket = {
   updatedAt: string,
   messages: { id: string, role: 'guest' | 'ai' | 'admin', text: string, time: string }[],
 }
+type ReviewSummary = { count: number, highlights: string, considerations: string }
 export type ReviewInput = { id: string, rating: number, message: string, images: string[] }
 export type Review = ReviewInput & { hotelId: string, createdAt: string, reply?: { text: string, createdAt: string } }
 export type AdminReview = Omit<Review, 'images'> & { hotelName: string }
@@ -152,6 +153,11 @@ export const api = createApi({
     closeSupport: builder.mutation<Ticket, string>({
       query: id => ({ url: '/admin/support/' + id + '/close', method: 'POST' }), invalidatesTags: ['Support', 'AdminSupport'],
     }),
+    summarizeReviews: builder.mutation<ReviewSummary, { hotelId: string, language: Language }>({
+      query: ({ hotelId, language }) => ({
+        url: '/hotels/' + encodeURIComponent(hotelId) + '/reviews/summary', method: 'POST', body: { language },
+      }),
+    }),
     hotelReviews: builder.query<Review[], string>({
       query: id => '/hotels/' + encodeURIComponent(id) + '/reviews', providesTags: (_result, _error, id) => [{ type: 'Reviews', id }],
     }),
@@ -179,5 +185,5 @@ export const {
   useSessionQuery, useLoginMutation, useRegisterMutation, useLogoutMutation,
   useAddedHotelsQuery, useAdminSessionQuery, useAdminLoginMutation, useAdminLogoutMutation, useAddHotelMutation,
   useSupportQuery, useSendSupportMutation, useHandoffSupportMutation, useAdminSupportQuery, useReplySupportMutation, useCloseSupportMutation,
-  useHotelReviewsQuery, useHotelRatingsQuery, usePostReviewMutation, useAdminReviewsQuery, useReplyReviewMutation,
+  useSummarizeReviewsMutation, useHotelReviewsQuery, useHotelRatingsQuery, usePostReviewMutation, useAdminReviewsQuery, useReplyReviewMutation,
 } = api
