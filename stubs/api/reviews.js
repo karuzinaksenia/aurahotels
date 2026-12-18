@@ -6,6 +6,8 @@ const { requireAdmin } = require('./admin')
 const { readCatalogue } = require('./catalogue-source')
 const { reviews, readReviewRatings } = require('./review-store')
 
+const { summarize } = require('./review-summary')
+
 const router = Router()
 const text = z.string().trim().min(1).max(1000)
 const jpegPrefix = 'data:image/jpeg;base64,'
@@ -28,6 +30,18 @@ router.get('/hotels/ratings', async (_request, response) => {
 
 router.get('/hotels/:hotelId/reviews', async (request, response) => {
   response.set('Cache-Control', 'no-store').json((await reviews.read({ hotelId: request.params.hotelId })).filter(review => review.hotelId === request.params.hotelId))
+})
+
+router.post('/hotels/:hotelId/reviews/summary', async (request, response) => {
+  const input = z.object({ language: z.enum(['ru', 'en']) }).strict().safeParse(request.body)
+  if (!input.success) return response.status(400).json({ error: 'invalid_summary_request' })
+  const { hotelId } = request.params
+  const entries = await reviews.read({ hotelId, summary: true })
+  try {
+    return response.json(await summarize(hotelId, input.data.language, entries))
+  } catch {
+    return response.status(503).json({ error: 'summary_unavailable' })
+  }
 })
 
 // Account routes also use the guest bearer-token fallback on Safari.

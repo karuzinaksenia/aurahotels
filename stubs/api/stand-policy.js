@@ -51,6 +51,7 @@ const read = createSource(async () => {
 })
 
 function blocked(path, method, policy) {
+  if (/^\/hotels\/[^/]+\/reviews\/summary$/.test(path)) return !policy.aiagent || !policy.hotelReviews
   if (path === '/assistant') return !policy.aiagent
   if (path === '/accounts/bookings' && method === 'POST') return !policy.booking
   if (/^\/(admin\/)?support(\/|$)/.test(path)) return !policy.supportChat

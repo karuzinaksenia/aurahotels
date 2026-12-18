@@ -15,6 +15,9 @@ function collection(name) {
       .all(name, filter.id).then(rows => rows.map(row => row.payload))
     if (postgres && filter.ratings) return db.prepare(`SELECT payload->>'hotelId' AS "hotelId", (payload->>'rating')::int AS rating FROM documents WHERE kind=?`)
       .all(name)
+    if (postgres && filter.summary && filter.hotelId) return db.prepare(`SELECT payload->>'hotelId' AS "hotelId",
+      payload->>'message' AS message, (payload->>'rating')::int AS rating FROM documents
+      WHERE kind=? AND payload->>'hotelId'=? ORDER BY created DESC, id`).all(name, filter.hotelId)
     if (postgres && filter.hotelId) return db.prepare("SELECT payload FROM documents WHERE kind=? AND payload->>'hotelId'=? ORDER BY created DESC")
       .all(name, filter.hotelId).then(rows => rows.map(row => row.payload))
     if (postgres) return db.prepare('SELECT payload FROM documents WHERE kind=? ORDER BY created DESC')
