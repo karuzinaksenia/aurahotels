@@ -1,7 +1,7 @@
 import React from 'react'
 
 import { amenityGroups, amenityNames, propertyTypes } from '../../aura-catalog'
-import type { Amenity, Hotel, Language, Text } from '../../aura-catalog'
+import type { Amenity, Language, Text } from '../../aura-catalog'
 import { initialFilters, sortOptions } from '../../aura-filter'
 import type { Filters, Sort } from '../../aura-filter'
 import { useCurrency } from '../../aura-currency'
@@ -38,21 +38,19 @@ function Checks<T extends string | number>({
   )
 }
 
-export function FilterPanel({ language, labels, filters, setFilters, opened, hotels }: {
+export function FilterPanel({ language, labels, filters, setFilters, opened, priceLimit, distanceLimit }: {
   language: Language
   labels: Text
   filters: Filters
   setFilters: React.Dispatch<React.SetStateAction<Filters>>
   opened: boolean
-  hotels: readonly Hotel[]
+  priceLimit: number
+  distanceLimit: number
 }) {
   const currency = useCurrency()
   const amenities = (keys: readonly Amenity[]) => keys.map(value => ({ value, label: amenityNames[value][language] }))
   const numberLabel = new Intl.NumberFormat(language)
   const update = (patch: Partial<Filters>) => setFilters(current => ({ ...current, ...patch }))
-  const priceLimit = Math.ceil(Math.max(0, ...hotels.flatMap(hotel => hotel.rooms?.map(room => room.price) ?? [hotel.price])) / 5000) * 5000
-  const distanceLimit = Math.ceil(Math.max(30, ...hotels.map(hotel => hotel.distance ?? 0)) / 5) * 5
-
   const distance = Math.min(distanceLimit, Math.max(0, filters.maxDistance ?? distanceLimit))
 
   function editAmenities(group: readonly Amenity[], values: Amenity[]) {

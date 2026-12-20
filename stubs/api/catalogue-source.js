@@ -23,18 +23,19 @@ async function settings() {
   return new Map(rows.map(row => [row.id, JSON.parse(row.settings)]))
 }
 
-async function readCatalogue() {
-  const edits = await settings()
-  return [...builtInHotels, ...await readHotels()].map(hotel => {
-    const patch = edits.get(hotel.id)
-    const rooms = (hotel.rooms ?? sampleRooms(hotel)).map(room => ({
-      stock: ({ standard: 20, deluxe: 10, suite: 5 })[room.id] ?? 5, closed: false,
-      ...room, ...patch?.rooms.find(item => item.id === room.id),
-    }))
-    const open = rooms.filter(r => !r.closed)
-    return { ...hotel, ...patch, revision: patch?.revision ?? 0, rooms,
-      price: Math.min(...(open.length ? open : rooms).map(r => r.price)) }
-  })
+function applySettings(hotel, patch) {
+  const rooms = (hotel.rooms ?? sampleRooms(hotel)).map(room => ({
+    stock: ({ standard: 20, deluxe: 10, suite: 5 })[room.id] ?? 5, closed: false,
+    ...room, ...patch?.rooms.find(item => item.id === room.id),
+  }))
+  const open = rooms.filter(r => !r.closed)
+  return { ...hotel, ...patch, revision: patch?.revision ?? 0, rooms,
+    price: Math.min(...(open.length ? open : rooms).map(r => r.price)) }
 }
 
-module.exports = { readCatalogue }
+async function readCatalogue() {
+  const edits = await settings()
+  return [...builtInHotels, ...await readHotels()].map(hotel => applySettings(hotel, edits.get(hotel.id)))
+}
+
+module.exports = { readCatalogue, builtInHotels, applySettings }

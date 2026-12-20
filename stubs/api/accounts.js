@@ -4,7 +4,7 @@ const Router = require('./async-router')
 const { z } = require('zod')
 const { db, sessions, atomic, postgres } = require('./database')
 const { today, membership } = require('./loyalty')
-const { readCatalogue } = require('./catalogue-source')
+const { getHotel } = require('./catalogue-index')
 
 const stays = require('./stays')
 const router = Router()
@@ -113,18 +113,17 @@ router.put('/accounts/profile', async (req, res) => {
 router.post('/accounts/favorites/import', async (req, res) => {
   const parsed = z.object({ owner: z.literal(req.owner), ids: z.array(z.string().max(128)).max(1000) }).safeParse(req.body)
   if (!parsed.success) return invalid(res)
-  const hotels = new Set((await readCatalogue()).map(h => h.id))
-  const insert = db.prepare('INSERT INTO favorites VALUES(?,?) ON CONFLICT DO NOTHING')
+  const insert = db.prepare('INSERT INTO favorites SELECT ?,id FROM catalogue_hotels WHERE id=? ON CONFLICT DO NOTHING')
   await atomic(async () => {
-    for (const id of parsed.data.ids) if (hotels.has(id)) await insert.run(req.owner, id)
+    for (const id of parsed.data.ids) await insert.run(req.owner, id)
   })
   res.json(null)
 })
 
 router.put('/accounts/favorites/:hotel', async (req, res) => {
   const { hotel } = req.params
-  if (typeof req.body?.saved !== 'boolean' || !(await readCatalogue()).some(h => h.id === hotel)) return invalid(res)
-  const sql = req.body.saved ? 'INSERT INTO favorites VALUES(?,?) ON CONFLICT DO NOTHING' : 'DELETE FROM favorites WHERE owner=? AND hotel=?'
+  if (typeof req.body?.saved !== 'boolean' || !await getHotel(hotel)) return invalid(res)
+  const sql = req.body.saved ? 'INSERT INTO favorites SELECT ?,id FROM catalogue_hotels WHERE id=? ON CONFLICT DO NOTHING' : 'DELETE FROM favorites WHERE owner=? AND hotel=?'
   await db.prepare(sql).run(req.owner, hotel)
   res.json(null)
 })
@@ -148,11 +147,11 @@ router.post('/accounts/bookings', async (req, res) => {
       if (existing.owner !== req.owner || Object.entries(parsed.data).some(([k,v]) => previous[k] !== v)) return { error: 'request_changed' }
       return { booking: previous }
     }
-    const hotel = (await readCatalogue()).find(h => h.id === hotelId)
+    const hotel = await getHotel(hotelId)
     const room = hotel?.rooms?.find(r => r.id === roomId)
     const date = today()
     if (!room || guests > room.maxGuests || checkIn < date || checkOut <= checkIn) return { error: 'invalid' }
-    const busy = await stays.active(checkIn, checkOut)
+    const busy = await stays.active(checkIn, checkOut, hotelId)
     if (!stays.free(busy, hotelId, room, checkIn, checkOut)) return { error: 'sold_out' }
     const club = await loyalty(req.owner, birthday, date, req.policy)
     const nights = (Date.parse(checkOut) - Date.parse(checkIn)) / 86400000

@@ -3,11 +3,10 @@ import { hotelUrl } from '../../shared/routes'
 import { MemberPanel } from './MemberPanel'
 import React, { useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { sessions, useLogoutMutation, useUpdateProfileMutation } from '../../__data__/api'
+import { sessions, useHotelCardsQuery, useLogoutMutation, useUpdateProfileMutation } from '../../__data__/api'
 import type { Account } from '../../__data__/api'
 import { BookingList } from '../../aura-bookings'
 import type { Language } from '../../aura-catalog'
-import { useCatalogue } from '../../aura-live-catalog'
 import { accountCopy } from '../../shared/accountCopy'
 import type { SessionChange } from '../../shared/accountCopy'
 
@@ -25,8 +24,9 @@ export function ProfilePage({ language, base, user, favorites, onSessionChange }
   const [update] = useUpdateProfileMutation()
   const [error, setError] = useState(false)
   const showFavorites = params.get('tab') === 'favorites'
-  const { entries } = useCatalogue()
-  const saved = entries.filter(item => favorites.includes(item.id))
+  const [page, setPage] = useState(0)
+  const ids = favorites.slice(page * 12, page * 12 + 12)
+  const { currentData: saved = [], isFetching, isError } = useHotelCardsQuery(ids, { skip: !showFavorites || !ids.length })
   const catalogue = base + '/hotels'
 
   async function signOut() {
@@ -55,9 +55,12 @@ export function ProfilePage({ language, base, user, favorites, onSessionChange }
         <button type="button" className="aura-quiet-button" aria-pressed={showFavorites} onClick={() => setParams({ tab: 'favorites' })}>{text.favorites}</button>
       </div>
       {showFavorites ? (
-        saved.length ? <ul className="aura-favorite-list">{saved.map(hotel => (
+        isFetching ? <p>{text.loading}</p> : isError ? <p role="alert">{text.error}</p> : saved.length ? <><ul className="aura-favorite-list">{saved.map(hotel => (
           <li key={hotel.id}><Link to={hotelUrl(hotel.id)}><img src={hotel.photo} alt="" /><span>{hotel.name}</span></Link></li>
-        ))}</ul> : <div className="aura-empty"><p>{text.empty}</p><Link className="aura-button" to={catalogue}>{text.catalog}</Link></div>
+        ))}</ul>
+        {page > 0 && <button className="aura-quiet-button" onClick={() => setPage(page - 1)}>{language === 'ru' ? 'Назад' : 'Previous'}</button>}
+        {favorites.length > (page + 1) * 12 && <button className="aura-quiet-button" onClick={() => setPage(page + 1)}>{language === 'ru' ? 'Далее' : 'Next'}</button>}
+        </> : <div className="aura-empty"><p>{text.empty}</p><Link className="aura-button" to={catalogue}>{text.catalog}</Link></div>
       ) : <BookingList key={'bookings-' + user.id} language={language} catalogUrl={catalogue} accountId={user.id} today={user.today} />}
     </section>
   )

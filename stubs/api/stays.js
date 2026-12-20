@@ -49,8 +49,10 @@ async function load(id, owner) {
   return unpack(row, await cutoff())
 }
 
-async function active(from, until) {
-  const rows = await db.prepare('SELECT details FROM bookings WHERE cancelled=0 AND departure>?').all(from)
+async function active(from, until, hotel) {
+  const filter = hotel ? ' AND ' + require('./catalogue-index').bookingHotel + '=?' : ''
+  const rows = await db.prepare('SELECT details FROM bookings WHERE cancelled=0 AND departure>?' + filter)
+    .all(from, ...(hotel ? [hotel] : []))
   return rows.map(row => JSON.parse(row.details)).filter(b => (!until || b.checkIn < until) && holds.has(b.status ?? 'confirmed'))
 }
 

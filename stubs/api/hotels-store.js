@@ -29,6 +29,7 @@ function addHotel(hotel, images) {
       if (images[index]) await db.prepare('INSERT INTO hotel_gallery(hotel_id,position,photo) VALUES(?,?,?)')
         .run(hotel.id, index, images[index])
     }
+    await require('./catalogue-index').saveHotel(require('./catalogue-source').applySettings(hotel))
     return hotel
   })
   const hotels = readHotels()
@@ -48,7 +49,10 @@ function addHotel(hotel, images) {
     for (const path of written) unlinkSync(path)
     throw error
   }
-  return hotel
+  return atomic(async () => {
+    await require('./catalogue-index').saveHotel(require('./catalogue-source').applySettings(hotel))
+    return hotel
+  })
 }
 
 module.exports = { readHotels, addHotel, photoDirectory, photoName }

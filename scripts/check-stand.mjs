@@ -45,7 +45,11 @@ async function check() {
   }
   assert.equal(await json('accounts/session'), null)
   assert.equal((await json('admin/session')).signedIn, false)
-  assert.ok(Array.isArray(await json('hotels/added')))
+  const first = await json('hotels/search?limit=2')
+  assert.equal(first.items.length, 2)
+  assert.ok(first.nextCursor && first.items.every(h => h.matchingRoomId && !h.rooms && !h.gallery))
+  const next = await json('hotels/search?limit=2&cursor=' + encodeURIComponent(first.nextCursor))
+  assert.ok(next.items.every(h => !first.items.some(old => old.id === h.id)))
   assert.ok(health.aiConfigured, 'Нет серверного ключа GigaChat')
   if (!live) return console.log('Ключ задан. Для запроса к модели запустите npm run check:stand -- --ai')
   assert.notEqual(health.policy?.aiagent, false, 'Фича aiagent выключена')

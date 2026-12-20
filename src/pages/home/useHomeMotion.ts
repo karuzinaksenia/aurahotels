@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 
-export function useHomeMotion() {
+export function useHomeMotion(featuredReady: boolean) {
   const root = useRef<HTMLDivElement>(null)
   useEffect(() => {
     const home = root.current
@@ -68,6 +68,6 @@ export function useHomeMotion() {
       preference.removeEventListener('change', configure)
       reset()
     }
-  }, [])
+  }, [featuredReady])
   return root
 }

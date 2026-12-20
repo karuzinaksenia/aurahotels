@@ -1,9 +1,4 @@
-import baseHotels from './aura-hotels-base.json'
-import europeHotels from './aura-hotels-eu.json'
-import worldHotels from './aura-hotels-world.json'
-import internationalHotels from './aura-hotels-international.json'
 import groups from './aura-amenity-groups.json'
-import { sampleRooms } from './aura-sample-rooms.cjs'
 export type Language = 'ru' | 'en'
 type Localized = Record<Language, string>
 
@@ -70,20 +65,6 @@ export type Hotel = {
   gallery?: string[]
   illustrative: boolean
 }
-
-type SourceHotel = Omit<Hotel, 'illustrative' | 'rating' | 'reviewCount'>
-
-const localPhotos = require.context('./assets/hotels', true, /\.(?:jpg|webp|avif)$/)
-
-function withPhotos(entry: SourceHotel): Hotel {
-  const resolve = (filename: string) => localPhotos('./' + entry.id + '/' + filename) as string
-  return {
-    ...entry, rooms: entry.rooms ?? sampleRooms(entry), rating: 0, reviewCount: 0,
-    photo: resolve(entry.photo), gallery: entry.gallery?.map(resolve), illustrative: false,
-  }
-}
-
-export const hotels: Hotel[] = ([...baseHotels, ...europeHotels, ...worldHotels, ...internationalHotels] as SourceHotel[]).map(withPhotos)
 
 export const copy = {
   ru: {

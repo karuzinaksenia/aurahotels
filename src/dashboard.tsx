@@ -2,12 +2,11 @@ import React, { useEffect, useState } from 'react'
 import { Link, matchPath, NavLink, Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom'
 import { LuChevronDown, LuMoon, LuSun } from 'react-icons/lu'
 
-import { useSessionQuery, useSetFavoriteMutation, useImportFavoritesMutation } from './__data__/api'
+import { useHotelDetailsQuery, useSessionQuery, useSetFavoriteMutation, useImportFavoritesMutation } from './__data__/api'
 import { getAuraConfig, features } from './__data__/brojs'
 import { copy } from './aura-catalog'
 import type { Language } from './aura-catalog'
 import { CurrencyContext } from './aura-currency'
-import { useCatalogue } from './aura-live-catalog'
 import { currencies, readCurrency } from './aura-money'
 import { AdminPage } from './pages/admin/AdminPage'
 import type { CatalogPage } from './pages/catalog/CatalogPage'
@@ -41,8 +40,7 @@ export function Dashboard({ pages }: { pages: Pages }) {
   const { HomePage, CatalogPage, HotelPage } = pages
   const { pathname, hash, search } = useLocation()
   const currentHotelId = matchPath(hotelRoute, pathname)?.params.id
-  const { entries } = useCatalogue()
-  const currentHotel = entries.find(hotel => hotel.id === currentHotelId)
+  const { currentData: currentHotel } = useHotelDetailsQuery(currentHotelId || '', { skip: !currentHotelId })
   const { data: user, isLoading: sessionLoading, refetch } = useSessionQuery(undefined, { pollingInterval: 60000, refetchOnFocus: true })
   const favorites = user?.favorites ?? []
   const [setFavorite, favoriteState] = useSetFavoriteMutation()

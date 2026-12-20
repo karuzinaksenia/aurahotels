@@ -1,13 +1,12 @@
-import { useAvailabilityQuery } from '../../__data__/api'
-import React, { useRef, useState } from 'react'
+import { useSearchHotelsQuery, useSearchOptionsQuery } from '../../__data__/api'
+import React, { useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { LuArrowUpRight, LuChevronDown, LuSlidersHorizontal, LuSparkles } from 'react-icons/lu'
 import { propertyTypes } from '../../aura-catalog'
 import type { Language, Text } from '../../aura-catalog'
 import { useCurrency } from '../../aura-currency'
-import { initialFilters, searchHotels } from '../../aura-filter'
-import type { HotelResult } from '../../aura-filter'
-import { useCatalogue } from '../../aura-live-catalog'
+import { initialFilters } from '../../aura-filter'
+import type { HotelResult, SearchQuery } from '../../aura-filter'
 import { formatMoney } from '../../aura-money'
 import { FavoriteHeart } from '../../shared/FavoriteHeart'
 import { ratingText } from '../../shared/ratingText'
@@ -48,7 +47,7 @@ function HotelGrid({ items, language, labels, search = '' }: {
               <p className="aura-card-description">{item.description[language]}</p>
               <p className="aura-muted">{propertyTypes[item.type][language]}{item.distance != null && <> · {new Intl.NumberFormat(language).format(item.distance)} {labels.km}</>}{item.demo && (language === 'ru' ? ' · Демоцены' : ' · Sample rates')}</p>
               <div className="aura-card-bottom">
-                <p><strong>{item.rooms && `${labels.min} `}{formatMoney(item.price, language, currency)}</strong><span className="aura-muted">{labels.perNight}</span></p>
+                <p><strong>{labels.min} {formatMoney(item.price, language, currency)}</strong><span className="aura-muted">{labels.perNight}</span></p>
                 <Link aria-label={`${labels.details} · ${item.name}`} to={destination}>
                   {labels.details}<LuArrowUpRight aria-hidden="true" />
                 </Link>
@@ -65,22 +64,22 @@ export function CatalogPage({ language, labels, aiEnabled }: { language: Languag
   const currency = useCurrency()
   const [params] = useSearchParams()
   const { guests, checkIn, checkOut } = readStay(params)
-  const dated = Boolean(checkIn && checkOut)
-  const { currentData, isError } = useAvailabilityQuery({ checkIn, checkOut }, {
-    skip: !dated, pollingInterval: 30000, refetchOnMountOrArgChange: true,
-  })
+  const { data: options } = useSearchOptionsQuery()
   const [filters, setFilters] = useState(initialFilters)
+  const [applied, setApplied] = useState(filters)
+  useEffect(() => {
+    const timeout = setTimeout(() => setApplied(filters), 250)
+    return () => clearTimeout(timeout)
+  }, [filters])
   const [filtersOpen, setFiltersOpen] = useState(false)
   const [agentOpen, setAgentOpen] = useState(false)
   const agentButton = useRef<HTMLButtonElement>(null)
   const invalidPrice = filters.minPrice !== undefined && filters.maxPrice !== undefined && filters.minPrice > filters.maxPrice
   const trip = findCollection(params.get('trip'))
-  const hotelIds = trip?.hotelIds
-  const { entries } = useCatalogue()
-  const available = entries.map(h => ({ ...h, rooms: h.rooms?.filter(r =>
-    !r.closed && (!dated || (currentData?.[h.id]?.[r.id] ?? 0) > 0)) }))
-  const selection = hotelIds ? hotelIds.flatMap(id => available.filter(hotel => hotel.id === id)) : available
-  const results = searchHotels(selection, filters, params.get('destination') || '', guests)
+  const query: SearchQuery = {
+    ...applied, guests, checkIn, checkOut, destination: params.get('destination') || '',
+    ids: trip?.hotelIds, limit: 12,
+  }
 
   function closeAgent() {
     setAgentOpen(false)
@@ -109,8 +108,8 @@ export function CatalogPage({ language, labels, aiEnabled }: { language: Languag
             </button>
           )}
         </div>
-        <FilterPanel language={language} labels={labels} filters={filters} setFilters={setFilters} opened={filtersOpen} hotels={entries} />
-        {aiEnabled && agentOpen && <AiAgent hotels={searchHotels(available, initialFilters, '', guests)} language={language} hotelUrl={hotelUrl} search={params.toString()} close={closeAgent} />}
+        <FilterPanel language={language} labels={labels} filters={filters} setFilters={setFilters} opened={filtersOpen} priceLimit={options?.priceLimit ?? 500000} distanceLimit={options?.distanceLimit ?? 30} />
+        {aiEnabled && agentOpen && <AiAgent key={params.toString()} cities={options?.cities ?? []} language={language} hotelUrl={hotelUrl} search={params.toString()} close={closeAgent} />}
       </div>
       <section id="catalogue" className="aura-section" aria-labelledby="hotel-list-title">
         <div className="aura-section-heading">
@@ -118,15 +117,52 @@ export function CatalogPage({ language, labels, aiEnabled }: { language: Languag
             : <h2 id="hotel-list-title">{labels.collection}</h2>}
           {trip && <Link className="aura-quiet-button" to={catalogUrl}>{language === 'ru' ? 'Весь каталог' : 'All hotels'}</Link>}
         </div>
-        <div className="aura-results">
-          <p className="aura-result-count" role="status">{labels.results}: {results.length}</p>
-          {results.length === 0 && <p className="aura-no-results">{invalidPrice ? labels.invalidPrice : dated && !currentData
-            ? isError ? (language === 'ru' ? 'Проверьте даты и повторите поиск.' : 'Check dates and try again.')
-              : (language === 'ru' ? 'Проверяем свободные номера…' : 'Checking availability…')
-            : dated ? (language === 'ru' ? 'Нет подходящих номеров. Попробуйте другие даты или измените фильтры.' : 'Try other dates or filters.') : labels.noResults}</p>}
-          <HotelGrid items={results} language={language} labels={labels} search={params.toString()} />
-        </div>
+        {invalidPrice ? <p role="alert">{labels.invalidPrice}</p>
+          : <SearchResults key={JSON.stringify(query)} query={query} pending={filters !== applied}
+            language={language} labels={labels} search={params.toString()} />}
       </section>
     </>
+  )
+}
+
+// The key above resets the cursor history whenever the search criteria change.
+function SearchResults({ query, pending, language, labels, search }: {
+  query: SearchQuery, pending: boolean, language: Language, labels: Text, search: string
+}) {
+  const ru = language === 'ru'
+  const [history, setHistory] = useState<string[]>([])
+  const cursor = history[history.length - 1]
+  const { currentData, isError, isFetching, refetch } = useSearchHotelsQuery({ ...query, cursor }, {
+    pollingInterval: query.checkIn ? 30000 : 60000, refetchOnMountOrArgChange: true,
+  })
+  const results = currentData?.items ?? []
+  const next = currentData?.nextCursor
+  function move(stack: string[]) {
+    setHistory(stack)
+    document.getElementById('catalogue')?.scrollIntoView({ block: 'start' })
+  }
+  return (
+    <div className="aura-results" aria-busy={pending || isFetching}>
+      {isError ? <div role="alert">
+        <p>{ru ? 'Не удалось загрузить отели. Проверьте даты и условия поиска.' : 'Unable to load hotels. Check your dates and filters.'}</p>
+        <button type="button" className="aura-quiet-button" onClick={() => refetch()}>{ru ? 'Повторить' : 'Retry'}</button>
+      </div> : !currentData ? <p role="status">{ru ? 'Ищем отели…' : 'Searching…'}</p> : (
+        <>
+          <p className="aura-result-count" role="status">
+            {ru ? 'Страница' : 'Page'} {history.length + 1} · {ru ? 'Отелей на странице' : 'Hotels on this page'} {results.length}
+          </p>
+          {!results.length && <p className="aura-no-results">{query.checkIn
+            ? (ru ? 'Нет подходящих номеров. Попробуйте другие даты или измените фильтры.' : 'Try other dates or filters.')
+            : labels.noResults}</p>}
+          <HotelGrid items={results} language={language} labels={labels} search={search} />
+        </>
+      )}
+      {(history.length > 0 || next) && <nav className="aura-pages" aria-label={ru ? 'Страницы каталога' : 'Catalogue pages'}>
+        <button type="button" className="aura-quiet-button" disabled={!history.length || pending}
+          onClick={() => move(history.slice(0, -1))}>{ru ? 'Назад' : 'Previous'}</button>
+        <button type="button" className="aura-button" disabled={!next || pending || isFetching || isError}
+          onClick={() => next && move([...history, next])}>{ru ? 'Далее' : 'Next'}</button>
+      </nav>}
+    </div>
   )
 }

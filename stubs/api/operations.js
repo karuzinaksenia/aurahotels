@@ -2,7 +2,8 @@ const { z } = require('zod')
 const { requireAdmin } = require('./admin')
 const { db, atomic } = require('./database')
 const { today } = require('./loyalty')
-const { readCatalogue } = require('./catalogue-source')
+const { getHotel, saveHotel } = require('./catalogue-index')
+const { readCatalogue, applySettings } = require('./catalogue-source')
 const stays = require('./stays')
 const router = require('./async-router')()
 
@@ -26,8 +27,10 @@ router.get('/availability', async (req, res) => {
   if (!date.safeParse(checkIn).success || !date.safeParse(checkOut).success || checkOut <= checkIn || checkIn < today()) {
     return res.status(400).json({ error: 'invalid_dates' })
   }
-  const busy = await stays.active(checkIn, checkOut)
-  const hotels = await readCatalogue()
+  const id = req.query.hotelId
+  if (id !== undefined && typeof id !== 'string') return res.status(400).json({ error: 'invalid' })
+  const busy = await stays.active(checkIn, checkOut, id)
+  const hotels = id ? [await getHotel(id)].filter(Boolean) : await readCatalogue()
   res.json(Object.fromEntries(hotels.map(h => [h.id, Object.fromEntries(h.rooms.map(r =>
     [r.id, stays.free(busy, h.id, r, checkIn, checkOut)]))])))
 })
@@ -39,11 +42,11 @@ router.put('/admin/hotels/:id', requireAdmin, async (req, res) => {
   const patch = parsed.data
   const result = await atomic(async () => {
     await stays.lockHotel(id)
-    const hotel = (await readCatalogue()).find(h => h.id === id)
+    const hotel = await getHotel(id)
     if (!hotel || patch.rooms.length !== hotel.rooms.length || hotel.rooms.some(r => !patch.rooms.some(s => s.id === r.id))) return 'invalid'
     if (patch.revision !== hotel.revision) return 'stale'
     const from = today()
-    const active = await stays.active(from)
+    const active = await stays.active(from, undefined, id)
     for (const room of hotel.rooms) {
       const edit = patch.rooms.find(r => r.id === room.id)
       if (edit.stock < room.stock && edit.stock < stays.peak(active, id, room, from)) return 'occupied'
@@ -51,6 +54,7 @@ router.put('/admin/hotels/:id', requireAdmin, async (req, res) => {
     patch.revision++
     await db.prepare('INSERT INTO hotel_settings(id,settings) VALUES(?,?) ON CONFLICT(id) DO UPDATE SET settings=excluded.settings')
       .run(id, JSON.stringify(patch))
+    await saveHotel(applySettings(hotel, patch))
   })
   if (result) return res.status(result === 'invalid' ? 400 : 409).json({ error: result })
   res.json(patch)

@@ -102,7 +102,7 @@ export function BookingForm({
   const { arrivalError, departureError, guestsError, total } = priceStay({ checkIn, checkOut, guests }, today, capacity, rate)
   const ru = language === 'ru'
   const validDates = !arrivalError && !departureError
-  const availability = useAvailabilityQuery({ checkIn, checkOut }, {
+  const availability = useAvailabilityQuery({ checkIn, checkOut, hotelId: hotel.id }, {
     skip: !validDates || !!saved, pollingInterval: 20000, refetchOnMountOrArgChange: true,
   })
   const counts = availability.currentData?.[hotel.id]

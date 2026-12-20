@@ -1,7 +1,7 @@
 import React, { useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { LuArrowLeft, LuArrowRight, LuArrowUpRight, LuGlobe } from 'react-icons/lu'
-import { hotels } from '../../aura-catalog'
+import { useHotelCardsQuery } from '../../__data__/api'
 import type { Language, Text } from '../../aura-catalog'
 import { useCurrency } from '../../aura-currency'
 import { formatMoney } from '../../aura-money'
@@ -15,7 +15,7 @@ import africa from '../../assets/continents/africa.jpg'
 import australia from '../../assets/continents/australia.jpg'
 import oceania from '../../assets/continents/oceania.jpg'
 
-const byId = new Map(hotels.map(hotel => [hotel.id, hotel]))
+
 const covers: Record<typeof continents[number]['id'], string> = {
   europe, asia, 'north-america': northAmerica, 'south-america': southAmerica, africa, australia, oceania,
 }
@@ -26,6 +26,8 @@ export function Continents({ language, labels }: { language: Language, labels: T
   const touch = useRef<{ x: number, y: number } | null>(null)
   const [active, setActive] = useState(0)
   const current = continents[active]
+  const { data: hotels = [] } = useHotelCardsQuery(continents.flatMap(c => c.hotelIds))
+  const byId = new Map(hotels.map(hotel => [hotel.id, hotel]))
   const number = (index: number) => String(index).padStart(2, '0')
   const move = (step: number) => setActive(index => wrapContinent(index + step))
   const previous = continents[wrapContinent(active - 1)]

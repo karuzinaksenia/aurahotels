@@ -26,6 +26,11 @@ router.get('/health', async (req, res) => {
   await db.prepare('SELECT 1 FROM guests LIMIT 1').get()
   res.json({ status: 'ok', database: postgres ? 'postgres' : 'sqlite', aiConfigured: Boolean(gigaCredentials()), policySource: req.policySource, policy: req.policy })
 })
+router.use(async (_req, _res, next) => {
+  await require('./catalogue-index').ready()
+  next()
+})
+router.use(require('./catalogue-search').router)
 router.use(require('./assistant'))
 router.use(require('./accounts'))
 router.use(require('./admin'))

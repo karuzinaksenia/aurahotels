@@ -7,7 +7,7 @@ import { loginUrl } from './routes'
 
 export const FavoritesContext = createContext<{ ids: string[], toggle: (id: string) => void } | null>(null)
 
-export function FavoriteHeart({ hotel, language }: { hotel: Hotel, language: Language }) {
+export function FavoriteHeart({ hotel, language }: { hotel: Pick<Hotel, 'id' | 'name'>, language: Language }) {
   const favorites = useContext(FavoritesContext)
   const { pathname, search, hash } = useLocation()
   const text = accountCopy[language]

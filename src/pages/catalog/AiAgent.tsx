@@ -2,11 +2,12 @@ import React, { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { LuSparkles, LuX } from 'react-icons/lu'
 
-import { useSearchWithAiAgentMutation } from '../../__data__/api'
-import type { Amenity, Hotel, Language } from '../../aura-catalog'
+import { useSearchWithAiAgentMutation, useSearchHotelsQuery } from '../../__data__/api'
+import type { Amenity, Language } from '../../aura-catalog'
 import { useCurrency } from '../../aura-currency'
 import { formatMoney } from '../../aura-money'
-import { initialFilters, searchHotels } from '../../aura-filter'
+import type { City, SearchQuery } from '../../aura-filter'
+import { readStay } from '../../shared/search/readStay'
 
 const texts = {
   ru: {
@@ -46,9 +47,9 @@ const patterns: [Amenity, RegExp][] = [
   ['fitness', /фитнес|\bfitness\b|\bgym\b/i],
 ]
 
-function localSearch(message: string, text: typeof texts[Language], hotels: readonly Hotel[]) {
+function fallbackFilters(message: string, cities: readonly City[]): SearchQuery | undefined {
   const subject = message.toLocaleLowerCase()
-  const city = hotels.find(hotel => {
+  const city = cities.find(hotel => {
     const stem = hotel.cityRu.toLocaleLowerCase().replace(/[аяеи]$/, '')
     return subject.includes(stem) || subject.includes(hotel.cityEn.toLocaleLowerCase())
   })?.city
@@ -58,15 +59,13 @@ function localSearch(message: string, text: typeof texts[Language], hotels: read
   const resort = /курорт|\bresort\b/i.test(subject)
 
   if (!city && maxPrice === undefined && amenities.length === 0 && !resort) {
-    return { reply: text.refine, hotelIds: [] }
+    return undefined
   }
-
-  const results = searchHotels(hotels, { ...initialFilters, maxPrice, amenities, types: resort ? ['resort'] : [] }, city).slice(0, 5)
-  return { reply: results.length === 0 ? text.empty : text.found, hotelIds: results.map(hotel => hotel.id) }
+  return { maxPrice, amenities, types: resort ? ['resort'] : [], destination: city }
 }
 
-export function AiAgent({ language, hotelUrl, search, close, hotels }: {
-  hotels: Hotel[]
+export function AiAgent({ language, hotelUrl, search, close, cities }: {
+  cities: City[]
   language: Language
   hotelUrl: (id: string) => string
   search: string
@@ -75,13 +74,17 @@ export function AiAgent({ language, hotelUrl, search, close, hotels }: {
   const currency = useCurrency()
   const text = texts[language]
   const [message, setMessage] = useState('')
-  const [response, setResponse] = useState<{ reply: string, hotelIds: string[], mode: 'gigachat' | 'catalogue', missingKey?: boolean }>()
+  const [response, setResponse] = useState<{ reply: string, hotelIds?: string[], fallback?: SearchQuery, mode: 'gigachat' | 'catalogue', missingKey?: boolean }>()
   const [submit, { isLoading }] = useSearchWithAiAgentMutation()
   const input = useRef<HTMLTextAreaElement>(null)
 
   useEffect(() => { input.current?.focus() }, [])
 
-  const matches = response?.hotelIds.filter(id => hotels.some(h => h.id === id)) ?? []
+  const ids = response?.hotelIds
+  const { currentData, isFetching, isError } = useSearchHotelsQuery({
+    ...readStay(new URLSearchParams(search)), ...response?.fallback, ids, limit: 5,
+  }, { skip: !ids?.length && !response?.fallback })
+  const matches = currentData?.items ?? []
 
   async function searchHotelsWithAssistant(event: React.FormEvent) {
     event.preventDefault()
@@ -95,7 +98,8 @@ export function AiAgent({ language, hotelUrl, search, close, hotels }: {
       const missingKey = typeof error === 'object' && error !== null && 'data' in error
         && typeof error.data === 'object' && error.data !== null && 'error' in error.data
         && error.data.error === 'gigachat_not_configured'
-      setResponse({ ...localSearch(question, text, hotels), mode: 'catalogue', missingKey })
+      const fallback = fallbackFilters(question, cities)
+      setResponse({ fallback, reply: fallback ? text.found : text.refine, mode: 'catalogue', missingKey })
     }
   }
 
@@ -120,11 +124,12 @@ export function AiAgent({ language, hotelUrl, search, close, hotels }: {
         <div className="aura-ai-agent-reply" role="status">
           <strong>{response.mode === 'gigachat' ? text.powered : text.catalogue}</strong>
           {response.mode === 'catalogue' && <p className="aura-muted">{response.missingKey ? text.noKey : text.offline}</p>}
-          <p>{response.hotelIds.length && !matches.length ? text.empty : response.reply}</p>
+          <p>{isFetching ? text.sending : isError ? (language === 'ru' ? 'Не удалось загрузить отели.' : 'Unable to load hotels.')
+            : (ids?.length || response.fallback) && !matches.length ? text.empty : response.reply}</p>
           {matches.length > 0 && (
-            <ul>{matches.map(id => {
-              const hotel = hotels.find(entry => entry.id === id)
-              return hotel && (
+            <ul>{matches.map(hotel => {
+              const id = hotel.id
+              return (
                 <li key={id}><Link to={{ pathname: hotelUrl(id), search }}>{hotel.name}</Link>
                   <span>{language === 'ru' ? hotel.cityRu : hotel.cityEn} · {formatMoney(hotel.price, language, currency)} {text.perNight}</span>
                 </li>

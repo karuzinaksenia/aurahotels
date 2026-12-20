@@ -51,6 +51,15 @@ test('the agent uses GigaChat tool arguments to select hotels in the catalogue',
   assert.equal(fetchMock.mock.callCount(), 2)
 })
 
+test('the agent finds a hotel by name without sending the whole catalogue to the model', async t => {
+  const mock = mockGigaChat(t, JSON.stringify({ intent: 'search', hotelId: 'Ritz Paris' }))
+  const { status, body } = await requestAssistant('Ritz Paris')
+  assert.equal(status, 200)
+  assert.deepEqual(body.hotelIds, ['ritz-paris'])
+  const prompt = mock.mock.calls.at(-1).arguments[1].body
+  assert.ok(!prompt.includes('capella-sydney'))
+})
+
 test('invalid model output prompts for clarification', async (t) => {
   mockGigaChat(t, '{"intent":"search","minPrice":160000,"maxPrice":100}')
   const { status, body } = await requestAssistant('Посоветуй отель')

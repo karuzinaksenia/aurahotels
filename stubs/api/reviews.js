@@ -62,6 +62,7 @@ router.post('/accounts/hotels/:hotelId/reviews', async (request, response) => {
     const review = { ...parsed.data, hotelId, createdAt: new Date().toISOString() }
     await stays.save({ ...b, reviewId: review.id })
     await reviews.save(review)
+    await require('./catalogue-index').recordRating(hotelId, review.rating)
     return { code: 201, review }
   })
   response.status(result.code).json(result.review ?? { error: result.error })

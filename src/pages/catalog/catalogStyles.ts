@@ -85,6 +85,9 @@ export const catalogFilterStyles = `
   }
   .aura-checks label { display: flex; align-items: center; gap: .55rem; margin: .4rem 0; font-size: .9rem; }
   .aura-result-count { margin: 0 0 .65rem; }
+  .aura-pages { display: flex; justify-content: center; gap: .75rem; margin-top: 2rem; }
+  .aura-pages button { min-width: 7rem; }
+  .aura-pages button:disabled { opacity: .48; cursor: default; }
   .aura-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
   .aura-no-results { padding: 1.4rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
   .aura-card { min-width: 0; min-height: 100%; display: flex; flex-direction: column; border: 1px solid var(--line); background: var(--surface); border-radius: var(--radius); overflow: clip; }

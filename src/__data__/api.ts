@@ -1,3 +1,5 @@
+import { searchParams } from '../aura-filter'
+import type { City, HotelCard, SearchPage, SearchQuery, SearchOptions } from '../aura-filter'
 import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react'
 import type { Hotel, Language, Room } from '../aura-catalog'
 import type { Booking, Stay, Status } from '../aura-booking-data'
@@ -52,11 +54,19 @@ interface GenerateImageRequest {
 
 const apiBase = getAuraConfig('api') || '/api'
 const apiOrigin = new URL(apiBase, window.location.origin).origin
-const photoUrl = (url: string) => url.startsWith('/') ? apiOrigin + url : url
+const localPhotos = require.context('../assets/hotels', true, /\.(?:jpg|webp|avif)$/)
+function photoUrl(id: string, path: string) {
+  if (path.startsWith('/')) return apiOrigin + path
+  if (path.startsWith('https://')) return path
+  return localPhotos('./' + id + '/' + path) as string
+}
+function cover<T extends HotelCard>(hotel: T) {
+  return { ...hotel, photo: photoUrl(hotel.id, hotel.photo) }
+}
 export const sessions = createSessionFetch(new URL(apiBase, window.location.origin))
 export const api = createApi({
   baseQuery: fetchBaseQuery({ baseUrl: apiBase, fetchFn: sessions.fetch, credentials: 'include', timeout: apiOrigin === window.location.origin ? 30000 : 100000 }),
-  tagTypes: ['Inventory', 'Availability', 'Report', 'Account', 'Bookings', 'AddedHotels', 'AdminSession', 'Support', 'AdminSupport', 'Reviews', 'HotelRatings', 'AdminReviews'],
+  tagTypes: ['Inventory', 'Availability', 'Report', 'Account', 'Bookings', 'AdminSession', 'Support', 'AdminSupport', 'Reviews', 'HotelRatings', 'AdminReviews'],
   endpoints: (builder) => ({
     generateImage: builder.mutation<GenerateImageResponse, GenerateImageRequest>({
       query: (body) => ({
@@ -84,7 +94,7 @@ export const api = createApi({
     inventory: builder.query<Inventory[], void>({
       query: () => '/hotels/inventory', providesTags: ['Inventory'],
     }),
-    availability: builder.query<Record<string, Record<string, number>>, Pick<Stay, 'checkIn' | 'checkOut'>>({
+    availability: builder.query<Record<string, Record<string, number>>, Pick<Stay, 'checkIn' | 'checkOut'> & { hotelId: string }>({
       query: params => ({ url: '/availability', params }), providesTags: ['Availability'],
     }),
     report: builder.query<Report, void>({
@@ -117,11 +127,27 @@ export const api = createApi({
     logout: builder.mutation<null, void>({
       query: () => ({ url: '/accounts/logout', method: 'POST' }),
     }),
-    addedHotels: builder.query<Hotel[], void>({
-      query: () => '/hotels/added', providesTags: ['AddedHotels'],
-      transformResponse: (hotels: Hotel[]) => hotels.map(hotel => ({
-        ...hotel, photo: photoUrl(hotel.photo), gallery: hotel.gallery?.map(photoUrl),
-      })),
+    searchHotels: builder.query<SearchPage, SearchQuery>({
+      query: request => '/hotels/search?' + searchParams(request),
+      transformResponse: (page: SearchPage) => ({ ...page, items: page.items.map(cover) }),
+      providesTags: ['Inventory', 'Availability', 'HotelRatings'], keepUnusedDataFor: 15,
+    }),
+    cities: builder.query<City[], string>({
+      query: prefix => '/hotels/cities?prefix=' + encodeURIComponent(prefix), keepUnusedDataFor: 15,
+    }),
+    searchOptions: builder.query<SearchOptions, void>({
+      query: () => '/hotels/options', providesTags: ['Inventory'],
+    }),
+    hotelCards: builder.query<HotelCard[], readonly string[]>({
+      query: ids => '/hotels/cards?ids=' + encodeURIComponent(ids.join(',')),
+      transformResponse: (cards: HotelCard[]) => cards.map(cover), providesTags: ['Inventory'],
+    }),
+    hotelDetails: builder.query<Hotel, string>({
+      query: id => '/hotels/details/' + encodeURIComponent(id),
+      transformResponse: (hotel: Hotel) => ({
+        ...cover(hotel), gallery: hotel.gallery?.map(photo => photoUrl(hotel.id, photo)),
+      }),
+      providesTags: ['Inventory', 'HotelRatings'],
     }),
     adminSession: builder.query<AdminSession, void>({
       query: () => '/admin/session', providesTags: ['AdminSession'], keepUnusedDataFor: 0,
@@ -134,7 +160,7 @@ export const api = createApi({
     }),
     addHotel: builder.mutation<Hotel, NewHotel>({
       query: body => ({ url: '/admin/hotels', method: 'POST', body }),
-      invalidatesTags: (result, error) => result ? ['AddedHotels', 'Inventory', 'Report', 'Availability'] : error?.status === 401 ? ['AdminSession'] : [],
+      invalidatesTags: (result, error) => result ? ['Inventory', 'Report', 'Availability'] : error?.status === 401 ? ['AdminSession'] : [],
     }),
     support: builder.query<Ticket | null, void>({ query: () => '/support', providesTags: ['Support'] }),
     sendSupport: builder.mutation<Ticket, { id: string, text: string, language: Language }>({
@@ -162,9 +188,6 @@ export const api = createApi({
     hotelReviews: builder.query<Review[], string>({
       query: id => '/hotels/' + encodeURIComponent(id) + '/reviews', providesTags: (_result, _error, id) => [{ type: 'Reviews', id }],
     }),
-    hotelRatings: builder.query<Record<string, { rating: number, reviewCount: number }>, void>({
-      query: () => '/hotels/ratings', providesTags: ['HotelRatings'],
-    }),
     postReview: builder.mutation<Review, { hotelId: string, bookingId: string, review: ReviewInput }>({
       query: ({ hotelId, review, bookingId }) => ({ url: '/accounts/hotels/' + encodeURIComponent(hotelId) + '/reviews', method: 'POST', body: { ...review, bookingId } }),
       invalidatesTags: (_result, _error, { hotelId }) => [{ type: 'Reviews', id: hotelId }, 'HotelRatings', 'AdminReviews', 'Bookings'],
@@ -184,7 +207,8 @@ export const {
   useGenerateImageMutation, useSearchWithAiAgentMutation,
   useUpdateProfileMutation, useSetFavoriteMutation, useImportFavoritesMutation, useBookingsQuery, useBookMutation, useCancelMutation,
   useSessionQuery, useLoginMutation, useRegisterMutation, useLogoutMutation,
-  useAddedHotelsQuery, useAdminSessionQuery, useAdminLoginMutation, useAdminLogoutMutation, useAddHotelMutation,
+  useCitiesQuery, useSearchHotelsQuery, useSearchOptionsQuery, useHotelCardsQuery, useHotelDetailsQuery,
+  useAdminSessionQuery, useAdminLoginMutation, useAdminLogoutMutation, useAddHotelMutation,
   useSupportQuery, useSendSupportMutation, useHandoffSupportMutation, useAdminSupportQuery, useReplySupportMutation, useCloseSupportMutation,
-  useSummarizeReviewsMutation, useHotelReviewsQuery, useHotelRatingsQuery, usePostReviewMutation, useAdminReviewsQuery, useReplyReviewMutation,
+  useSummarizeReviewsMutation, useHotelReviewsQuery, usePostReviewMutation, useAdminReviewsQuery, useReplyReviewMutation,
 } = api

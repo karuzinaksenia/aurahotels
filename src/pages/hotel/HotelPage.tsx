@@ -6,7 +6,7 @@ import { BookingForm } from '../../aura-bookings'
 import { amenityNames } from '../../aura-catalog'
 import type { Language, Text } from '../../aura-catalog'
 import { useCurrency } from '../../aura-currency'
-import { useCatalogue } from '../../aura-live-catalog'
+import { useHotelDetailsQuery } from '../../__data__/api'
 import { formatMoney } from '../../aura-money'
 import { FavoriteHeart } from '../../shared/FavoriteHeart'
 import { accountCopy } from '../../shared/accountCopy'
@@ -26,8 +26,7 @@ export function HotelPage({ language, labels, user }: {
   const location = useLocation()
   const { id } = useParams()
   const [params] = useSearchParams()
-  const { entries, isLoading } = useCatalogue()
-  const item = entries.find(entry => entry.id === id)
+  const { currentData: item, isFetching: isLoading, error } = useHotelDetailsQuery(id || '', { skip: !id, refetchOnMountOrArgChange: true, pollingInterval: 30000 })
 
   function signInForRoom(roomId?: string) {
     const next = new URLSearchParams(params)
@@ -83,7 +82,7 @@ export function HotelPage({ language, labels, user }: {
             </div>
           </div>
         </>
-      ) : isLoading ? <p role="status">{account.loading}</p> : <h1>{labels.notFound}</h1>}
+      ) : isLoading ? <p role="status">{account.loading}</p> : <h1>{error && !('status' in error && error.status === 404) ? account.error : labels.notFound}</h1>}
     </section>
   )
 }

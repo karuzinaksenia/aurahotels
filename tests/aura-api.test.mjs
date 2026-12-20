@@ -49,6 +49,68 @@ function device() {
   }
 }
 
+test('catalogue pages are bounded, stable on ties and cover every hotel once for all sorts', async () => {
+  const request = device()
+  const catalogue = await require('../stubs/api/catalogue-source').readCatalogue()
+  const first = await request('/hotels/search', 200)
+  assert.equal(first.items.length, 12)
+  assert.ok(first.nextCursor)
+  assert.ok(first.items.every(h => h.photo && h.matchingRoomId && !h.rooms && !h.gallery && !h.amenities))
+  const detail = await request('/hotels/details/' + first.items[0].id, 200)
+  assert.ok(detail.rooms.length && detail.gallery.length)
+  const options = await request('/hotels/options', 200)
+  assert.ok(options.cities.length <= 64 && options.countries.includes('FR'))
+  assert.ok((await request('/hotels/cities?prefix=Пар', 200)).some(c => c.city === 'paris'))
+  assert.ok(options.cities.some(c => c.city === 'paris' && !c.rooms && !c.photo))
+  assert.ok(options.priceLimit >= Math.max(...catalogue.flatMap(h => h.rooms.map(r => r.price))))
+  for (const [sort, key] of Object.entries({
+    recommended: h => catalogue.findIndex(item => item.id === h.id),
+    cheapFirst: h => h.price, expensiveFirst: h => -h.price, bestRated: h => -h.rating, closest: h => h.distance ?? Infinity,
+  })) {
+    const found = []
+    let cursor = ''
+    do {
+      const page = await request('/hotels/search?sort=' + sort + '&limit=7' + (cursor ? '&cursor=' + cursor : ''), 200)
+      assert.ok(page.items.length > 0 && page.items.length <= 7)
+      found.push(...page.items)
+      assert.ok(found.length <= catalogue.length)
+      cursor = page.nextCursor
+    } while (cursor)
+    assert.deepEqual(new Set(found.map(h => h.id)), new Set(catalogue.map(h => h.id)))
+    assert.ok(found.every((item,i) => !i || key(found[i-1]) <= key(item)), sort)
+  }
+  for (const param of ['limit=0','limit=25','limit=2.5','sort=bad','types=foo','stars=6','amenities=invalid','guests=0',
+    'minPrice=11&maxPrice=10','checkIn=2099-01-03','checkOut=2099-01-02','cursor=bad','destination=paris&cursor='+first.nextCursor]) {
+    await request('/hotels/search?' + param, 400)
+  }
+})
+
+test('SQL search matches the original filters including country, capacity and cheapest matching room', async () => {
+  const request = device()
+  const { searchHotels } = await import('./reference-filter.mjs')
+  const { searchParams, initialFilters } = await import('../src/aura-filter.ts')
+  const catalogue = (await require('../stubs/api/catalogue-source').readCatalogue()).map(h => ({ ...h, rating: h.catalogueRating ?? 0 }))
+  for (const q of [
+    { destination: 'Париж', guests: 2, amenities: ['spa','pool'], stars: [4,5], minRating: 4.5, maxPrice: 160000 },
+    { destination: 'country:AU', types: ['hotel','resort'], minPrice: 50000, guests: 3 },
+    { destination: 'Найроби', maxDistance: 1 }, { destination: 'London', guests: 1 },
+    { minPrice: 60000, maxPrice: 180000, guests: 3, maxDistance: 4, amenities: ['wifi'] },
+  ]) {
+    const expected = searchHotels(catalogue, { ...initialFilters, ...q }, q.destination, q.guests)
+    const page = await request('/hotels/search?' + searchParams(q), 200)
+    const fields = h => [h.id,h.matchingRoomId,h.price]
+    assert.deepEqual(page.items.map(fields), expected.slice(0,12).map(fields))
+  }
+  const combination = await request('/hotels/search?sort=cheapFirst&guests=2&destination=country:FR&minRating=4&minPrice=1000.5&amenities=spa&checkIn=2099-01-03&checkOut=2099-01-06', 200)
+  assert.ok(combination.items.some(h => h.id === 'ritz-paris'))
+  const trip = 'ids=capella-sydney,ritz-paris,the-plaza&limit=2'
+  const first = await request('/hotels/search?' + trip, 200)
+  assert.deepEqual(first.items.map(h => h.id), ['capella-sydney','ritz-paris'])
+  const second = await request('/hotels/search?' + trip + '&cursor=' + first.nextCursor, 200)
+  assert.deepEqual(second.items.map(h => h.id), ['the-plaza'])
+  assert.equal(second.nextCursor, null)
+})
+
 test('migrates an existing JSON account and rejects duplicate email', { skip: !!pg }, async () => {
   const client = device()
   const old = await client('/accounts/login', 200, { ...guest, email: 'old@example.org' })
@@ -156,6 +218,8 @@ test('hotel photos, ratings, support and admin replies survive restart', async t
     description: name, type: 'hotel', distance: 1, rooms: [{ name, price: 1800, maxGuests: 2, amenities: [] }], photo,
   })
   const path = '/hotels/' + hotel.id + '/reviews'
+  const byCity = await visitor('/hotels/search?destination=kazan&maxPrice=1800&stars=4', 200)
+  assert.ok(byCity.items.some(h => h.id === hotel.id && h.price === 1800))
   const summary = path + '/summary'
   assert.equal((await visitor(summary, 200, { language: 'ru' })).count, 0)
   await visitor(summary, 400, { language: 'ru', reviews: ['forged'] })
@@ -197,6 +261,7 @@ test('hotel photos, ratings, support and admin replies survive restart', async t
   assert.equal(image.headers.get('content-type'), 'image/jpeg')
   assert.equal(Buffer.from(await image.arrayBuffer()).toString('base64'), photo.split(',')[1])
   assert.equal((await visitor('/hotels/ratings', 200))[hotel.id].rating, 5)
+  assert.equal((await visitor('/hotels/search?ids=' + hotel.id + '&minRating=5', 200)).items[0].rating, 5)
   assert.equal((await visitor(path, 200))[0].reply.text, 'Спасибо')
   assert.equal((await visitor('/support', 200)).messages.at(-1).text, 'Здравствуйте')
   assert.equal(await device()('/support', 200), null)
@@ -299,6 +364,10 @@ test('one room, simultaneous guests, same-day turnover, changes and rejections',
   const index = results.findIndex(r => r.status === 'pending')
   const active = results[index]
   const available = async () => (await a('/availability?checkIn=' + d(3) + '&checkOut=' + d(5), 200))[hotel.id][room.id]
+  const matching = async (from, to) => (await a('/hotels/search?ids=' + hotel.id + '&maxPrice=' + room.price +
+    '&checkIn=' + d(from) + '&checkOut=' + d(to), 200)).items.length
+  assert.equal(await matching(3,5), 0)
+  assert.equal(await matching(5,6), 1)
   assert.equal(await available(), 0)
   await [a,b][index]('/accounts/bookings', 409, { ...stay, id: active.id, guests: 1 })
   await b('/accounts/bookings', 201, { ...stay, id: randomUUID(), checkIn: d(5), checkOut: d(7) })
@@ -307,10 +376,12 @@ test('one room, simultaneous guests, same-day turnover, changes and rejections',
   assert.ok(report.bookings.find(r => r.id === active.id).email)
   await staff('/admin/bookings/' + active.id, 200, { status: 'rejected' })
   assert.equal(await available(), 1)
+  assert.equal(await matching(3,5), 1)
   hotel.revision++
   room.closed = true
   await staff(edit, 200, hotel, 'PUT')
   assert.equal((await request(a)).error, 'sold_out')
+  assert.equal(await matching(3,5), 0)
   room.closed = false
   hotel.revision++
   room.price += 100

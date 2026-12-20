@@ -1,7 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { LuPause, LuPlay, LuArrowUpRight, LuChevronLeft, LuChevronRight } from 'react-icons/lu'
-import { hotels } from '../../aura-catalog'
+import { useHotelCardsQuery } from '../../__data__/api'
+import type { HotelCard } from '../../aura-filter'
 import type { Language, Text } from '../../aura-catalog'
 import { useCurrency } from '../../aura-currency'
 import { formatMoney } from '../../aura-money'
@@ -21,8 +22,7 @@ import sunset from '../../assets/premium/scene-2.jpg'
 import plaza from '../../assets/premium/scene-3.jpg'
 import city from '../../assets/premium/scene-4.jpg'
 
-const featuredHotels = ['the-plaza', 'ritz-paris', 'ritz-london', 'fullerton-bay']
-  .flatMap(id => hotels.filter(hotel => hotel.id === id))
+const featuredIds = ['the-plaza', 'ritz-paris', 'ritz-london', 'fullerton-bay']
 
 const slides = [villa, island, sunset, plaza, city]
 const sources = { mobile, wide }
@@ -127,11 +127,12 @@ function Scenery({ language }: { language: Language }) {
   )
 }
 
-function FeaturedHotels({ language, labels }: { language: Language, labels: Text }) {
+function FeaturedHotels({ language, labels, featuredHotels }: { language: Language, labels: Text, featuredHotels: HotelCard[] }) {
   const currency = useCurrency()
   const [active, setActive] = useState(0)
   const start = useRef<number | null>(null)
   const item = featuredHotels[active]
+  if (!item) return null
   const ru = language === 'ru'
 
   function move(direction: number) {
@@ -196,7 +197,8 @@ function FeaturedHotels({ language, labels }: { language: Language, labels: Text
 }
 
 export function HomePage({ language, labels }: { language: Language, labels: Text }) {
-  const root = useHomeMotion()
+  const { data: featuredHotels = [] } = useHotelCardsQuery(featuredIds)
+  const root = useHomeMotion(featuredHotels.length > 0)
   return (
     <div className="aura-home" ref={root}>
       <div className="aura-welcome">
@@ -204,7 +206,7 @@ export function HomePage({ language, labels }: { language: Language, labels: Tex
         <StaySearch language={language} labels={labels} home />
       </div>
       <Scenery language={language} />
-      <FeaturedHotels language={language} labels={labels} />
+      <FeaturedHotels featuredHotels={featuredHotels} language={language} labels={labels} />
       <Continents language={language} labels={labels} />
       <TripIdeas language={language} catalogUrl={catalogUrl} />
     </div>
