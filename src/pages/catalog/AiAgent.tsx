@@ -2,7 +2,8 @@ import React, { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { LuSparkles, LuX } from 'react-icons/lu'
 
-import { useSearchWithAiAgentMutation, useSearchHotelsQuery } from '../../__data__/api'
+import { supportCopy } from '../../shared/supportCopy'
+import { isDisabled, useSearchWithAiAgentMutation, useSearchHotelsQuery } from '../../__data__/api'
 import type { Amenity, Language } from '../../aura-catalog'
 import { useCurrency } from '../../aura-currency'
 import { formatMoney } from '../../aura-money'
@@ -75,7 +76,7 @@ export function AiAgent({ language, hotelUrl, search, close, cities }: {
   const text = texts[language]
   const [message, setMessage] = useState('')
   const [response, setResponse] = useState<{ reply: string, hotelIds?: string[], fallback?: SearchQuery, mode: 'gigachat' | 'catalogue', missingKey?: boolean }>()
-  const [submit, { isLoading }] = useSearchWithAiAgentMutation()
+  const [submit, { isLoading, error: submitError }] = useSearchWithAiAgentMutation()
   const input = useRef<HTMLTextAreaElement>(null)
 
   useEffect(() => { input.current?.focus() }, [])
@@ -95,6 +96,7 @@ export function AiAgent({ language, hotelUrl, search, close, cities }: {
     try {
       setResponse(await submit({ message: question, language }).unwrap())
     } catch (error) {
+      if (isDisabled(error)) return
       const missingKey = typeof error === 'object' && error !== null && 'data' in error
         && typeof error.data === 'object' && error.data !== null && 'error' in error.data
         && error.data.error === 'gigachat_not_configured'
@@ -103,6 +105,7 @@ export function AiAgent({ language, hotelUrl, search, close, cities }: {
     }
   }
 
+  if (isDisabled(submitError)) return <p role="status">{supportCopy[language].unavailable}</p>
   return (
     <section className="aura-ai-agent" id="aura-ai-agent" aria-labelledby="aura-ai-agent-title">
       <div className="aura-ai-agent-head">

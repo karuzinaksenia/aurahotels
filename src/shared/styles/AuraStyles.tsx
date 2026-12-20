@@ -124,11 +124,11 @@ const styles = css`
     width: min(20rem, calc(100vw - 2rem)); overflow: hidden; border: 1px solid var(--line);
     border-radius: var(--radius); background: var(--surface); box-shadow: 0 .7rem 2rem rgb(23 17 12 / 18%);
   }
-  .aura-support-menu a {
+  .aura-support-menu > span, .aura-support-menu a {
     display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .35rem .7rem;
     align-items: center; padding: .8rem 1rem; color: var(--accent); font-weight: 650;
   }
-  .aura-support-menu a + a { border-top: 1px solid var(--line); }
+  .aura-support-menu > * + a { border-top: 1px solid var(--line); }
   .aura-support-menu a:hover { background: var(--accent-bg); text-decoration: none; }
   .aura-support-menu a:focus-visible { outline-offset: -3px; }
   .aura-support-menu small { grid-column: 1 / -1; color: var(--muted); font-weight: 500; }

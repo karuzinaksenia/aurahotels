@@ -37,6 +37,7 @@ async function check() {
   }
   const health = await json('health')
   assert.equal(health.status, 'ok')
+  assert.deepEqual((await json('features')).policy, health.policy, 'Обновите API и проверьте настройки BroJS')
   if (base.hostname.endsWith('.onrender.com')) {
     assert.equal(health.database, 'postgres')
     assert.equal(health.policySource, 'brojs', 'API не получил текущую конфигурацию BroJS')

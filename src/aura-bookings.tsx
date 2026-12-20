@@ -1,6 +1,6 @@
 import { StayDates } from './shared/search/StayDates'
 import { hotelUrl, catalogUrl as catalogPath } from './shared/routes'
-import { features } from './__data__/brojs'
+import { useFeatures } from './__data__/features'
 import React, { useEffect, useId, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useCurrency } from './aura-currency'
@@ -71,6 +71,7 @@ export function BookingForm({
   bookingsUrl: string,
   loyalty: Loyalty,
 }) {
+  const features = useFeatures()
   const text = labels[language]
   const currency = useCurrency()
   const formId = useId()
@@ -110,7 +111,7 @@ export function BookingForm({
   const [book, bookingState] = useBookMutation()
   const [redeem, setRedeem] = useState(false)
   const [requestId] = useState(() => crypto.randomUUID())
-  const discount = loyalty?.discount ?? 0
+  const discount = features.loyaltyProgram ? loyalty?.discount ?? 0 : 0
   const subtotal = Math.round(total * (100 - discount) / 100)
   const available = features.birthdayBonus ? Math.min(loyalty?.points ?? 0, subtotal) : 0
   const points = redeem ? available : 0
@@ -224,6 +225,7 @@ export function BookingForm({
 }
 
 export function BookingList({ language, catalogUrl, accountId, today }: { language: Language, catalogUrl: string, accountId: string, today: string }) {
+  const features = useFeatures()
   const text = labels[language]
   const currency = useCurrency()
   const { data = [], isError, isLoading } = useBookingsQuery(accountId, { pollingInterval: 30000, refetchOnFocus: true })

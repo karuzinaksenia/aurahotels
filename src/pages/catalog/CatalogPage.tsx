@@ -1,3 +1,4 @@
+import { supportCopy } from '../../shared/supportCopy'
 import { useSearchHotelsQuery, useSearchOptionsQuery } from '../../__data__/api'
 import React, { useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
@@ -73,6 +74,9 @@ export function CatalogPage({ language, labels, aiEnabled }: { language: Languag
   }, [filters])
   const [filtersOpen, setFiltersOpen] = useState(false)
   const [agentOpen, setAgentOpen] = useState(false)
+  useEffect(() => {
+    if (!aiEnabled) setAgentOpen(false)
+  }, [aiEnabled])
   const agentButton = useRef<HTMLButtonElement>(null)
   const invalidPrice = filters.minPrice !== undefined && filters.maxPrice !== undefined && filters.minPrice > filters.maxPrice
   const trip = findCollection(params.get('trip'))
@@ -100,13 +104,13 @@ export function CatalogPage({ language, labels, aiEnabled }: { language: Languag
             aria-controls="aura-filters" onClick={() => setFiltersOpen(open => !open)}>
             <LuSlidersHorizontal aria-hidden="true" />{labels.filters}<LuChevronDown aria-hidden="true" />
           </button>
-          {aiEnabled && (
+          {aiEnabled ? (
             <button type="button" ref={agentButton} className="aura-button aura-ai-agent-trigger"
               aria-expanded={agentOpen} aria-controls={agentOpen ? 'aura-ai-agent' : undefined}
               onClick={() => setAgentOpen(open => !open)}>
               <LuSparkles aria-hidden="true" />{language === 'ru' ? 'ИИ-агент' : 'AI agent'}
             </button>
-          )}
+          ) : <span role="status" className="aura-muted">{supportCopy[language].unavailable}</span>}
         </div>
         <FilterPanel language={language} labels={labels} filters={filters} setFilters={setFilters} opened={filtersOpen} priceLimit={options?.priceLimit ?? 500000} distanceLimit={options?.distanceLimit ?? 30} />
         {aiEnabled && agentOpen && <AiAgent key={params.toString()} cities={options?.cities ?? []} language={language} hotelUrl={hotelUrl} search={params.toString()} close={closeAgent} />}

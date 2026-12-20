@@ -1,6 +1,7 @@
-import { features } from '../../__data__/brojs'
+import { useFeatures } from '../../__data__/features'
+import { supportCopy } from '../../shared/supportCopy'
 import React, { useEffect, useRef, useState } from 'react'
-import { useHandoffSupportMutation, useSendSupportMutation, useSupportQuery } from '../../__data__/api'
+import { isDisabled, useHandoffSupportMutation, useSendSupportMutation, useSupportQuery } from '../../__data__/api'
 import type { Ticket } from '../../__data__/api'
 import type { Language } from '../../aura-catalog'
 
@@ -39,14 +40,29 @@ export function ChatMessages({ messages, language }: { messages: Ticket['message
 }
 
 export function SupportPage({ language }: { language: Language }) {
+  const { chatAvailable } = useFeatures()
+  return chatAvailable ? <ActiveChat language={language} /> : <Unavailable language={language} />
+}
+
+function Unavailable({ language }: { language: Language }) {
+  return <section className="aura-section aura-support-section">
+    <div className="aura-account-panel">
+      <h1>{copy[language].title}</h1>
+      <p role="status">{supportCopy[language].unavailable}</p>
+    </div>
+  </section>
+}
+
+function ActiveChat({ language }: { language: Language }) {
   const t = copy[language]
-  const { data: ticket, isLoading, isError, refetch } = useSupportQuery(undefined, { pollingInterval: 3000, refetchOnMountOrArgChange: true })
+  const { data: ticket, isLoading, isError, error: loadError, refetch } = useSupportQuery(undefined, { pollingInterval: 3000, refetchOnMountOrArgChange: true })
   const [send, sendState] = useSendSupportMutation()
   const [handoff, handoffState] = useHandoffSupportMutation()
   const [text, setText] = useState('')
   const [error, setError] = useState(false)
   const draftId = useRef<string>()
   const status = ticket?.status
+  if ([loadError, sendState.error, handoffState.error].some(isDisabled)) return <Unavailable language={language} />
 
   async function submit(event: React.FormEvent) {
     event.preventDefault()
@@ -75,7 +91,7 @@ export function SupportPage({ language }: { language: Language }) {
     <section className="aura-section aura-support-section">
       <div className="aura-account-panel">
         <h1>{t.title}</h1>
-        {(!status || status === 'ai') && <p>{features.aiagent ? t.intro : language === 'ru' ? 'На сообщения ответит администратор.' : 'An administrator will reply to your messages.'}</p>}
+        {(!status || status === 'ai') && <p>{t.intro}</p>}
         {isLoading && <p role="status">{t.loading}</p>}
         {isError && <p role="alert">{t.failed} <button type="button" className="aura-quiet-button" onClick={refetch}>{t.retry}</button></p>}
         {ticket?.messages.length > 0 && <ChatMessages messages={ticket.messages} language={language} />}
@@ -92,7 +108,7 @@ export function SupportPage({ language }: { language: Language }) {
             <button type="submit" className="aura-button" disabled={isLoading || (isError && ticket === undefined) || sendState.isLoading || handoffState.isLoading}>
               {sendState.isLoading ? t.sending : t.send}
             </button>
-            {features.aiagent && (!status || status === 'ai') && <button type="button" className="aura-quiet-button" disabled={isLoading || (isError && ticket === undefined) || handoffState.isLoading} onClick={requestHuman}>{t.handoff}</button>}
+            {(!status || status === 'ai') && <button type="button" className="aura-quiet-button" disabled={isLoading || (isError && ticket === undefined) || handoffState.isLoading} onClick={requestHuman}>{t.handoff}</button>}
           </div>
         </form>
       </div>

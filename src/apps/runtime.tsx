@@ -4,6 +4,7 @@ import { BrowserRouter, useLocation } from 'react-router-dom'
 import { ChakraProvider } from '@chakra-ui/react'
 import { Provider } from 'react-redux'
 import { getHistory } from '@brojs/cli'
+import { FeatureProvider } from '../__data__/features'
 import { store } from '../__data__/store'
 import { Dashboard, type Pages } from '../dashboard'
 
@@ -25,7 +26,7 @@ export function application(pages: Partial<Pages>) {
       <BrowserRouter>
         <ChakraProvider>
           <Provider store={store}>
-            <Dashboard pages={routes} />
+            <FeatureProvider><Dashboard pages={routes} /></FeatureProvider>
           </Provider>
         </ChakraProvider>
       </BrowserRouter>

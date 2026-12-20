@@ -1,6 +1,7 @@
 import { ChoiceField } from '../../shared/ChoiceField'
 import { Management } from './Management'
-import { features } from '../../__data__/brojs'
+import { supportCopy } from '../../shared/supportCopy'
+import { useFeatures } from '../../__data__/features'
 import React, { useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { sessions, useAddHotelMutation, useAdminLoginMutation, useAdminLogoutMutation, useAdminSessionQuery } from '../../__data__/api'
@@ -33,6 +34,7 @@ function errorCode(error: unknown) {
 
 export function AdminPage({ language }: { language: Language }) {
   const ru = language === 'ru'
+  const features = useFeatures()
   const [section, setSection] = useState<'hotel' | 'support' | 'reviews' | 'reservations' | 'inventory' | 'analytics'>('reservations')
   const sections = { reservations: ru ? 'Бронирования' : 'Bookings', inventory: ru ? 'Номерной фонд' : 'Inventory',
     analytics: ru ? 'Аналитика' : 'Analytics', hotel: ru ? 'Добавить отель' : 'Add a hotel', support: ru ? 'Обращения' : 'Support requests', reviews: ru ? 'Отзывы' : 'Reviews' }
@@ -174,8 +176,9 @@ export function AdminPage({ language }: { language: Language }) {
             </nav>
             {(section === 'inventory' || section === 'reservations' || section === 'analytics') &&
               <Management section={section} language={language} />}
-            {section === 'support' && <AdminSupport language={language} />}
-            {section === 'reviews' && <AdminReviews language={language} />}
+            {section === 'support' && (features.supportChat ? <AdminSupport language={language} />
+              : <p role="status">{supportCopy[language].unavailable}</p>)}
+            {features.hotelReviews && section === 'reviews' && <AdminReviews language={language} />}
             <form className="aura-account-form" hidden={section !== 'hotel'} onSubmit={saveHotel}>
               <fieldset className="aura-admin-group">
                 <legend>{ru ? 'Об отеле' : 'Hotel details'}</legend>

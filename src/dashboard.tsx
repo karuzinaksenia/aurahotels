@@ -3,7 +3,8 @@ import { Link, matchPath, NavLink, Navigate, Route, Routes, useLocation, usePara
 import { LuChevronDown, LuMoon, LuSun } from 'react-icons/lu'
 
 import { useHotelDetailsQuery, useSessionQuery, useSetFavoriteMutation, useImportFavoritesMutation } from './__data__/api'
-import { getAuraConfig, features } from './__data__/brojs'
+import { getAuraConfig } from './__data__/brojs'
+import { useFeatures } from './__data__/features'
 import { copy } from './aura-catalog'
 import type { Language } from './aura-catalog'
 import { CurrencyContext } from './aura-currency'
@@ -37,6 +38,7 @@ function LegacyHotel() {
 export type Pages = { HomePage: typeof HomePage, CatalogPage: typeof CatalogPage, HotelPage: typeof HotelPage }
 
 export function Dashboard({ pages }: { pages: Pages }) {
+  const features = useFeatures()
   const { HomePage, CatalogPage, HotelPage } = pages
   const { pathname, hash, search } = useLocation()
   const currentHotelId = matchPath(hotelRoute, pathname)?.params.id
@@ -153,7 +155,7 @@ export function Dashboard({ pages }: { pages: Pages }) {
                 <ProfilePage language={language} base={base} user={user} favorites={favorites} onSessionChange={() => refetch().unwrap()} />
               ) : <Navigate to={loginUrl + '?' + new URLSearchParams({ next: profileUrl })} replace />} />
               <Route path={adminUrl} element={<AdminPage language={language} />} />
-              <Route path={supportUrl} element={features.supportChat ? <SupportPage language={language} /> : <Navigate to={faqUrl} replace />} />
+              <Route path={supportUrl} element={<SupportPage language={language} />} />
               <Route path={faqUrl} element={<FaqPage language={language} chatUrl={supportUrl} />} />
               <Route path={loginUrl} element={<LoginPage key={registerMode ? 'register' : 'login'} language={language} mode={registerMode ? 'register' : 'login'} base={base} onSessionChange={() => refetch().unwrap()} />} />
               <Route path={registerUrl} element={<Navigate to={{ pathname: loginUrl, search: legacyRegistration.toString() }} replace />} />
@@ -173,7 +175,7 @@ export function Dashboard({ pages }: { pages: Pages }) {
             <h3>{labels.contact}</h3>
             {email && <a href={'mailto:' + email}>{email}</a>}
             <p><Link to={adminUrl}>{adminLabel}</Link></p>
-            <p><Link to={features.supportChat ? supportUrl : faqUrl}>{features.supportChat ? supportLabel : faqLabel}</Link></p>
+            <p><Link to={features.chatAvailable ? supportUrl : faqUrl}>{features.chatAvailable ? supportLabel : faqLabel}</Link></p>
           </div>
         </div>
       </footer>

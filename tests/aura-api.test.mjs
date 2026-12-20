@@ -459,3 +459,53 @@ test('hotel galleries validate all photos before saving and preserve cover and o
   }
   for (const suffix of ['/0', '/4', '/x']) assert.equal((await fetch(new URL(restored.photo + suffix, url))).status, 404)
 })
+
+test('feature polling returns just the effective policy without HTTP caching', async () => {
+  const response = await fetch(url + '/features')
+  assert.equal(response.status, 200)
+  assert.equal(response.headers.get('cache-control'), 'no-store')
+  const { policy, ageMs } = await response.json()
+  assert.equal(ageMs, 0)
+  assert.deepEqual(policy, (await device()('/health', 200)).policy)
+  assert.equal(policy.chatAvailable, true)
+})
+
+test('published switches guard chat and the loyalty JSON reaches checkout over HTTP', async t => {
+  const previous = process.env.NODE_ENV
+  process.env.NODE_ENV = 'production'
+  t.after(() => {
+    if (previous === undefined) delete process.env.NODE_ENV
+    else process.env.NODE_ENV = previous
+  })
+  const original = globalThis.fetch
+  let reads = 0
+  t.mock.method(globalThis, 'fetch', (input, init) => {
+    if (input !== 'https://ift-1.brojs.ru/she-wolves') return original(input, init)
+    reads++
+    const on = { on: true, value: 'true' }
+    const features = { 'she-wolves': {
+      aiagent: { on: false, value: 'true' }, supportChat: on, booking: on, birthdayBonus: on,
+      loyaltyProgram: { on: true, value: '{"birthdayBonusAmount":300000,"birthdayDaysBefore":5,"birthdayDaysAfter":9}' },
+    } }
+    return new Response(`<script>fireapp({config:{"she-wolves.api":"/api"},features:${JSON.stringify(features)}})</script>`)
+  })
+  const client = device()
+  assert.equal((await client('/features', 200)).policy.chatAvailable, false)
+  for (const path of ['/support', '/support/messages', '/support/handoff', '/assistant']) {
+    assert.equal((await client(path, 403, path === '/support' ? undefined : {})).error, 'feature_disabled')
+  }
+  const user = await client('/accounts/register', 201, { ...guest, email: 'club-feature@example.org' })
+  await client('/accounts/profile', 200, { name: guest.name, city: '', birthday: '1997' + user.today.slice(4), avatar: '' }, 'PUT')
+  const { loyalty } = await client('/accounts/session', 200)
+  assert.deepEqual(loyalty.birthday, { amount: 300000, before: 5, after: 9 })
+  assert.equal(loyalty.points, 300000)
+  const day = offset => new Date(Date.parse(user.today) + offset * 86400000).toISOString().slice(0, 10)
+  const hotel = await client('/hotels/details/ritz-paris', 200)
+  const room = hotel.rooms.find(r => r.id === 'standard')
+  const stay = { id: randomUUID(), hotelId: hotel.id, roomId: room.id, checkIn: day(90), checkOut: day(94),
+    guests: 1, total: room.price * 4 - 300000, points: 300000 }
+  await client('/accounts/bookings', 409, { ...stay, points: 300001, total: stay.total - 1 })
+  await client('/accounts/bookings', 201, stay)
+  assert.equal((await client('/accounts/session', 200)).loyalty.points, 0)
+  assert.equal(reads, 1)
+})

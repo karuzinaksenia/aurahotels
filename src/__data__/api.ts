@@ -1,9 +1,10 @@
+import type { FeaturePolicy } from '../../stubs/api/feature-policy'
 import { searchParams } from '../aura-filter'
 import type { City, HotelCard, SearchPage, SearchQuery, SearchOptions } from '../aura-filter'
 import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react'
 import type { Hotel, Language, Room } from '../aura-catalog'
 import type { Booking, Stay, Status } from '../aura-booking-data'
-import { getAuraConfig } from './brojs'
+import { getAuraConfig, initialFeatures } from './brojs'
 import { createSessionFetch } from './sessionFetch'
 
 type AiAgentRequest = { message: string, language: Language }
@@ -52,6 +53,12 @@ interface GenerateImageRequest {
   imagesStyle: string
 }
 
+export function isDisabled(error: unknown) {
+  return typeof error === 'object' && error !== null && 'status' in error && error.status === 403
+    && 'data' in error && typeof error.data === 'object' && error.data !== null
+    && 'error' in error.data && error.data.error === 'feature_disabled'
+}
+
 const apiBase = getAuraConfig('api') || '/api'
 const apiOrigin = new URL(apiBase, window.location.origin).origin
 const localPhotos = require.context('../assets/hotels', true, /\.(?:jpg|webp|avif)$/)
@@ -66,8 +73,20 @@ function cover<T extends HotelCard>(hotel: T) {
 export const sessions = createSessionFetch(new URL(apiBase, window.location.origin))
 export const api = createApi({
   baseQuery: fetchBaseQuery({ baseUrl: apiBase, fetchFn: sessions.fetch, credentials: 'include', timeout: apiOrigin === window.location.origin ? 30000 : 100000 }),
-  tagTypes: ['Inventory', 'Availability', 'Report', 'Account', 'Bookings', 'AdminSession', 'Support', 'AdminSupport', 'Reviews', 'HotelRatings', 'AdminReviews'],
+  tagTypes: ['Policy', 'Inventory', 'Availability', 'Report', 'Account', 'Bookings', 'AdminSession', 'Support', 'AdminSupport', 'Reviews', 'HotelRatings', 'AdminReviews'],
   endpoints: (builder) => ({
+    features: builder.query<FeaturePolicy, void>({
+      query: () => '/features', providesTags: ['Policy'], keepUnusedDataFor: 0,
+      transformResponse: ({ policy, ageMs }: { policy: FeaturePolicy, ageMs: number }) => {
+        // A server snapshot older than this document must not reopen a disabled feature.
+        if (ageMs <= performance.now()) return policy
+        const safe = { ...policy }
+        for (const key of ['aiagent', 'supportChat', 'chatAvailable', 'booking', 'hotelReviews', 'loyaltyProgram', 'birthdayBonus'] as const) {
+          safe[key] = policy[key] && initialFeatures[key]
+        }
+        return safe
+      },
+    }),
     generateImage: builder.mutation<GenerateImageResponse, GenerateImageRequest>({
       query: (body) => ({
         url: '/generate-image',
@@ -162,7 +181,7 @@ export const api = createApi({
       query: body => ({ url: '/admin/hotels', method: 'POST', body }),
       invalidatesTags: (result, error) => result ? ['Inventory', 'Report', 'Availability'] : error?.status === 401 ? ['AdminSession'] : [],
     }),
-    support: builder.query<Ticket | null, void>({ query: () => '/support', providesTags: ['Support'] }),
+    support: builder.query<Ticket | null, void>({ query: () => '/support', providesTags: ['Support'], keepUnusedDataFor: 0 }),
     sendSupport: builder.mutation<Ticket, { id: string, text: string, language: Language }>({
       query: body => ({ url: '/support/messages', method: 'POST', body }),
       invalidatesTags: ['Support', 'AdminSupport'],
@@ -203,7 +222,7 @@ export const api = createApi({
 })
 
 export const {
-  useInventoryQuery, useAvailabilityQuery, useReportQuery, useTransitionMutation, useEditHotelMutation,
+  useFeaturesQuery, useInventoryQuery, useAvailabilityQuery, useReportQuery, useTransitionMutation, useEditHotelMutation,
   useGenerateImageMutation, useSearchWithAiAgentMutation,
   useUpdateProfileMutation, useSetFavoriteMutation, useImportFavoritesMutation, useBookingsQuery, useBookMutation, useCancelMutation,
   useSessionQuery, useLoginMutation, useRegisterMutation, useLogoutMutation,

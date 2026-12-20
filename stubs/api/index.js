@@ -22,6 +22,7 @@ router.use((req, res, next) => {
 })
 
 router.use(require('./stand-policy').applyPolicy)
+router.get('/features', (req, res) => res.json({ policy: req.policy, ageMs: req.policyAgeMs }))
 router.get('/health', async (req, res) => {
   await db.prepare('SELECT 1 FROM guests LIMIT 1').get()
   res.json({ status: 'ok', database: postgres ? 'postgres' : 'sqlite', aiConfigured: Boolean(gigaCredentials()), policySource: req.policySource, policy: req.policy })

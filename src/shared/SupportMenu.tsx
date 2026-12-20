@@ -1,4 +1,4 @@
-import { features } from '../__data__/brojs'
+import { useFeatures } from '../__data__/features'
 import React, { useEffect, useId, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { LuArrowRight } from 'react-icons/lu'
@@ -6,6 +6,7 @@ import type { Language } from '../aura-catalog'
 import { supportCopy } from './supportCopy'
 
 export function SupportMenu({ language, chatUrl, faqUrl }: { language: Language, chatUrl: string, faqUrl: string }) {
+  const features = useFeatures()
   const t = supportCopy[language]
   const id = useId()
   const control = useRef<HTMLDivElement>(null)
@@ -35,7 +36,8 @@ export function SupportMenu({ language, chatUrl, faqUrl }: { language: Language,
         <span aria-hidden="true">?</span>
       </button>
       <div id={id} className="aura-support-menu" hidden={!open}>
-        {features.supportChat && <Link to={chatUrl} onClick={() => setOpen(false)}><small>{t.feedback}</small><span>{t.chat}</span><LuArrowRight aria-hidden="true" /></Link>}
+        {features.chatAvailable ? <Link to={chatUrl} onClick={() => setOpen(false)}><small>{t.feedback}</small><span>{t.chat}</span><LuArrowRight aria-hidden="true" /></Link>
+          : <span role="status">{t.unavailable}</span>}
         <Link to={faqUrl} onClick={() => setOpen(false)}><small>{t.knowledge}</small><span>{t.faq}</span><LuArrowRight aria-hidden="true" /></Link>
       </div>
     </div>

@@ -1,7 +1,7 @@
 import React, { useId, useState } from 'react'
 import { LuChevronUp, LuSparkles } from 'react-icons/lu'
 import { useSummarizeReviewsMutation } from '../../__data__/api'
-import { features } from '../../__data__/brojs'
+import { useFeatures } from '../../__data__/features'
 import type { Language } from '../../aura-catalog'
 
 function sources(n: number, ru: boolean) {
@@ -13,6 +13,7 @@ function sources(n: number, ru: boolean) {
 type Props = { hotelId: string, count: number, language: Language, title: string }
 
 export function ReviewSummary({ hotelId, count, language, title }: Props) {
+  const features = useFeatures()
   const [summarize, { data, isLoading, isError }] = useSummarizeReviewsMutation()
   const [open, setOpen] = useState(false)
   const id = useId()
@@ -32,8 +33,8 @@ export function ReviewSummary({ hotelId, count, language, title }: Props) {
         {open && <LuChevronUp aria-hidden="true" />}
       </button>}
     </div>
-    <div id={id} hidden={!open} className="aura-digest" aria-live="polite">
-      {open && <>
+    <div id={id} hidden={!open || !features.aiagent} className="aura-digest" aria-live="polite">
+      {features.aiagent && open && <>
         {!count && <p>{ru ? 'Сводка появится после первого опубликованного отзыва.' : 'A summary will be available after the first published review.'}</p>}
         {isLoading && <p role="status">{ru ? 'GigaChat читает отзывы…' : 'GigaChat is reading the reviews…'}</p>}
         {isError && <>

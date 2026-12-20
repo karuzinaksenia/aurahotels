@@ -1,4 +1,4 @@
-import { features } from '../../__data__/brojs'
+import { useFeatures } from '../../__data__/features'
 import React from 'react'
 import { Link } from 'react-router-dom'
 import { LuArrowRight, LuChevronDown } from 'react-icons/lu'
@@ -27,8 +27,9 @@ const questions = {
 }
 
 export function FaqPage({ language, chatUrl }: { language: Language, chatUrl: string }) {
+  const features = useFeatures()
   const t = supportCopy[language]
-  const visible = [features.booking, true, true, features.booking, true, features.hotelReviews, features.supportChat]
+  const visible = [features.booking, true, true, features.booking, true, features.hotelReviews, features.chatAvailable]
   return (
     <section className="aura-section aura-support-section">
       <div className="aura-account-panel">
@@ -39,7 +40,7 @@ export function FaqPage({ language, chatUrl }: { language: Language, chatUrl: st
             <p>{answer}</p>
           </details>)}
         </div>
-        {features.supportChat && <Link className="aura-quiet-button aura-faq-chat" to={chatUrl}>{t.chat}<LuArrowRight aria-hidden="true" /></Link>}
+        {features.chatAvailable ? <Link className="aura-quiet-button aura-faq-chat" to={chatUrl}>{t.chat}<LuArrowRight aria-hidden="true" /></Link> : <p role="status">{t.unavailable}</p>}
       </div>
     </section>
   )

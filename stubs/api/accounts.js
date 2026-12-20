@@ -3,6 +3,7 @@ const { promisify } = require('node:util')
 const Router = require('./async-router')
 const { z } = require('zod')
 const { db, sessions, atomic, postgres } = require('./database')
+const { MAX_BONUS } = require('./feature-policy')
 const { today, membership } = require('./loyalty')
 const { getHotel } = require('./catalogue-index')
 
@@ -27,7 +28,7 @@ const profile = z.object({
 const stay = z.object({
   hotelId: z.string().min(1).max(128), roomId: z.string().min(1).max(128),
   checkIn: z.string().date(), checkOut: z.string().date(), guests: z.number().int().min(1).max(6),
-  points: z.number().int().min(0).max(100000), total: z.number().int().nonnegative(),
+  points: z.number().int().min(0).max(MAX_BONUS), total: z.number().int().nonnegative(),
   id: z.string().uuid(),
 })
 const invalid = res => res.status(400).json({ error: 'invalid' })

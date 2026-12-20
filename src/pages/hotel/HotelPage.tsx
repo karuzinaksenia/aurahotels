@@ -1,4 +1,4 @@
-import { features } from '../../__data__/brojs'
+import { useFeatures } from '../../__data__/features'
 import React from 'react'
 import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom'
 import type { Account } from '../../__data__/api'
@@ -21,6 +21,7 @@ export function HotelPage({ language, labels, user }: {
   labels: Text
   user: Account | null | undefined
 }) {
+  const features = useFeatures()
   const account = accountCopy[language]
   const currency = useCurrency()
   const location = useLocation()

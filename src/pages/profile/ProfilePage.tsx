@@ -1,4 +1,4 @@
-import { features } from '../../__data__/brojs'
+import { useFeatures } from '../../__data__/features'
 import { hotelUrl } from '../../shared/routes'
 import { MemberPanel } from './MemberPanel'
 import React, { useState } from 'react'
@@ -17,6 +17,7 @@ export function ProfilePage({ language, base, user, favorites, onSessionChange }
   favorites: string[]
   onSessionChange: SessionChange
 }) {
+  const features = useFeatures()
   const text = accountCopy[language]
   const [params, setParams] = useSearchParams()
   const navigate = useNavigate()
