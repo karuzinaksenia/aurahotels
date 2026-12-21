@@ -247,10 +247,10 @@ export function BookingForm({
           </div>
           <div className="aura-confirmation">
             <strong>{ru ? 'Оплата при заселении' : 'Pay at check-in'}</strong>
-            <small>{ru ? 'Подтверждение сразу после проверки наличия. Это учебная бронь внутри Aura Hotels. Системы отелей пока не подключены, деньги не списываются.'
+            <small>{ru ? 'Подтверждение сразу после проверки наличия. Это учебная бронь внутри Aura Hotels. Aura не передаёт брони отелям и не списывает деньги.'
               : 'Instant confirmation subject to availability. This is a demo booking in Aura Hotels. Hotel systems are not connected and there is no charge.'}</small>
-            <small>{ru ? 'Самостоятельная отмена до 14:00 мск за день до заезда. Позже — через администратора до заселения.'
-              : 'Cancel online by 14:00 Moscow time the day before arrival. After that, contact staff before check-in.'}</small>
+            <small>{ru ? 'Самостоятельная отмена до 14:00 мск за день до заезда. Позже отменить бронь через поддержку можно до начала дня заезда по Москве.'
+              : 'Cancel online by 14:00 Moscow time the day before arrival. After that, support can cancel until the arrival day begins in Moscow.'}</small>
           </div>
           {failure && <p className="aura-booking-error" role="alert">{failure} <Link to={bookingsUrl}>{text.bookings}</Link></p>}
           <button type="submit" className="aura-button" disabled={bookingState.isLoading || (validDates && (!left || availability.isError))}>{bookingState.isLoading ? (ru ? 'Бронируем…' : 'Booking…') : text.book}</button>
@@ -331,10 +331,10 @@ export function BookingList({ language, catalogUrl, accountId, today }: { langua
                 <div><dt>{text.total}</dt><dd>{formatMoney(booking.total, language, currency)}</dd></div>
               </dl>
               <Confirmation booking={booking} language={language} />
-              {booking.status === 'confirmed' && <p className="aura-muted">
+              {booking.status === 'confirmed' && booking.checkIn > today && <p className="aura-muted">
                 {booking.canCancel && booking.cancelUntil
                   ? (language === 'ru' ? 'Отмена до ' : 'Cancel by ') + booking.cancelUntil.slice(0, 10) + ' · 14:00 MSK'
-                  : language === 'ru' ? 'Для отмены до заселения свяжитесь с поддержкой.' : 'Contact support to cancel before arrival.'}
+                  : language === 'ru' ? 'До начала дня заезда по Москве отменить бронь можно через поддержку.' : 'Contact support to cancel before the arrival day begins in Moscow.'}
               </p>}
               {features.hotelReviews && booking.status === 'completed' && !booking.reviewId &&
                 <Link className="aura-quiet-button" to={hotelUrl(booking.hotelId) + '#reviews'}>{language === 'ru' ? 'Оставить отзыв' : 'Write a review'}</Link>}

@@ -31,16 +31,16 @@ function Club({ user, ru, policy }: { user: Account, ru: boolean, policy?: ClubP
         <p>{showGift && (ru ? '1 бонус = 1 ₽ · ' : '1 point = ₽1 · ')}{ru ? 'Скидка' : 'Discount'} {discount}%</p>
       </div>
       <div>
-        {next && <progress max={next} value={completed} aria-label={ru ? 'Завершённые поездки' : 'Completed stays'} />}
-        <p>{ru ? 'Завершено поездок' : 'Completed stays'} · {completed}{next ? ' / ' + next + ' → ' + (next === 3 ? 'Silver' : 'Gold') : ''}</p>
+        {next && <progress max={next} value={completed} aria-label={ru ? 'Завершённые бронирования' : 'Completed bookings'} />}
+        <p>{ru ? 'Завершено бронирований' : 'Completed bookings'} · {completed}{next ? ' / ' + next + ' → ' + (next === 3 ? 'Silver' : 'Gold') : ''}</p>
         {showGift && <p className="aura-club-gift"><LuGift aria-hidden="true" />
           {gift ? (ru ? 'Бонусы ко дню рождения · ' + amount : amount + ' birthday points') + ' · ' + date(gift.from) + ' – ' + date(gift.until)
             : ru ? 'Добавьте дату рождения для получения бонусов · ' + amount : 'Add your birthday to get ' + amount + ' birthday points'}
         </p>}
         <details>
           <summary>{ru ? 'Условия программы' : 'Club terms'}</summary>
-          <p>{ru ? 'Classic действует с регистрации. После 3 поездок Silver даёт скидку 5%, после 10 поездок Gold даёт 10%. Отменённые брони не учитываются.'
-            : 'Start with Classic. Silver gives 5% off after 3 completed stays, Gold gives 10% after 10. Cancellations do not count.'}</p>
+          <p>{ru ? 'Classic действует с регистрации. После 3 завершённых бронирований Silver даёт скидку 5%, после 10 — Gold даёт 10%. Бронь учитывается с даты выезда по Москве, если её не отменили.'
+            : 'Start with Classic. Silver gives 5% off after 3 completed bookings, Gold gives 10% after 10. Bookings count from the departure date (Moscow time) unless cancelled.'}</p>
           {showGift && <p>{ru ? 'Подарок действует в день рождения по Москве. Дней до праздника — ' + before + ', после — ' + after + '. Бонусы списываются после скидки. При отмене они возвращаются до конца этого срока.'
             : 'The gift includes your birthday, ' + before + ' days before and ' + after + ' days after, Moscow time. Redeem after discounts. Cancelled stays refund points within this period.'}</p>}
         </details>

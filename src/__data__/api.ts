@@ -21,7 +21,7 @@ export type Account = Profile & {
 export type Inventory = Pick<Hotel, 'id' | 'name' | 'city' | 'stars' | 'description' | 'price'> & {
   revision: number, rooms: Required<Room>[],
 }
-export type Reservation = Booking & { status: Status, name: string, email: string, actions: Status[] }
+export type Reservation = Booking & { status: Status, name: string, email: string, actions: 'cancelled'[] }
 export type Report = {
   date: string, guests: number, bookings: Reservation[],
   stats: { id: string, name: string, count: number, rooms: { id: string, stock: number, occupied: number, free: number }[] }[],
@@ -118,8 +118,8 @@ export const api = createApi({
     report: builder.query<Report, void>({
       query: () => '/admin/bookings', providesTags: ['Report'], keepUnusedDataFor: 0,
     }),
-    transition: builder.mutation<null, { id: string, status: Status }>({
-      query: ({ id, status }) => ({ url: '/admin/bookings/' + id, method: 'POST', body: { status } }),
+    adminCancelBooking: builder.mutation<null, string>({
+      query: id => ({ url: '/admin/bookings/' + id, method: 'POST', body: { status: 'cancelled' } }),
       invalidatesTags: ['Report', 'Bookings', 'Account', 'Availability'],
     }),
     editHotel: builder.mutation<unknown, Inventory>({
@@ -221,7 +221,7 @@ export const api = createApi({
 })
 
 export const {
-  useFeaturesQuery, useInventoryQuery, useAvailabilityQuery, useReportQuery, useTransitionMutation, useEditHotelMutation,
+  useFeaturesQuery, useInventoryQuery, useAvailabilityQuery, useReportQuery, useAdminCancelBookingMutation, useEditHotelMutation,
   useGenerateImageMutation, useSearchWithAiAgentMutation,
   useUpdateProfileMutation, useSetFavoriteMutation, useImportFavoritesMutation, useBookingsQuery, useBookMutation, useCancelMutation,
   useSessionQuery, useLoginMutation, useRegisterMutation, useLogoutMutation,

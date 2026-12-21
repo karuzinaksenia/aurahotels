@@ -175,8 +175,8 @@ function ReviewSection({ hotelId, language, accountId }: { hotelId: string, lang
         </ul>
       ) : <p className="aura-review-notice">{isLoading ? t.loading : isError ? t.readError : t.empty}</p>}
       {!bookingId ? <p className="aura-review-notice" role="status">{saved ? t.saved : language === 'ru'
-        ? 'Один отзыв за каждую завершённую поездку. Войдите в аккаунт гостя после выселения.'
-        : 'Sign in after checkout to post one review per completed stay.'}</p> :
+        ? 'С даты выезда по Москве можно оставить один отзыв за каждую завершённую бронь. Войдите в аккаунт гостя.'
+        : 'Sign in to post one review per completed booking from the departure date (Moscow time).'}</p> :
         <form className="aura-review-form"  onSubmit={submit}>
           <h3>{t.write}</h3>
           <div className="aura-review-fields">

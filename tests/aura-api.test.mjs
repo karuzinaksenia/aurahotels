@@ -242,16 +242,26 @@ test('hotel photos, ratings, support and admin replies survive restart', async t
   await change('confirmed', 409)
   await change('rejected', 409)
   await visitor('/accounts/bookings/' + bookingId + '/cancel', 409, {})
-  await change('checkedIn')
+  await change('checkedIn', 409)
   await change('completed', 409)
   await change('cancelled', 409)
-  await visitor(write, 403, draft)
-  t.mock.timers.enable({ apis: ['Date'], now: Date.parse(tomorrow + 'T00:01:00+03:00') })
+  const report = async () => (await staff('/admin/bookings', 200)).bookings.find(b => b.id === bookingId)
+  assert.deepEqual((await report()).actions, [])
+  const current = async () => (await visitor('/accounts/bookings', 200)).find(b => b.id === bookingId)
+  const midnight = Date.parse(tomorrow + 'T00:00:00+03:00')
+  t.mock.timers.enable({ apis: ['Date'], now: midnight - 1 })
+  assert.equal((await current()).status, 'confirmed')
   assert.equal((await visitor('/accounts/session', 200)).loyalty.completed, 0)
-  // Advancing to tomorrow can exceed the eight-hour admin session.
-  await staff('/admin/login', 200, admin)
-  await change('completed')
+  await visitor(write, 403, draft)
+  t.mock.timers.tick(1)
+  // No staff action or scheduled task between reads.
+  assert.equal((await current()).status, 'completed')
   assert.equal((await visitor('/accounts/session', 200)).loyalty.completed, 1)
+  await staff('/admin/login', 200, admin)
+  const ended = await report()
+  assert.equal(ended.status, 'completed')
+  assert.deepEqual(ended.actions, [])
+  await change('completed', 409)
   await change('cancelled', 409)
   const review = await visitor(write, 201, draft)
   await visitor(write, 200, draft)
@@ -615,7 +625,7 @@ test('old holds become confirmed without a new booking, cancellation and arrival
   assert.equal(read(0).status, 'confirmed')
   assert.equal(read(1).status, 'cancelled')
   assert.deepEqual(stays.actions(read(0), '2090-05-03'), ['cancelled'])
-  assert.deepEqual(stays.actions(read(0), '2090-05-04'), ['checkedIn', 'cancelled'])
+  assert.deepEqual(stays.actions(read(0), '2090-05-04'), [])
   assert.equal(stays.forGuest(read(0)).cancelUntil, '2090-05-03T11:00:00.000Z')
 })
 
@@ -654,4 +664,22 @@ test('the mail worker resumes a queued confirmation after an API restart', async
   assert.equal(sent.length, 1)
   assert.match(sent[0].subject, /подтверждена/)
   assert.ok(sent[0].text.includes(booking.id))
+})
+
+test('departure closes old and new bookings by date without restoring cancelled or declined ones', () => {
+  const stays = require('../stubs/api/stays')
+  const read = (status, date, cancelled = 0) => stays.unpack({
+    details: JSON.stringify({ status, checkIn: '2026-12-10', checkOut: '2026-12-15' }), cancelled,
+  }, date)
+  for (const status of [undefined, 'pending', 'confirmed', 'checkedIn']) {
+    assert.equal(read(status, '2026-12-14').status, 'confirmed')
+    const ended = read(status, '2026-12-15')
+    assert.equal(ended.status, 'completed')
+    assert.deepEqual(stays.actions(ended, '2026-12-15'), [])
+    assert.equal(read(status, '2026-12-15', 1).status, 'cancelled')
+  }
+  for (const status of ['cancelled', 'rejected']) {
+    assert.equal(read(status, '2026-12-20', 1).status, status)
+    assert.equal(read(status, '2026-12-20').cancelled, true)
+  }
 })

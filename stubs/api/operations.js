@@ -68,9 +68,8 @@ router.post('/admin/bookings/:id', requireAdmin, async (req, res) => {
   const result = await atomic(async () => {
     const b = await stays.load(req.params.id)
     if (!b) return 404
-    const status = req.body?.status
-    if (!stays.actions(b).includes(status)) return 409
-    await stays.save({ ...b, status, changedAt: new Date().toISOString() })
+    if (req.body?.status !== 'cancelled' || !stays.actions(b).includes('cancelled')) return 409
+    await stays.save({ ...b, status: 'cancelled', changedAt: new Date().toISOString() })
     return 200
   })
   res.status(result).json(result === 200 ? null : { error: 'unavailable' })
@@ -78,10 +77,9 @@ router.post('/admin/bookings/:id', requireAdmin, async (req, res) => {
 
 router.get('/admin/bookings', requireAdmin, async (_req, res) => {
   const date = today()
-  const upgrade = await stays.cutoff()
   const rows = await db.prepare('SELECT details,cancelled,name,email FROM bookings JOIN guests ON guests.id=bookings.owner ORDER BY bookings.rowid DESC').all()
   const bookings = rows.map(row => {
-    const b = stays.unpack(row, upgrade)
+    const b = stays.unpack(row, date)
     return { ...b, name: row.name, email: row.email, actions: stays.actions(b, date) }
   })
   const count = await db.prepare('SELECT count(*) AS n FROM guests').get()

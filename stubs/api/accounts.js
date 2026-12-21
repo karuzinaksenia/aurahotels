@@ -36,9 +36,8 @@ const invalid = res => res.status(400).json({ error: 'invalid' })
 const conflict = res => res.status(409).json({ error: 'stale' })
 
 async function loyalty(id, birthday, date, policy) {
-  const upgrade = await stays.cutoff()
   const past = await db.prepare('SELECT details FROM bookings WHERE owner=? AND cancelled=0 AND departure<=?').all(id, date)
-  const count = past.filter(row => stays.unpack(row, upgrade).status === 'completed').length
+  const count = past.filter(row => stays.unpack(row, date).status === 'completed').length
   const totals = await db.prepare('SELECT "bonusYear",sum(spent) AS spent FROM bookings WHERE owner=? AND cancelled=0 GROUP BY "bonusYear"').all(id)
   return membership(birthday, date, Number(count), year => Number(totals.find(t => t.bonusYear === year)?.spent ?? 0), policy)
 }
@@ -131,9 +130,9 @@ router.put('/accounts/favorites/:hotel', async (req, res) => {
 })
 
 router.get('/accounts/bookings', async (req, res) => {
-  const upgrade = await stays.cutoff()
+  const date = today()
   const rows = await db.prepare('SELECT b.details,b.cancelled,m.state FROM bookings b LEFT JOIN booking_mail m ON m.booking_id=b.id WHERE b.owner=? ORDER BY b.rowid DESC').all(req.owner)
-  res.json(rows.map(row => stays.forGuest({ ...stays.unpack(row, upgrade), confirmationEmail: row.state ?? 'off' })))
+  res.json(rows.map(row => stays.forGuest({ ...stays.unpack(row, date), confirmationEmail: row.state ?? 'off' })))
 })
 
 router.post('/accounts/bookings', async (req, res) => {
@@ -145,7 +144,7 @@ router.post('/accounts/bookings', async (req, res) => {
     const { birthday } = await db.prepare('SELECT birthday FROM guests WHERE id=?' + (postgres ? ' FOR UPDATE' : '')).get(req.owner)
     const existing = await db.prepare('SELECT b.*,m.state FROM bookings b LEFT JOIN booking_mail m ON m.booking_id=b.id WHERE b.id=?').get(id)
     if (existing) {
-      const previous = stays.unpack(existing, await stays.cutoff())
+      const previous = stays.unpack(existing)
       if (existing.owner !== req.owner || Object.entries(parsed.data).some(([k,v]) => k !== 'language' && previous[k] !== v)) return { error: 'request_changed' }
       if (previous.status !== 'confirmed') return { error: 'request_changed' }
       return { booking: previous, confirmationEmail: existing.state ?? 'off' }

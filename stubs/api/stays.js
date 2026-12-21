@@ -1,16 +1,19 @@
 const { db, postgres } = require('./database')
 const { today } = require('./loyalty')
 
-// Keep legacy reservations intact. Freeze the original completion cut-off on
-// the first schema upgrade so future legacy departures require staff checkout.
-const cutoff = async () => (await db.prepare('SELECT day FROM stay_upgrade WHERE id=1').get()).day
+// Includes old approvals and check-ins already holding inventory in the database.
 const holds = new Set(['pending', 'confirmed', 'checkedIn'])
 const released = new Set(['cancelled', 'rejected'])
-function unpack(row, upgrade) {
+// Aura owns reservations only. The end of the booked dates is not evidence
+// of attendance. Compute it on read, including for old records without a status.
+function unpack(row, date = today()) {
   const b = JSON.parse(row.details)
-  // Prior requests already held inventory. No second reservation or retroactive email.
-  const status = b.status === 'pending' ? (row.cancelled ? 'cancelled' : 'confirmed')
-    : b.status ?? (row.cancelled ? 'cancelled' : b.checkOut <= upgrade ? 'completed' : 'confirmed')
+  let status = b.status
+  if (row.cancelled || released.has(status)) {
+    status = status === 'rejected' ? 'rejected' : 'cancelled'
+  } else if (!status || holds.has(status)) {
+    status = b.checkOut <= date ? 'completed' : 'confirmed'
+  }
   return { ...b, status, cancelled: released.has(status) }
 }
 
@@ -26,11 +29,7 @@ function forGuest(b) {
 }
 
 function actions(b, date = today()) {
-  switch (b.status) {
-    case 'confirmed': return date >= b.checkIn && date < b.checkOut ? ['checkedIn', 'cancelled'] : ['cancelled']
-    case 'checkedIn': return date >= b.checkOut ? ['completed'] : []
-    default: return []
-  }
+  return b.status === 'confirmed' && date < b.checkIn ? ['cancelled'] : []
 }
 
 async function lockHotel(id) {
@@ -47,7 +46,7 @@ async function save(b) {
 async function load(id, owner) {
   const row = await db.prepare('SELECT * FROM bookings WHERE id=?' + (postgres ? ' FOR UPDATE' : '')).get(id)
   if (!row || (owner && row.owner !== owner)) return null
-  return unpack(row, await cutoff())
+  return unpack(row)
 }
 
 async function active(from, until, hotel) {
@@ -80,4 +79,4 @@ function free(bookings, hotelId, room, from, until) {
   return room.closed ? 0 : Math.max(0, room.stock - peak(bookings, hotelId, room, from, until))
 }
 
-module.exports = { cutoff, unpack, forGuest, actions, lockHotel, save, load, active, peak, free }
+module.exports = { unpack, forGuest, actions, lockHotel, save, load, active, peak, free }

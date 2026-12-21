@@ -1,24 +1,18 @@
 import { CityField } from './CityField'
 import { ChoiceField } from '../../shared/ChoiceField'
 import React, { useState } from 'react'
-import { useEditHotelMutation, useInventoryQuery, useReportQuery, useTransitionMutation } from '../../__data__/api'
+import { useEditHotelMutation, useInventoryQuery, useReportQuery, useAdminCancelBookingMutation } from '../../__data__/api'
 import type { Inventory, Report, Reservation } from '../../__data__/api'
 import type { Language } from '../../aura-catalog'
-import { statusLabels, type Status } from '../../aura-booking-data'
+import { statusLabels } from '../../aura-booking-data'
 import { formatMoney } from '../../aura-money'
 
 type View = { language: Language, report: Report }
-const actions: Partial<Record<Status, [string, string]>> = {
-  checkedIn: ['Заселить', 'Check in'],
-  completed: ['Завершить проживание', 'Check out'],
-  cancelled: ['Отменить бронь', 'Cancel booking'],
-}
 
 function Card({ item, language }: { item: Reservation, language: Language }) {
   const ru = language === 'ru'
-  const [send, state] = useTransitionMutation()
-  const [choice, setChoice] = useState<Status>()
-  const pending = choice && item.actions.includes(choice) ? choice : undefined
+  const [cancel, state] = useAdminCancelBookingMutation()
+  const [pending, setPending] = useState(false)
   return <li className="aura-booking-card">
     <div className="aura-admin-heading">
       <strong>#{item.id.slice(0, 8).toUpperCase()} · {item.hotelName}</strong>
@@ -29,23 +23,19 @@ function Card({ item, language }: { item: Reservation, language: Language }) {
     <strong>{formatMoney(item.total, language, 'RUB')}</strong>
     {item.paymentMethod === 'pay_at_property' && !item.cancelled &&
       <small>{ru ? 'Оплата при заселении · учебная бронь' : 'Pay at check-in · demo reservation'}</small>}
-    {item.status === 'checkedIn' && !item.actions.length &&
-      <small>{ru ? 'Выселение доступно с даты выезда.' : 'Checkout opens on the departure date.'}</small>}
-    {item.status === 'confirmed' &&
-      <small>{ru ? 'Заселение доступно с даты заезда до дня выезда.' : 'Check-in is available during the stay, before departure day.'}</small>}
     {state.isError && <p role="alert">{ru ? 'Проверьте статус брони и повторите попытку.' : 'Check the current status and retry.'}</p>}
-    {!!item.actions.length && <div className="aura-admin-controls">
+    {item.actions.includes('cancelled') && <div className="aura-admin-controls">
       {pending ? <>
-        <strong>{actions[pending]?.[ru ? 0 : 1]}?</strong>
+        <strong>{ru ? 'Отменить бронь?' : 'Cancel booking?'}</strong>
         <button type="button" className="aura-button" disabled={state.isLoading} onClick={async () => {
-          await send({ id: item.id, status: pending })
-          setChoice(undefined)
+          await cancel(item.id)
+          setPending(false)
         }}>{ru ? 'Да' : 'Yes'}</button>
         <button type="button" className="aura-quiet-button" disabled={state.isLoading}
-          onClick={() => setChoice(undefined)}>{ru ? 'Назад' : 'Back'}</button>
-      </> : item.actions.map((action, index) => <button type="button" key={action}
-        className={index === 0 && action !== 'cancelled' ? 'aura-button' : 'aura-quiet-button'}
-        onClick={() => setChoice(action)}>{actions[action]?.[ru ? 0 : 1]}</button>)}
+          onClick={() => setPending(false)}>{ru ? 'Назад' : 'Back'}</button>
+      </> : <button type="button" className="aura-quiet-button" onClick={() => setPending(true)}>
+        {ru ? 'Отменить бронь' : 'Cancel booking'}
+      </button>}
     </div>}
   </li>
 }
@@ -57,8 +47,8 @@ function Reservations({ report, language }: View) {
   const matches = report.bookings.filter(b => (!filter || b.status === filter) &&
     [b.name, b.email, b.id, b.hotelName, b.checkIn, b.checkOut].join(' ').toLowerCase().includes(query.trim().toLowerCase()))
   return <>
-    <p className="aura-muted">{ru ? 'Брони подтверждаются автоматически. Здесь можно отметить заезд, выезд или отменить бронь до заселения.'
-      : 'Bookings are confirmed automatically. Manage check-in, checkout or exceptional cancellations before check-in here.'}</p>
+    <p className="aura-muted">{ru ? 'Бронь подтверждается автоматически и завершается в дату выезда. До даты заезда вы можете отменить её по обращению гостя.'
+      : 'Bookings are confirmed automatically and end on the departure date. You can cancel a booking on request before the arrival date.'}</p>
     <div className="aura-account-form aura-admin-fields">
       <label>{ru ? 'Поиск по бронированиям' : 'Search bookings'}
         <input type="search" value={query} onChange={e => setQuery(e.target.value)}
@@ -92,8 +82,8 @@ function Analytics({ report, language }: View) {
     <p className="aura-muted">{ru ? 'По числу бронирований за всё время, без отмен и отказов.' : 'All-time bookings excluding cancellations and declines.'}</p>
     {popular.length ? <ol>{popular.map(h => <li key={h.id}>{h.name} · {h.count}</li>)}</ol> :
       <p>{ru ? 'Пока нет бронирований' : 'No bookings yet'}</p>}
-    <h2>{ru ? 'Загрузка отелей' : 'Hotel occupancy'} · {report.date}</h2>
-    <p className="aura-muted">{ru ? 'Занято на эту ночь / общее количество номеров.' :
+    <h2>{ru ? 'Брони на эту ночь' : 'Tonight’s reservations'} · {report.date}</h2>
+    <p className="aura-muted">{ru ? 'Забронировано в Aura Hotels / всего номеров.' :
       'Reserved tonight / total units.'}</p>
     <ul className="aura-occupancy">{ranked.map(h => {
       const occupied = h.rooms.reduce((n, r) => n + r.occupied, 0)
