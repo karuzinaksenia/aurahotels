@@ -44,6 +44,7 @@ db.exec(`
     id TEXT PRIMARY KEY, owner TEXT REFERENCES guests(id), details TEXT NOT NULL,
     departure TEXT NOT NULL, bonusYear INTEGER, spent INTEGER NOT NULL, cancelled INTEGER NOT NULL DEFAULT 0
   );
+  ${require('./booking-mail').schema}
   CREATE INDEX IF NOT EXISTS booking_dates ON bookings(cancelled,departure);
   CREATE INDEX IF NOT EXISTS booking_owner ON bookings(owner, cancelled, departure);
 `)

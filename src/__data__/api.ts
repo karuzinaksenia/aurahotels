@@ -26,7 +26,7 @@ export type Report = {
   date: string, guests: number, bookings: Reservation[],
   stats: { id: string, name: string, count: number, rooms: { id: string, stock: number, occupied: number, free: number }[] }[],
 }
-type NewBooking = Stay & { id: string, hotelId: string, roomId: string, points: number, total: number }
+type NewBooking = Stay & { language: Language, id: string, hotelId: string, roomId: string, points: number, total: number }
 type Login = { email: string, password: string }
 type AdminSession = { signedIn: boolean }
 export type Ticket = {

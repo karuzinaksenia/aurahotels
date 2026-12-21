@@ -12,6 +12,8 @@ const dir = mkdtempSync(join(tmpdir(), 'aura-db-'))
 const pg = process.env.AURA_TEST_POSTGRES
 if (pg && !/^postgresql:\/\/[^/]+@127\.0\.0\.1:\d+\/aura_test_[a-z0-9]+$/.test(pg)) throw new Error('Use an isolated local test database')
 process.env.DATABASE_URL = pg || ''
+process.env.RESEND_API_KEY = ''
+process.env.AURA_MAIL_FROM = ''
 process.env.AURA_DATA_DIR = dir
 process.env.AURA_WEB_ORIGIN = 'https://ift-1.brojs.ru'
 const guest = { name: 'Test Guest', email: 'guest@example.org', password: 'a-test-pass-12345' }
@@ -145,13 +147,16 @@ test('two devices, independent logout, session and profile survive database reop
 test('server prices bookings, prevents duplicate spending and refunds only to the owner', async () => {
   const a = device(), other = device()
   const user = await a('/accounts/login', 200, guest)
-  const next = new Date(Date.parse(user.today) + 86400000).toISOString().slice(0, 10)
-  const stay = { id: randomUUID(), hotelId: 'ritz-paris', roomId: 'standard', checkIn: user.today,
-    checkOut: next, guests: 2, total: 153000, points: 3000 }
+  const day = offset => new Date(Date.parse(user.today) + offset * 86400000).toISOString().slice(0, 10)
+  const stay = { id: randomUUID(), hotelId: 'ritz-paris', roomId: 'standard', checkIn: day(4),
+    checkOut: day(5), guests: 2, total: 153000, points: 3000 }
   await a('/accounts/bookings', 409, { ...stay, total: 1 })
   await a('/accounts/bookings', 400, { ...stay, guests: 6 })
   const booking = await a('/accounts/bookings', 201, stay)
-  await a('/accounts/bookings', 201, stay)
+  assert.equal(booking.status, 'confirmed')
+  assert.equal(booking.paymentMethod, 'pay_at_property')
+  assert.equal(booking.confirmationEmail, 'off')
+  assert.deepEqual(await a('/accounts/bookings', 201, stay), booking)
   await a('/accounts/bookings', 409, { ...stay, id: randomUUID() })
   const b = device()
   await b('/accounts/login', 200, guest)
@@ -234,8 +239,8 @@ test('hotel photos, ratings, support and admin replies survive restart', async t
   await visitor('/accounts/bookings', 201, { id: bookingId, hotelId: hotel.id, roomId: hotel.rooms[0].id,
     checkIn: account.today, checkOut: tomorrow, guests: 1, total: 1800, points: 0 })
   const change = (status, code = 200) => staff('/admin/bookings/' + bookingId, code, { status })
-  await change('checkedIn', 409)
-  await change('confirmed')
+  await change('confirmed', 409)
+  await change('rejected', 409)
   await visitor('/accounts/bookings/' + bookingId + '/cancel', 409, {})
   await change('checkedIn')
   await change('completed', 409)
@@ -334,16 +339,16 @@ test('browsers returning the probe keep HttpOnly authentication without exposing
 test('international catalogue supports a server-priced booking and cancellation', async () => {
   const client = device()
   const user = await client('/accounts/register', 201, { ...guest, email: randomUUID() + '@example.org' })
-  const checkOut = new Date(Date.parse(user.today) + 86400000).toISOString().slice(0, 10)
-  const stay = { id: randomUUID(), hotelId: 'capella-sydney', roomId: 'standard', checkIn: user.today,
-    checkOut, guests: 2, total: 54900, points: 0 }
+  const day = offset => new Date(Date.parse(user.today) + offset * 86400000).toISOString().slice(0, 10)
+  const stay = { id: randomUUID(), hotelId: 'capella-sydney', roomId: 'standard', checkIn: day(3),
+    checkOut: day(4), guests: 2, total: 54900, points: 0 }
   await client('/accounts/bookings', 409, { ...stay, total: 100 })
   const created = await client('/accounts/bookings', 201, stay)
   assert.equal(created.hotelName, 'Capella Sydney')
   await client('/accounts/bookings/' + created.id + '/cancel', 200, {})
 })
 
-test('one room, simultaneous guests, same-day turnover, changes and rejections', async () => {
+test('one room, simultaneous guests, automatic confirmation, same-day turnover and exceptions', async () => {
   const a = device(), b = device(), staff = device()
   await a('/admin/bookings', 401)
   const user = await a('/accounts/register', 201, { ...guest, email: 'room-a@example.org' })
@@ -361,7 +366,8 @@ test('one room, simultaneous guests, same-day turnover, changes and rejections',
   const request = client => client('/accounts/bookings', [201,409], { ...stay, id: randomUUID() })
   const results = await Promise.all([request(a), request(b)])
   assert.equal(results.filter(r => r.error === 'sold_out').length, 1)
-  const index = results.findIndex(r => r.status === 'pending')
+  assert.equal(results.filter(r => r.status === 'confirmed').length, 1)
+  const index = results.findIndex(r => r.status === 'confirmed')
   const active = results[index]
   const available = async () => (await a('/availability?checkIn=' + d(3) + '&checkOut=' + d(5), 200))[hotel.id][room.id]
   const matching = async (from, to) => (await a('/hotels/search?ids=' + hotel.id + '&maxPrice=' + room.price +
@@ -374,7 +380,10 @@ test('one room, simultaneous guests, same-day turnover, changes and rejections',
   await a('/admin/bookings/' + active.id, 401, { status: 'confirmed' })
   const report = await staff('/admin/bookings', 200)
   assert.ok(report.bookings.find(r => r.id === active.id).email)
-  await staff('/admin/bookings/' + active.id, 200, { status: 'rejected' })
+  assert.deepEqual(report.bookings.find(r => r.id === active.id).actions, ['cancelled'])
+  await staff('/admin/bookings/' + active.id, 409, { status: 'rejected' })
+  await staff('/admin/bookings/' + active.id, 200, { status: 'cancelled' })
+  await [a,b][index]('/accounts/bookings', 409, { ...stay, id: active.id })
   assert.equal(await available(), 1)
   assert.equal(await matching(3,5), 1)
   hotel.revision++
@@ -388,13 +397,13 @@ test('one room, simultaneous guests, same-day turnover, changes and rejections',
   await staff(edit, 200, hotel, 'PUT')
   assert.equal((await request(a)).error, 'stale')
   const booked = await a('/accounts/bookings', 201, { ...stay, total: room.price * 2, id: randomUUID() })
-  await staff('/admin/bookings/' + booked.id, 200, { status: 'confirmed' })
+  await staff('/admin/bookings/' + booked.id, 409, { status: 'confirmed' })
   await staff('/admin/bookings/' + booked.id, 409, { status: 'checkedIn' })
   await a('/accounts/bookings/' + booked.id + '/cancel', 200, {})
   assert.equal(await available(), 1)
 })
 
-test('existing stays survive upgrade, stock cannot be cut below peak, decline restores points', async () => {
+test('existing stays survive upgrade, stock cannot be cut below peak, exceptional cancellation restores points', async () => {
   const { db } = require('../stubs/api/database')
   const stays = require('../stubs/api/stays')
   const a = device(), staff = device()
@@ -421,9 +430,9 @@ test('existing stays survive upgrade, stock cannot be cut below peak, decline re
   await a('/accounts/profile', 200, { name: guest.name, city: '', birthday: '2000'+profile.today.slice(4), avatar:'' }, 'PUT')
   const b = await a('/accounts/bookings',201,{ id:randomUUID(), hotelId:hotel.id,roomId:room.id,checkIn:d(9),checkOut:d(10),guests:1,total:room.price-3000,points:3000 })
   assert.equal((await a('/accounts/session',200)).loyalty.points,0)
-  await staff('/admin/bookings/'+b.id,200,{status:'rejected'})
+  await staff('/admin/bookings/'+b.id,200,{status:'cancelled'})
   assert.equal((await a('/accounts/session',200)).loyalty.points,3000)
-  await a('/accounts/bookings/'+b.id+'/cancel',409,{})
+  await a('/accounts/bookings/'+b.id+'/cancel',200,{})
 })
 
 test('hotel galleries validate all photos before saving and preserve cover and order after restart', async () => {
@@ -546,4 +555,103 @@ test('canonical city codes control new and existing hotels, search and persisted
   assert.equal((await inventory()).city, 'kazan')
   assert.equal((await staff('/hotels/details/' + created.id, 200)).country, 'RU')
   assert.equal((await staff('/hotels/added', 200)).find(h => h.id === created.id).city, 'kazan')
+})
+
+test('confirmation mail is queued once, retried independently and skipped after cancellation', async t => {
+  const database = require('../stubs/api/database')
+  const mail = require('../stubs/api/booking-mail')
+  const user = device()
+  const email = 'mail-guest@example.org'
+  const { today } = await user('/accounts/register', 201, { ...guest, email })
+  const day = offset => new Date(Date.parse(today) + offset * 86400000).toISOString().slice(0,10)
+  const stay = { id: randomUUID(), hotelId: 'ritz-paris', roomId: 'standard', checkIn: day(50),
+    checkOut: day(51), guests: 1, total: 156000, points: 0, language: 'en', email: 'ignored@example.org' }
+  const sent = []
+  const wake = t.mock.method(mail, 'wake', () => {})
+  const original = globalThis.fetch
+  t.mock.method(globalThis, 'fetch', (input, init) => {
+    if (String(input).startsWith(url + '/')) return original(input, init)
+    assert.equal(input, 'https://api.resend.com/emails')
+    sent.push({ key: init.headers['Idempotency-Key'], ...JSON.parse(init.body) })
+    return Promise.resolve(sent.length === 1 ? new Response('', { status: 503 }) : Response.json({ id: 'accepted' }))
+  })
+  process.env.RESEND_API_KEY = 'test'
+  process.env.AURA_MAIL_FROM = 'from@example.org'
+  t.after(() => { process.env.RESEND_API_KEY = ''; process.env.AURA_MAIL_FROM = '' })
+  const bookings = '/accounts/bookings'
+  const get = async () => (await user(bookings, 200)).find(b => b.id === stay.id)
+  await user(bookings, 409, { ...stay, total: 0 })
+  assert.equal(wake.mock.callCount(), 0)
+  const booked = await user(bookings, 201, stay)
+  assert.equal(booked.status, 'confirmed')
+  assert.equal(booked.confirmationEmail, 'queued')
+  await user(bookings, 201, stay)
+  assert.equal(wake.mock.callCount(), 1)
+  const now = Date.now()
+  await Promise.all([mail.processNext(database), mail.processNext(database)])
+  assert.equal(sent.length, 1)
+  assert.equal((await get()).status, 'confirmed')
+  assert.equal((await get()).confirmationEmail, 'queued')
+  await mail.processNext(database, undefined, now + 35000)
+  assert.equal((await get()).confirmationEmail, 'accepted')
+  assert.equal(sent.length, 2)
+  assert.deepEqual(sent[0], sent[1])
+  assert.deepEqual(sent[0].to, [email])
+  assert.equal(sent[0].key, 'aura-booking/' + stay.id)
+  assert.match(sent[0].subject, /Demo booking/)
+  assert.ok(sent[0].text.includes(stay.checkIn) && sent[0].text.includes(stay.checkOut))
+  assert.ok(sent[0].text.includes('Ritz Paris') && sent[0].text.includes('No online charge'))
+  const another = await user(bookings, 201, { ...stay, id: randomUUID() })
+  await user(bookings + '/' + another.id + '/cancel', 200, {})
+  await mail.processNext(database)
+  assert.equal(sent.length, 2)
+  assert.equal((await user(bookings, 200)).find(b => b.id === another.id).confirmationEmail, 'skipped')
+})
+
+test('old holds become confirmed without a new booking, cancellation and arrival rules still apply', () => {
+  const stays = require('../stubs/api/stays')
+  const old = { id: 'old', checkIn: '2090-05-04', checkOut: '2090-05-05', status: 'pending' }
+  const read = cancelled => stays.unpack({ details: JSON.stringify(old), cancelled }, '2026-01-01')
+  assert.equal(read(0).status, 'confirmed')
+  assert.equal(read(1).status, 'cancelled')
+  assert.deepEqual(stays.actions(read(0), '2090-05-03'), ['cancelled'])
+  assert.deepEqual(stays.actions(read(0), '2090-05-04'), ['checkedIn', 'cancelled'])
+  assert.equal(stays.forGuest(read(0)).cancelUntil, '2090-05-03T11:00:00.000Z')
+})
+
+test('the mail worker resumes a queued confirmation after an API restart', async t => {
+  const client = device()
+  const { today } = await client('/accounts/register', 201, { ...guest, email: 'restart@example.org' })
+  const day = n => new Date(Date.parse(today) + n * 86400000).toISOString().slice(0,10)
+  const sent = []
+  const original = globalThis.fetch
+  t.mock.method(globalThis, 'fetch', (input, init) => {
+    if (String(input).startsWith(url + '/')) return original(input, init)
+    assert.equal(input, 'https://api.resend.com/emails')
+    sent.push(JSON.parse(init.body))
+    return Promise.resolve(Response.json({ id: 'accepted' }))
+  })
+  process.env.RESEND_API_KEY = 'test'
+  process.env.AURA_MAIL_FROM = 'from@example.org'
+  t.after(() => { process.env.RESEND_API_KEY = ''; process.env.AURA_MAIL_FROM = '' })
+  // Simulate shutdown between commit and the first attempt.
+  t.mock.method(require('../stubs/api/booking-mail'), 'wake', () => {})
+  const path = '/accounts/bookings'
+  const booking = await client(path, 201, { id: randomUUID(), hotelId: 'ritz-paris', roomId: 'standard',
+    checkIn: day(60), checkOut: day(61), guests: 1, total: 156000, points: 0 })
+  assert.equal(booking.confirmationEmail, 'queued')
+  await stop()
+  await start()
+  require('../stubs/api/booking-mail').wake()
+  let restored
+  for (let i = 0; i < 80; i++) {
+    await new Promise(resolve => setTimeout(resolve, 25))
+    restored = (await client(path, 200))[0]
+    if (restored.confirmationEmail === 'accepted') break
+  }
+  assert.equal(restored.confirmationEmail, 'accepted')
+  assert.equal(restored.id, booking.id)
+  assert.equal(sent.length, 1)
+  assert.match(sent[0].subject, /подтверждена/)
+  assert.ok(sent[0].text.includes(booking.id))
 })

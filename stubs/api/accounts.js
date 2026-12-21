@@ -8,6 +8,7 @@ const { today, membership } = require('./loyalty')
 const { getHotel } = require('./catalogue-index')
 
 const stays = require('./stays')
+const mail = require('./booking-mail')
 const router = Router()
 const derive = promisify(scrypt)
 const session = sessions('guest', 'auraSession', 24 * 14)
@@ -29,7 +30,7 @@ const stay = z.object({
   hotelId: z.string().min(1).max(128), roomId: z.string().min(1).max(128),
   checkIn: z.string().date(), checkOut: z.string().date(), guests: z.number().int().min(1).max(6),
   points: z.number().int().min(0).max(MAX_BONUS), total: z.number().int().nonnegative(),
-  id: z.string().uuid(),
+  id: z.string().uuid(), language: z.enum(['ru', 'en']).optional(),
 })
 const invalid = res => res.status(400).json({ error: 'invalid' })
 const conflict = res => res.status(409).json({ error: 'stale' })
@@ -131,8 +132,8 @@ router.put('/accounts/favorites/:hotel', async (req, res) => {
 
 router.get('/accounts/bookings', async (req, res) => {
   const upgrade = await stays.cutoff()
-  const rows = await db.prepare('SELECT details,cancelled FROM bookings WHERE owner=? ORDER BY rowid DESC').all(req.owner)
-  res.json(rows.map(row => stays.forGuest(stays.unpack(row, upgrade))))
+  const rows = await db.prepare('SELECT b.details,b.cancelled,m.state FROM bookings b LEFT JOIN booking_mail m ON m.booking_id=b.id WHERE b.owner=? ORDER BY b.rowid DESC').all(req.owner)
+  res.json(rows.map(row => stays.forGuest({ ...stays.unpack(row, upgrade), confirmationEmail: row.state ?? 'off' })))
 })
 
 router.post('/accounts/bookings', async (req, res) => {
@@ -142,11 +143,12 @@ router.post('/accounts/bookings', async (req, res) => {
   const result = await atomic(async () => {
     await stays.lockHotel(hotelId)
     const { birthday } = await db.prepare('SELECT birthday FROM guests WHERE id=?' + (postgres ? ' FOR UPDATE' : '')).get(req.owner)
-    const existing = await db.prepare('SELECT * FROM bookings WHERE id=?').get(id)
+    const existing = await db.prepare('SELECT b.*,m.state FROM bookings b LEFT JOIN booking_mail m ON m.booking_id=b.id WHERE b.id=?').get(id)
     if (existing) {
       const previous = stays.unpack(existing, await stays.cutoff())
-      if (existing.owner !== req.owner || Object.entries(parsed.data).some(([k,v]) => previous[k] !== v)) return { error: 'request_changed' }
-      return { booking: previous }
+      if (existing.owner !== req.owner || Object.entries(parsed.data).some(([k,v]) => k !== 'language' && previous[k] !== v)) return { error: 'request_changed' }
+      if (previous.status !== 'confirmed') return { error: 'request_changed' }
+      return { booking: previous, confirmationEmail: existing.state ?? 'off' }
     }
     const hotel = await getHotel(hotelId)
     const room = hotel?.rooms?.find(r => r.id === roomId)
@@ -159,13 +161,15 @@ router.post('/accounts/bookings', async (req, res) => {
     const subtotal = Math.round(room.price * nights * (100 - club.discount) / 100)
     if (points > club.points || subtotal - points !== total) return { error: 'stale' }
     const booking = { ...parsed.data, hotelName: hotel.name, roomName: room.name, discount: club.discount,
-      status: 'pending', createdAt: new Date().toISOString(), cancelled: false }
+      status: 'confirmed', paymentMethod: 'pay_at_property', language: parsed.data.language ?? 'ru',
+      createdAt: new Date().toISOString(), cancelled: false }
     await db.prepare('INSERT INTO bookings(id,owner,details,departure,"bonusYear",spent) VALUES(?,?,?,?,?,?)')
       .run(id, req.owner, JSON.stringify(booking), checkOut, points ? club.gift.year : null, points)
-    return { booking }
+    return { booking, confirmationEmail: await mail.enqueue(db, id), created: true }
   })
   if (result.error) return res.status(result.error === 'invalid' ? 400 : 409).json(result)
-  res.status(201).json(stays.forGuest(result.booking))
+  if (result.created && result.confirmationEmail === 'queued') mail.wake()
+  res.status(201).json(stays.forGuest({ ...result.booking, confirmationEmail: result.confirmationEmail }))
 })
 
 router.post('/accounts/bookings/:id/cancel', async (req, res) => {

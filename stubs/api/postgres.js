@@ -25,6 +25,7 @@ const schema = `
     departure TEXT NOT NULL, "bonusYear" INTEGER, spent INTEGER NOT NULL,
     cancelled INTEGER NOT NULL DEFAULT 0, rowid BIGSERIAL UNIQUE
   );
+  ${require('./booking-mail').schema}
   CREATE INDEX IF NOT EXISTS booking_dates ON bookings(cancelled,departure);
   CREATE INDEX IF NOT EXISTS booking_owner ON bookings(owner, cancelled, departure);
   CREATE TABLE IF NOT EXISTS added_hotels (

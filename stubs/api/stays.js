@@ -8,7 +8,9 @@ const holds = new Set(['pending', 'confirmed', 'checkedIn'])
 const released = new Set(['cancelled', 'rejected'])
 function unpack(row, upgrade) {
   const b = JSON.parse(row.details)
-  const status = b.status ?? (row.cancelled ? 'cancelled' : b.checkOut <= upgrade ? 'completed' : 'confirmed')
+  // Prior requests already held inventory. No second reservation or retroactive email.
+  const status = b.status === 'pending' ? (row.cancelled ? 'cancelled' : 'confirmed')
+    : b.status ?? (row.cancelled ? 'cancelled' : b.checkOut <= upgrade ? 'completed' : 'confirmed')
   return { ...b, status, cancelled: released.has(status) }
 }
 
@@ -19,13 +21,12 @@ function cancelDeadline(checkIn) {
 
 function forGuest(b) {
   const cancelUntil = cancelDeadline(b.checkIn)
-  const canCancel = b.status === 'pending' || (b.status === 'confirmed' && Date.now() <= Date.parse(cancelUntil))
+  const canCancel = b.status === 'confirmed' && Date.now() <= Date.parse(cancelUntil)
   return { ...b, cancelUntil, canCancel }
 }
 
 function actions(b, date = today()) {
   switch (b.status) {
-    case 'pending': return date < b.checkOut ? ['confirmed', 'rejected', 'cancelled'] : ['rejected', 'cancelled']
     case 'confirmed': return date >= b.checkIn && date < b.checkOut ? ['checkedIn', 'cancelled'] : ['cancelled']
     case 'checkedIn': return date >= b.checkOut ? ['completed'] : []
     default: return []

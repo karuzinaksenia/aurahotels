@@ -9,10 +9,8 @@ import { formatMoney } from '../../aura-money'
 
 type View = { language: Language, report: Report }
 const actions: Partial<Record<Status, [string, string]>> = {
-  confirmed: ['Подтвердить', 'Confirm'],
   checkedIn: ['Заселить', 'Check in'],
   completed: ['Завершить проживание', 'Check out'],
-  rejected: ['Отклонить', 'Decline'],
   cancelled: ['Отменить бронь', 'Cancel booking'],
 }
 
@@ -29,11 +27,13 @@ function Card({ item, language }: { item: Reservation, language: Language }) {
     <div>{item.name} · {item.email}</div>
     <div>{item.checkIn} → {item.checkOut} · {item.roomName?.[language]} · {ru ? 'Гостей' : 'Guests'} {item.guests}</div>
     <strong>{formatMoney(item.total, language, 'RUB')}</strong>
+    {item.paymentMethod === 'pay_at_property' && !item.cancelled &&
+      <small>{ru ? 'Оплата при заселении · учебная бронь' : 'Pay at check-in · demo reservation'}</small>}
     {item.status === 'checkedIn' && !item.actions.length &&
       <small>{ru ? 'Выселение доступно с даты выезда.' : 'Checkout opens on the departure date.'}</small>}
     {item.status === 'confirmed' &&
       <small>{ru ? 'Заселение доступно с даты заезда до дня выезда.' : 'Check-in is available during the stay, before departure day.'}</small>}
-    {state.isError && <p role="alert">{ru ? 'Проверьте статус заявки и повторите попытку.' : 'Check the current status and retry.'}</p>}
+    {state.isError && <p role="alert">{ru ? 'Проверьте статус брони и повторите попытку.' : 'Check the current status and retry.'}</p>}
     {!!item.actions.length && <div className="aura-admin-controls">
       {pending ? <>
         <strong>{actions[pending]?.[ru ? 0 : 1]}?</strong>
@@ -57,6 +57,8 @@ function Reservations({ report, language }: View) {
   const matches = report.bookings.filter(b => (!filter || b.status === filter) &&
     [b.name, b.email, b.id, b.hotelName, b.checkIn, b.checkOut].join(' ').toLowerCase().includes(query.trim().toLowerCase()))
   return <>
+    <p className="aura-muted">{ru ? 'Брони подтверждаются автоматически. Здесь можно отметить заезд, выезд или отменить бронь до заселения.'
+      : 'Bookings are confirmed automatically. Manage check-in, checkout or exceptional cancellations before check-in here.'}</p>
     <div className="aura-account-form aura-admin-fields">
       <label>{ru ? 'Поиск по бронированиям' : 'Search bookings'}
         <input type="search" value={query} onChange={e => setQuery(e.target.value)}
@@ -76,7 +78,7 @@ function Analytics({ report, language }: View) {
   const ru = language === 'ru'
   const { bookings, stats } = report
   const metrics = [
-    [ru ? 'Всего броней' : 'All requests', bookings.length],
+    [ru ? 'Всего бронирований' : 'All bookings', bookings.length],
     [ru ? 'Аккаунты гостей' : 'Guest accounts', report.guests],
     ...Object.entries(statusLabels).map(([key, label]) => [label[language], bookings.filter(b => b.status === key).length]),
   ]
@@ -87,12 +89,12 @@ function Analytics({ report, language }: View) {
       <dt>{label}</dt><dd>{count}</dd>
     </div>)}</dl>
     <h2>{ru ? 'Популярные отели' : 'Top hotels'}</h2>
-    <p className="aura-muted">{ru ? 'По числу заявок за всё время, без отмен и отказов.' : 'All-time requests excluding cancellations and declines.'}</p>
+    <p className="aura-muted">{ru ? 'По числу бронирований за всё время, без отмен и отказов.' : 'All-time bookings excluding cancellations and declines.'}</p>
     {popular.length ? <ol>{popular.map(h => <li key={h.id}>{h.name} · {h.count}</li>)}</ol> :
-      <p>{ru ? 'Пока нет заявок' : 'No requests yet'}</p>}
+      <p>{ru ? 'Пока нет бронирований' : 'No bookings yet'}</p>}
     <h2>{ru ? 'Загрузка отелей' : 'Hotel occupancy'} · {report.date}</h2>
-    <p className="aura-muted">{ru ? 'Зарезервировано на ночь / весь фонд. Учитываются заявки на рассмотрении.' :
-      'Reserved tonight / total units, including pending requests.'}</p>
+    <p className="aura-muted">{ru ? 'Занято на эту ночь / общее количество номеров.' :
+      'Reserved tonight / total units.'}</p>
     <ul className="aura-occupancy">{ranked.map(h => {
       const occupied = h.rooms.reduce((n, r) => n + r.occupied, 0)
       const total = h.rooms.reduce((n, r) => n + r.stock, 0)
@@ -145,7 +147,7 @@ function Editor({ hotel, language, report, onSaved }: View & { hotel: Inventory,
           <label>{ru ? 'Количество номеров' : 'Units'} *<input type="number" min={1} max={10000} name={'stock-' + room.id} defaultValue={room.stock} required /></label>
         </div>
         <div className="aura-admin-choices"><label><input type="checkbox" name={'closed-' + room.id} defaultChecked={room.closed} />
-          {ru ? 'Закрыть для новых заявок' : 'Close to new requests'}</label></div>
+          {ru ? 'Закрыть для новых бронирований' : 'Close to new bookings'}</label></div>
       </fieldset>
     })}
     {message && <p role="alert">{message}</p>}
