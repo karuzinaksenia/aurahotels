@@ -1,12 +1,13 @@
+/** @jest-environment node */
 import assert from 'node:assert/strict'
-import { test } from 'node:test'
-import { tabSession } from '../src/__data__/tabSession.ts'
-import { createSessionFetch } from '../src/__data__/sessionFetch.ts'
+import { afterEach, expect, test } from '@jest/globals'
+import { tabSession } from './tabSession'
+import { createSessionFetch } from './sessionFetch'
 
 test('with unavailable storage the token stays in memory, scoped to this API and role, outside Redux metadata', async () => {
   const base = new URL('https://api.example/api')
   const seen = []
-  globalThis.window = { location: { origin: 'https://ift-1.brojs.ru' } }
+  Reflect.set(globalThis, 'window', { location: { origin: 'https://ift-1.brojs.ru' } })
   try {
     const transport = async request => {
       seen.push(request.headers.has('authorization'))
@@ -18,7 +19,7 @@ test('with unavailable storage the token stays in memory, scoped to this API and
     }
     const session = createSessionFetch(base, transport)
     const login = await session.fetch(base + '/admin/login', { method: 'POST' })
-    assert.deepEqual(await login.json(), { signedIn: true })
+    expect(await login.json()).toEqual({ signedIn: true })
     assert.equal(login.headers.has('x-aura-session'), false)
     assert.equal(session.memoryOnly('admin'), true)
     assert.equal(createSessionFetch(base, transport).memoryOnly('admin'), false)
@@ -33,25 +34,26 @@ test('with unavailable storage the token stays in memory, scoped to this API and
   } finally { delete globalThis.window }
 })
 
-async function tabFixture(t) {
+afterEach(() => { delete globalThis.window })
+
+async function tabFixture() {
   const values = new Map()
   const key = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, false, ['encrypt','decrypt'])
-  globalThis.window = {
+  Reflect.set(globalThis, 'window', {
     location: { origin: 'https://ift-1.brojs.ru' },
     sessionStorage: {
       getItem: name => values.get(name) ?? null,
       setItem: (name, value) => values.set(name, value),
       removeItem: name => values.delete(name),
     },
-  }
-  t.after(() => { delete globalThis.window })
+  })
   const base = new URL('https://api.example/api')
   const store = (api = base) => tabSession(api, async () => key)
   return { values, base, store }
 }
 
-test('reloading restores the two roles independently and signing out revokes only one', async t => {
-  const { values, base, store } = await tabFixture(t)
+test('reloading restores the two roles independently and signing out revokes only one', async () => {
+  const { values, base, store } = await tabFixture()
   const credentials = { accounts: 'a'.repeat(64), admin: 'b'.repeat(64) }
   const api = async request => {
     const [, , scope, action] = new URL(request.url).pathname.split('/')
@@ -77,12 +79,12 @@ test('reloading restores the two roles independently and signing out revokes onl
   assert.ok(await check(third, 'accounts'))
 })
 
-test('expired or rejected sessions are discarded, temporary failures do not erase them', async t => {
-  const { base, store, values } = await tabFixture(t)
+test('expired or rejected sessions are discarded, temporary failures do not erase them', async () => {
+  const { base, store, values } = await tabFixture()
   const token = 'a'.repeat(64)
   for (const [scope, path, status, data] of [
     ['accounts','session',200,null], ['admin','session',200,{ signedIn: false }], ['admin','reviews',401,{}],
-  ]) {
+  ] as const) {
     await store().save(scope, token)
     const reload = (status, data) => createSessionFetch(base, async () => Response.json(data, { status }), store())
     const url = base + '/' + scope + '/' + path
@@ -93,8 +95,8 @@ test('expired or rejected sessions are discarded, temporary failures do not eras
   }
 })
 
-test('encrypted data cannot be transplanted to another role or server', async t => {
-  const { store, values } = await tabFixture(t)
+test('encrypted data cannot be transplanted to another role or server', async () => {
+  const { store, values } = await tabFixture()
   await store().save('accounts', 'd'.repeat(64))
   const [[name, ciphertext]] = values
   values.set(name.replace('accounts','admin'), ciphertext)

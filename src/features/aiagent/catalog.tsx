@@ -1,13 +1,15 @@
 import React, { useEffect, useRef, useState } from 'react'
+import { Global } from '@emotion/react'
+import { styles } from './styles'
 import { Link } from 'react-router-dom'
 import { LuSparkles, LuX } from 'react-icons/lu'
 
 import { supportCopy } from '../../shared/supportCopy'
-import { isDisabled, useSearchWithAiAgentMutation, useSearchHotelsQuery } from '../../__data__/api'
-import type { Amenity, Language } from '../../aura-catalog'
+import { isDisabled, useSearchHotelsQuery } from '../../__data__/api'
 import { useCurrency } from '../../aura-currency'
 import { formatMoney } from '../../aura-money'
-import type { City, SearchQuery } from '../../aura-filter'
+import type { CatalogToolProps } from '../CatalogTools'
+import { useSearchWithAiAgentMutation, type AgentResponse } from './api'
 import { readStay } from '../../shared/search/readStay'
 
 const texts = {
@@ -15,67 +17,50 @@ const texts = {
     title: 'ИИ-агент', description: 'Опишите, какой отель ищете. Агент подберёт варианты из каталога Aura Hotels.',
     label: 'Ваш запрос', send: 'Подобрать отель', sending: 'Ищем варианты…', close: 'Закрыть панель ИИ-агента',
     examples: ['В Париже со спа до 160 000 ₽ за ночь', 'В Лондоне с завтраком и рядом с метро', 'Курорт у пляжа с бассейном'],
-    powered: 'Подбор GigaChat', catalogue: 'Поиск по каталогу',
-    noKey: 'GigaChat ещё не настроен. Ниже работает обычный поиск по поддерживаемым условиям.',
-    offline: 'GigaChat сейчас недоступен. Ниже работает обычный поиск по поддерживаемым условиям.',
-    refine: 'Укажите город, бюджет или удобства из примеров.',
+    powered: 'Подбор GigaChat',
+    offline: 'GigaChat сейчас недоступен. Воспользуйтесь фильтрами каталога.',
     empty: 'По распознанным условиям ничего не нашлось. Попробуйте поменять город, бюджет или удобства.',
-    found: 'Варианты по распознанным условиям:', perNight: 'за ночь',
+    perNight: 'за ночь',
   },
   en: {
     title: 'AI agent', description: 'Describe your ideal stay. The agent searches the Aura Hotels catalogue.',
     label: 'Your request', send: 'Find my hotel', sending: 'Finding options…', close: 'Close AI agent panel',
     examples: ['In Paris with a spa under 160,000 RUB per night', 'In London with breakfast near a metro station', 'A resort near a beach with a pool'],
-    powered: 'Selected by GigaChat', catalogue: 'Catalogue search',
-    noKey: 'GigaChat is not configured yet. Standard catalogue search is available below.',
-    offline: 'GigaChat is unavailable right now. Standard catalogue search is available below.',
-    refine: 'Enter a city, budget or amenities from the examples.',
+    powered: 'Selected by GigaChat',
+    offline: 'GigaChat is unavailable right now. Use the catalogue filters.',
     empty: 'No hotels match the criteria we recognised. Try changing the city, budget or amenities.',
-    found: 'Hotels matching the criteria we recognised:', perNight: 'per night',
+    perNight: 'per night',
   },
 }
 
-const patterns: [Amenity, RegExp][] = [
-  ['pool', /бассейн|\bpool\b/i],
-  ['spa', /\bspa\b|(?:^|\s)спа(?:\s|$|[,.!])/i],
-  ['breakfast', /завтрак|\bbreakfast\b/i],
-  ['metro', /метро|\bmetro\b|\bsubway\b|\btube\b/i],
-  ['beach', /пляж|у моря|\bbeach\b|\bseaside\b/i],
-  ['parking', /парковк|\bparking\b/i],
-  ['pets', /с животн|с собак|pet.friendly|pets allowed/i],
-  ['kitchen', /кухн|\bkitchen\b/i],
-  ['wifi', /wi[\s-]?fi|интернет/i],
-  ['fitness', /фитнес|\bfitness\b|\bgym\b/i],
-]
-
-function fallbackFilters(message: string, cities: readonly City[]): SearchQuery | undefined {
-  const subject = message.toLocaleLowerCase()
-  const city = cities.find(hotel => {
-    const stem = hotel.cityRu.toLocaleLowerCase().replace(/[аяеи]$/, '')
-    return subject.includes(stem) || subject.includes(hotel.cityEn.toLocaleLowerCase())
-  })?.city
-  const budget = subject.match(/(?:до\s+|up to\s+|under\s+|below\s+)(\d+(?:[ ,\u00a0]\d{3})*)(?:\s*(тыс\.?|[кk]))?/i)
-  const maxPrice = budget ? Number(budget[1].replace(/\D/g, '')) * (budget[2] ? 1000 : 1) : undefined
-  const amenities = patterns.filter(([, pattern]) => pattern.test(subject)).map(([amenity]) => amenity)
-  const resort = /курорт|\bresort\b/i.test(subject)
-
-  if (!city && maxPrice === undefined && amenities.length === 0 && !resort) {
-    return undefined
-  }
-  return { maxPrice, amenities, types: resort ? ['resort'] : [], destination: city }
+export default function AgentTool({ aiEnabled, ...props }: CatalogToolProps) {
+  return aiEnabled ? <EnabledTool {...props} /> :
+    <span role="status" className="aura-muted">{supportCopy[props.language].unavailable}</span>
 }
 
-export function AiAgent({ language, hotelUrl, search, close, cities }: {
-  cities: City[]
-  language: Language
-  hotelUrl: (id: string) => string
-  search: string
-  close: () => void
-}) {
+type Props = Omit<CatalogToolProps, 'aiEnabled'>
+function EnabledTool(props: Props) {
+  const [open, setOpen] = useState(false)
+  const button = useRef<HTMLButtonElement>(null)
+  return <>
+    <Global styles={styles} />
+    <button type="button" ref={button} className="aura-button aura-ai-agent-trigger"
+      aria-expanded={open} aria-controls={open ? 'aura-ai-agent' : undefined}
+      onClick={() => setOpen(!open)}>
+      <LuSparkles aria-hidden="true" />{texts[props.language].title}
+    </button>
+    {open && <AiAgent {...props} key={props.search} close={() => {
+      setOpen(false)
+      button.current?.focus()
+    }} />}
+  </>
+}
+
+function AiAgent({ language, hotelUrl, search, close }: Props & { close: () => void }) {
   const currency = useCurrency()
   const text = texts[language]
   const [message, setMessage] = useState('')
-  const [response, setResponse] = useState<{ reply: string, hotelIds?: string[], fallback?: SearchQuery, mode: 'gigachat' | 'catalogue', missingKey?: boolean }>()
+  const [response, setResponse] = useState<AgentResponse>()
   const [submit, { isLoading, error: submitError }] = useSearchWithAiAgentMutation()
   const input = useRef<HTMLTextAreaElement>(null)
 
@@ -83,8 +68,8 @@ export function AiAgent({ language, hotelUrl, search, close, cities }: {
 
   const ids = response?.hotelIds
   const { currentData, isFetching, isError } = useSearchHotelsQuery({
-    ...readStay(new URLSearchParams(search)), ...response?.fallback, ids, limit: 5,
-  }, { skip: !ids?.length && !response?.fallback })
+    ...readStay(new URLSearchParams(search)), ids, limit: 5,
+  }, { skip: !ids?.length })
   const matches = currentData?.items ?? []
 
   async function searchHotelsWithAssistant(event: React.FormEvent) {
@@ -95,13 +80,8 @@ export function AiAgent({ language, hotelUrl, search, close, cities }: {
     setResponse(undefined)
     try {
       setResponse(await submit({ message: question, language }).unwrap())
-    } catch (error) {
-      if (isDisabled(error)) return
-      const missingKey = typeof error === 'object' && error !== null && 'data' in error
-        && typeof error.data === 'object' && error.data !== null && 'error' in error.data
-        && error.data.error === 'gigachat_not_configured'
-      const fallback = fallbackFilters(question, cities)
-      setResponse({ fallback, reply: fallback ? text.found : text.refine, mode: 'catalogue', missingKey })
+    } catch {
+      // The mutation exposes its error below. No automatic search after a rejection.
     }
   }
 
@@ -123,12 +103,12 @@ export function AiAgent({ language, hotelUrl, search, close, cities }: {
         <button type="submit" className="aura-button" disabled={isLoading || !message.trim()}>{text.send}</button>
       </form>
       {isLoading && <p role="status">{text.sending}</p>}
+      {submitError && <p role="alert">{text.offline}</p>}
       {response && (
         <div className="aura-ai-agent-reply" role="status">
-          <strong>{response.mode === 'gigachat' ? text.powered : text.catalogue}</strong>
-          {response.mode === 'catalogue' && <p className="aura-muted">{response.missingKey ? text.noKey : text.offline}</p>}
+          {response.mode === 'gigachat' && <strong>{text.powered}</strong>}
           <p>{isFetching ? text.sending : isError ? (language === 'ru' ? 'Не удалось загрузить отели.' : 'Unable to load hotels.')
-            : (ids?.length || response.fallback) && !matches.length ? text.empty : response.reply}</p>
+            : ids?.length && !matches.length ? text.empty : response.reply}</p>
           {matches.length > 0 && (
             <ul>{matches.map(hotel => {
               const id = hotel.id

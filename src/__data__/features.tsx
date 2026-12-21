@@ -8,11 +8,15 @@ export const useFeatures = () => useContext(Features)
 
 // One subscription for all screens, including the menu and an already open chat.
 export function FeatureProvider({ children }: { children: React.ReactNode }) {
-  const { data } = useFeaturesQuery(undefined, {
+  const { data, isError } = useFeaturesQuery(undefined, {
     skip: !onStand, pollingInterval: 15000, skipPollingIfUnfocused: true,
     refetchOnFocus: true, refetchOnReconnect: true,
   })
-  const policy = data ?? initialFeatures
+  const current = data ?? initialFeatures
+  // Do not resurrect the last AI session when the server cannot verify the policy.
+  const policy = onStand && (!data || isError)
+    ? { ...current, aiagent: false, chatAvailable: false }
+    : current
   const dispatch = useAppDispatch()
   const { loyaltyProgram, birthdayBonus, birthdayBonusAmount, birthdayDaysBefore, birthdayDaysAfter } = policy
   const club = [loyaltyProgram, birthdayBonus, birthdayBonusAmount, birthdayDaysBefore, birthdayDaysAfter].join('/')

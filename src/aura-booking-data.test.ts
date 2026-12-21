@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
-import { test } from 'node:test'
-import { bookingKey, cancelBooking, nextDate, priceStay, readBookings, saveBookings } from '../src/aura-booking-data.ts'
+import { test } from '@jest/globals'
+import { bookingKey, cancelBooking, nextDate, priceStay, readBookings, saveBookings } from './aura-booking-data'
 
 const stay = { checkIn: '2026-12-10', checkOut: '2026-12-13', guests: 2 }
 
@@ -25,23 +25,10 @@ test('validates the guest count against the selected room capacity', () => {
   assert.equal(priceStay({ ...stay, guests: 3 }, stay.checkIn, 3, 1).guestsError, false)
 })
 
-function mockStorage(t) {
-  const values = new Map()
-  const original = Object.getOwnPropertyDescriptor(globalThis, 'localStorage')
-  Object.defineProperty(globalThis, 'localStorage', {
-    configurable: true,
-    value: { getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, value) },
-  })
-  t.after(() => {
-    if (original) Object.defineProperty(globalThis, 'localStorage', original)
-    else delete globalThis.localStorage
-  })
-}
-
 const booking = { ...stay, id: 'test-booking', hotelId: 'ritz-paris', hotelName: 'Ritz Paris', total: 561600, cancelled: false }
 
-test('cancellation is persistent, account-specific and safe to repeat', (t) => {
-  mockStorage(t)
+test('cancellation is persistent, account-specific and safe to repeat', () => {
+  localStorage.clear()
   saveBookings('guest-1', [booking, { ...booking, id: 'second-booking' }])
   saveBookings('guest-2', [booking])
   const cancelled = { ...booking, cancelled: true }
@@ -51,8 +38,8 @@ test('cancellation is persistent, account-specific and safe to repeat', (t) => {
   assert.equal(readBookings('guest-2')[0].cancelled, false)
 })
 
-test('loads older bookings without a room name and skips invalid records', (t) => {
-  mockStorage(t)
+test('loads older bookings without a room name and skips invalid records', () => {
+  localStorage.clear()
   localStorage.setItem(bookingKey('guest-1'), JSON.stringify([booking, { ...booking, checkOut: 'invalid' }]))
   assert.deepEqual(readBookings('guest-1'), [booking])
   assert.deepEqual(readBookings('guest-2'), [])

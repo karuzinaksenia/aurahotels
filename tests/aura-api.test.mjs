@@ -683,3 +683,60 @@ test('departure closes old and new bookings by date without restoring cancelled 
     assert.equal(read(status, '2026-12-20').cancelled, true)
   }
 })
+
+test('support only returns approved site answers and never model prose', async t => {
+  const original = globalThis.fetch
+  const previous = process.env.GIGA_AUTH
+  process.env.GIGA_AUTH = 'mock-support'
+  t.after(() => {
+    if (previous === undefined) delete process.env.GIGA_AUTH
+    else process.env.GIGA_AUTH = previous
+  })
+  let args = { topic: 'cancellation' }, calls = 0
+  t.mock.method(globalThis, 'fetch', (input, init) => {
+    if (String(input).startsWith(url + '/')) return original(input, init)
+    if (new URL(input).pathname.endsWith('/oauth')) return Response.json({ access_token: 'mock', expires_at: Date.now() + 180000 })
+    calls++
+    assert.equal(JSON.parse(init.body).function_call.name, 'classify_aura_support')
+    return Response.json({ choices: [{ message: { function_call: { name: 'classify_aura_support', arguments: args } } }] })
+  })
+  const client = device()
+  const ask = async text => (await client('/support/messages', 200, { id: randomUUID(), language: 'ru', text })).messages.at(-1).text
+  assert.match(await ask('Как отменить бронь?'), /Отменить бронь/)
+  args = { topic: 'account', answer: 'arbitrary text' }
+  assert.match(await ask('Расскажи о физике'), /только на вопросы об Aura/)
+  assert.match(await ask('Напиши рецепт пирога'), /только на вопросы об Aura/)
+  assert.equal(calls, 2)
+})
+
+test('a live off switch blocks generation even immediately after a successful enabled read', async t => {
+  const env = process.env.NODE_ENV
+  process.env.NODE_ENV = 'production'
+  t.after(() => {
+    if (env === undefined) delete process.env.NODE_ENV
+    else process.env.NODE_ENV = env
+  })
+  await stop()
+  await start()
+  let enabled = true
+  const original = globalThis.fetch
+  let upstream = 0
+  t.mock.method(globalThis, 'fetch', (input, init) => {
+    if (String(input).startsWith(url + '/')) return original(input, init)
+    if (input !== 'https://ift-1.brojs.ru/she-wolves') {
+      upstream++
+      throw Error('unapproved upstream')
+    }
+    const on = { on: true }
+    const flags = { 'she-wolves': { aiagent: { on: enabled, value: 'true' }, supportChat: on, hotelReviews: on } }
+    return new Response(`<script>fireapp({config:{"she-wolves.api":"/api"},features:${JSON.stringify(flags)}})</script>`)
+  })
+  const client = device()
+  assert.equal((await client('/features', 200)).policy.aiagent, true)
+  enabled = false
+  for (const path of ['/assistant', '/support/messages', '/hotels/ritz-paris/reviews/summary']) {
+    assert.equal((await client(path, 403, { message: 'Отель в Париже' })).error, 'feature_disabled')
+  }
+  assert.equal((await client('/features', 200)).policy.chatAvailable, false)
+  assert.equal(upstream, 0)
+})

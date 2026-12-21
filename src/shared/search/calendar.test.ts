@@ -1,6 +1,6 @@
-import test from 'node:test'
+import { test } from '@jest/globals'
 import assert from 'node:assert/strict'
-import { chooseDate, dateText, duration, emptyDates, maskDate, monthGrid, parseDateText, shiftDay, shiftMonth, validDates } from '../src/shared/search/calendar.ts'
+import { chooseDate, dateText, duration, emptyDates, maskDate, monthGrid, parseDateText, shiftDay, shiftMonth, validDates } from './calendar'
 
 test('Calendar starts weeks on Monday and includes leap days', () => {
   const leap = monthGrid('2024-02-01')
@@ -41,7 +41,7 @@ test('An earlier departure restarts selection and a later one completes it', () 
 
 test('Night counts use calendar days and localized plural forms', () => {
   const checkIn = '2026-03-28'
-  for (const [n, unit] of [[1, 'ночь'], [2, 'ночи'], [5, 'ночей'], [11, 'ночей'], [21, 'ночь']]) {
+  for (const [n, unit] of [[1, 'ночь'], [2, 'ночи'], [5, 'ночей'], [11, 'ночей'], [21, 'ночь']] as const) {
     const dates = { checkIn, checkOut: shiftDay(checkIn, n) }
     assert.equal(duration(dates, true), n + ' ' + unit)
     assert.equal(duration(dates, false), n + (n === 1 ? ' night' : ' nights'))

@@ -1,13 +1,9 @@
 import React from 'react'
-import { test, afterEach } from 'node:test'
+import { test, expect } from '@jest/globals'
 import assert from 'node:assert/strict'
-import { JSDOM } from 'jsdom'
-import { render, fireEvent, cleanup } from '@testing-library/react'
-import { MemberPanel } from '../src/pages/profile/MemberPanel'
+import { render, fireEvent } from '@testing-library/react'
+import { MemberPanel } from './MemberPanel'
 
-const { window } = new JSDOM('<!doctype html><html><body></body></html>')
-Object.assign(globalThis, { window, document: window.document, FormData: window.FormData })
-afterEach(cleanup)
 
 const user = {
   id: 'guest', name: 'Ирина', email: 'guest@example.org', city: '', avatar: '', birthday: '', birthdayLocked: false,
@@ -43,4 +39,20 @@ test('club and birthday controls keep the profile editor and hide disabled benef
   screen.rerender(<MemberPanel {...props} policy={{ ...policy, loyaltyProgram: false }} />)
   assert.equal(screen.queryByText('Classic'), null)
   assert.ok(screen.getByText('Редактировать профиль'))
+})
+
+test('loyaltyProgram shows the earned tier without birthdayBonus', () => {
+  const guest = { ...user, loyalty: { ...user.loyalty, level: 'Silver' as const, completed: 3, discount: 5, next: 10, birthday: null } }
+  const view = render(<MemberPanel language="ru" user={guest} save={async () => {}} />)
+  expect(view.getByText('Silver')).toBeTruthy()
+  expect(view.getByText('Скидка 5%')).toBeTruthy()
+  expect(view.queryByText(/Добавьте дату рождения/)).toBeNull()
+})
+
+test('birthdayBonus displays balance and both dates returned by the API', () => {
+  const guest = { ...user, loyalty: { ...user.loyalty, points: 300000,
+    birthday: { amount: 300000, before: 7, after: 7 }, gift: { from: '2026-12-01', until: '2026-12-15', year: 2026 } } }
+  const view = render(<MemberPanel language="en" user={guest} save={async () => {}} />)
+  expect(view.getByText('300,000')).toBeTruthy()
+  expect(view.getByText(/300,000 birthday points.*1 Dec.*15 Dec/)).toBeTruthy()
 })

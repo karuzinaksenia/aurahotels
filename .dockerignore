@@ -7,3 +7,6 @@
 !src/aura-*.json
 !src/aura-sample-rooms.cjs
 !stubs/api/certs/russian-trusted-root-ca.pem
+
+!src/features/CatalogTools.tsx
+!src/features/*/server.cjs

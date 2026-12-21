@@ -12,6 +12,12 @@ for file in stubs/api/*.js; do
   esac
   cp "$file" "$staging/stubs/api/"
 done
+mkdir -p "$staging/src/features"
+for file in src/features/*/server.cjs; do
+  [ -f "$file" ] || continue
+  mkdir -p "$staging/$(dirname "$file")"
+  cp "$file" "$staging/$file"
+done
 cp stubs/api/certs/russian-trusted-root-ca.pem "$staging/stubs/api/certs/"
 cp src/aura-cities.json src/aura-amenity-groups.json src/aura-hotels-*.json src/aura-sample-rooms.cjs "$staging/src/"
 tar -czf artifacts/aurahotels-api.tar.gz -C "$staging" .

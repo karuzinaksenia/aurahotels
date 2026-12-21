@@ -332,7 +332,6 @@ const styles = css`
   }
   @media (max-width: 32rem) {
     .aura-grid, .aura-booking-fields { grid-template-columns: 1fr; }
-    .aura-ai-agent-form { flex-direction: column; align-items: stretch; }
   }
   @media (max-width: 29rem) {
     .aura-trip-grid { grid-template-columns: 1fr; }

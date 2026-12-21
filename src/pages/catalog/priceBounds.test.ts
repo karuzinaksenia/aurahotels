@@ -1,6 +1,6 @@
-import test from 'node:test'
+import { test } from '@jest/globals'
 import assert from 'node:assert/strict'
-import { nearestBound, limitPrice, priceAt } from '../src/pages/catalog/priceBounds.ts'
+import { nearestBound, limitPrice, priceAt } from './priceBounds'
 
 test('track picks the nearest end and allows separating coincident prices', () => {
   assert.equal(nearestBound(20, 10, 70), 'minPrice')

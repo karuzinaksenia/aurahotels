@@ -1,6 +1,6 @@
-import test from 'node:test'
+import { test } from '@jest/globals'
 import assert from 'node:assert/strict'
-import { sceneAt, selectQuality } from '../src/pages/home/heroPlayback.ts'
+import { sceneAt, selectQuality } from './heroPlayback'
 
 test('the five scenes follow video time and wrap at the end of the dissolve', () => {
   assert.deepEqual([0, 4.99, 5, 10, 15, 20, 24.99, 25].map(t => sceneAt(t, 5)), [0, 0, 1, 2, 3, 4, 4, 0])
@@ -17,7 +17,7 @@ test('both video exports and five posters exist and are nonempty', async () => {
   const { stat } = await import('node:fs/promises')
   const files = ['aura-tour.mp4', 'aura-mobile.mp4', ...[0, 1, 2, 3, 4].map(n => 'scene-' + n + '.jpg')]
   for (const file of files) {
-    const asset = new URL('../src/assets/premium/' + file, import.meta.url)
+    const asset = 'src/assets/premium/' + file
     assert.ok((await stat(asset)).size > 0, file)
   }
 })

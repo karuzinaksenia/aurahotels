@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
-import { test } from 'node:test'
-import { currencies, formatMoney, fromRub, readCurrency, toRub } from '../src/aura-money.ts'
+import { test } from '@jest/globals'
+import { currencies, formatMoney, fromRub, readCurrency, toRub } from './aura-money'
 
 test('switches price display while keeping the ruble amount as the source of truth', () => {
   const amount = 119000

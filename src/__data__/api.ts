@@ -7,8 +7,6 @@ import type { Booking, Stay, Status } from '../aura-booking-data'
 import { getAuraConfig, initialFeatures } from './brojs'
 import { createSessionFetch } from './sessionFetch'
 
-type AiAgentRequest = { message: string, language: Language }
-type AiAgentResponse = { reply: string, hotelIds: string[], mode: 'gigachat' }
 export type Profile = { name: string, city: string, birthday: string, avatar: string }
 export type Loyalty = {
   enabled?: boolean, birthday?: { amount: number, before: number, after: number } | null,
@@ -41,15 +39,6 @@ export type Review = ReviewInput & { hotelId: string, createdAt: string, reply?:
 export type AdminReview = Omit<Review, 'images'> & { hotelName: string }
 export type NewHotel = Pick<Hotel, 'name' | 'city' | 'photo' | 'gallery' | 'stars' | 'description' | 'type' | 'distance' | 'amenities'> & {
   rooms: Omit<Room, 'id'>[]
-}
-
-interface GenerateImageResponse {
-  uuid: string
-}
-
-interface GenerateImageRequest {
-  imagePrompt: string
-  imagesStyle: string
 }
 
 export function isDisabled(error: unknown) {
@@ -85,16 +74,6 @@ export const api = createApi({
         }
         return safe
       },
-    }),
-    generateImage: builder.mutation<GenerateImageResponse, GenerateImageRequest>({
-      query: (body) => ({
-        url: '/generate-image',
-        method: 'POST',
-        body,
-      }),
-    }),
-    searchWithAiAgent: builder.mutation<AiAgentResponse, AiAgentRequest>({
-      query: (body) => ({ url: '/assistant', method: 'POST', body }),
     }),
     session: builder.query<Account | null, void>({
       query: () => '/accounts/session', providesTags: ['Account'], keepUnusedDataFor: 0,
@@ -222,7 +201,6 @@ export const api = createApi({
 
 export const {
   useFeaturesQuery, useInventoryQuery, useAvailabilityQuery, useReportQuery, useAdminCancelBookingMutation, useEditHotelMutation,
-  useGenerateImageMutation, useSearchWithAiAgentMutation,
   useUpdateProfileMutation, useSetFavoriteMutation, useImportFavoritesMutation, useBookingsQuery, useBookMutation, useCancelMutation,
   useSessionQuery, useLoginMutation, useRegisterMutation, useLogoutMutation,
   useCitiesQuery, useSearchHotelsQuery, useSearchOptionsQuery, useHotelCardsQuery, useHotelDetailsQuery,

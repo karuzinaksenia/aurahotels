@@ -32,7 +32,15 @@ router.use(async (_req, _res, next) => {
   next()
 })
 router.use(require('./catalogue-search').router)
-router.use(require('./assistant'))
+// Feature modules are part of the deployment, never selected by request data.
+const { existsSync, readdirSync } = require('node:fs')
+const { resolve } = require('node:path')
+const featuresDir = resolve(__dirname, '../../src/features')
+for (const entry of existsSync(featuresDir) ? readdirSync(featuresDir, { withFileTypes: true }) : []) {
+  if (!entry.isDirectory()) continue
+  const file = resolve(featuresDir, entry.name, 'server.cjs')
+  if (existsSync(file)) router.use(require(file))
+}
 router.use(require('./accounts'))
 router.use(require('./admin'))
 router.use(require('./operations'))

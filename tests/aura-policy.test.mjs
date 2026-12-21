@@ -31,7 +31,8 @@ test('only the Aura policy sets asymmetric dates and annual balance including pr
   assert.equal(club('2026-12-30').points, 3800)
   assert.equal(club('2027-01-01').points, 3800)
   assert.equal(club('2027-01-02').points, 0)
-  assert.equal(parseStand(fixture('0.3.0')).aiagent, true)
+  assert.equal(parseStand(fixture('0.3.0')).aiagent, false)
+  assert.equal(parseStand(fixture('0.3.0').replace('"aiagent":{"value":"true","on":false},', '')).aiagent, true)
 })
 
 test('invalid parameters revert to documented safe defaults and HTML is never executed', () => {
@@ -126,4 +127,21 @@ test('cold start without BroJS cannot open a chat, a retry restores the switched
   assert.equal((await read()).policy.chatAvailable, false)
   now = 15000
   assert.equal((await read()).policy.chatAvailable, true)
+})
+
+test('AI generation bypasses a warm enabled snapshot and fails closed on upstream errors', async () => {
+  const live = fixture().replaceAll('"on":false', '"on":true')
+  let html = live
+  const read = createSource(async () => html, () => 10)
+  assert.equal((await read()).policy.aiagent, true)
+  html = fixture()
+  assert.equal((await read(true)).policy.aiagent, false)
+  html = live
+  const other = createSource(async () => html, () => 10)
+  assert.equal((await other()).policy.aiagent, true)
+  html = ''
+  const stale = await other(true)
+  assert.equal(stale.policy.aiagent, false)
+  assert.equal(stale.policy.chatAvailable, false)
+  assert.equal(stale.policy.booking, true)
 })

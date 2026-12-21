@@ -18,7 +18,7 @@ function parseStand(html) {
   if (!config['she-wolves.api'] || typeof flags !== 'object' || Array.isArray(flags)) throw Error('Missing Aura configuration')
   // The archived release predates these five switches.
   if (/"she-wolves"\s*:\s*\{\s*"version"\s*:\s*"0\.3\.0"/.test(html)) {
-    return policyFor({ aiagent: flags.aiConcierge })
+    return policyFor({ aiagent: flags.aiagent ?? flags.aiConcierge ?? { on: false } })
   }
   return readPolicy(flags, config, 'she-wolves')
 }
@@ -37,15 +37,17 @@ function createSource(load, clock = Date.now) {
   let refreshAt = 0
   let loadedAt
   let pending
-  return async () => {
-    if (clock() >= refreshAt) {
+  return async (verifyAI = false) => {
+    // Re-check the published switch before starting any model call, even on a warm cache.
+    if (clock() >= refreshAt || (verifyAI && policy.aiagent)) {
       pending ??= Promise.resolve().then(load).then(parseStand).then(next => {
         policy = next
         source = 'brojs'
         loadedAt = clock()
-        refreshAt = loadedAt + 30000
+        refreshAt = loadedAt + 15000
       }).catch(() => {
         if (source !== 'defaults') source = 'cached'
+        policy = { ...policy, aiagent: false, chatAvailable: false }
         refreshAt = clock() + 15000
       }).finally(() => { pending = undefined })
       await pending
@@ -75,11 +77,14 @@ function blocked(path, method, policy) {
 let local
 async function applyPolicy(req, res, next) {
   const live = process.env.AURA_WEB_ORIGIN === origin && process.env.NODE_ENV === 'production'
-  const settings = live ? await read() : (local ??= { policy: localPolicy(), source: 'local' })
+  const path = req.path.replace(/\/+$/, '').toLowerCase()
+  const generation = req.method === 'POST' && (path === '/assistant' || path === '/support/messages'
+    || /^\/hotels\/[^/]+\/reviews\/summary$/.test(path))
+  const settings = live ? await read(generation) : (local ??= { policy: localPolicy(), source: 'local' })
   req.policy = settings.policy
   req.policySource = settings.source
   req.policyAgeMs = settings.ageMs ?? 0
-  if (blocked(req.path.replace(/\/+$/, '').toLowerCase(), req.method, req.policy)) {
+  if (blocked(path, req.method, req.policy)) {
     return res.status(403).json({ error: 'feature_disabled' })
   }
   next()
