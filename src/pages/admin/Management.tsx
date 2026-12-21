@@ -1,3 +1,4 @@
+import { CityField } from './CityField'
 import { ChoiceField } from '../../shared/ChoiceField'
 import React, { useState } from 'react'
 import { useEditHotelMutation, useInventoryQuery, useReportQuery, useTransitionMutation } from '../../__data__/api'
@@ -109,7 +110,7 @@ function Editor({ hotel, language, report, onSaved }: View & { hotel: Inventory,
     event.preventDefault()
     const form = new FormData(event.currentTarget)
     const field = (name: string) => String(form.get(name) || '').trim()
-    const result = await save({ ...hotel, name: field('name'), stars: Number(field('stars')),
+    const result = await save({ ...hotel, name: field('name'), city: field('city'), stars: Number(field('stars')),
       description: { ru: field('ru'), en: field('en') },
       rooms: hotel.rooms.map(r => ({ ...r, stock: Number(field('stock-' + r.id)),
         price: Number(field('price-' + r.id)), closed: form.has('closed-' + r.id) })) })
@@ -121,14 +122,16 @@ function Editor({ hotel, language, report, onSaved }: View & { hotel: Inventory,
     } else onSaved(true)
   }
   return <form className="aura-account-form" onSubmit={submit}>
+    <p className="aura-form-note">{ru ? '* Обязательные поля. Остальные можно пропустить.' : '* Required fields. Other fields are optional.'}</p>
     <fieldset className="aura-admin-group">
       <legend>{ru ? 'Об отеле' : 'Hotel details'}</legend>
       <div className="aura-admin-fields">
-        <label>{ru ? 'Название' : 'Name'}<input name="name" required maxLength={120} defaultValue={hotel.name} /></label>
-        <ChoiceField label={ru ? 'Звёзды' : 'Stars'} name="stars" defaultValue={String(hotel.stars)}
+        <label>{ru ? 'Название' : 'Name'} *<input name="name" required maxLength={120} defaultValue={hotel.name} /></label>
+        <CityField language={language} initial={hotel.city} onChange={() => onSaved(false)} />
+        <ChoiceField label={ru ? 'Звёзды' : 'Stars'} name="stars" required defaultValue={String(hotel.stars)}
           onChange={() => onSaved(false)} options={[{ value: '0', label: ru ? 'Не указано' : 'Unspecified' },
             ...[3,4,5].map(n => ({ value: String(n), label: n + ' ★' }))]} />
-        {(['ru','en'] as const).map(lang => <label key={lang}>{ru ? 'Описание' : 'Description'} · {lang.toUpperCase()}
+        {(['ru','en'] as const).map(lang => <label key={lang}>{ru ? 'Описание' : 'Description'} · {lang.toUpperCase()} *
           <textarea name={lang} required rows={4} maxLength={4000} defaultValue={hotel.description[lang]} /></label>)}
       </div>
     </fieldset>
@@ -138,8 +141,8 @@ function Editor({ hotel, language, report, onSaved }: View & { hotel: Inventory,
         <legend>{room.name[language]}</legend>
         {info && <small>{ru ? 'На сегодня занято' : 'Reserved tonight'} {info.occupied} · {ru ? 'Свободно' : 'Available'} {info.free}</small>}
         <div className="aura-admin-fields">
-          <label>{ru ? 'Цена за ночь, ₽' : 'Rate per night, ₽'}<input type="number" min={1} max={10000000} name={'price-' + room.id} defaultValue={room.price} required /></label>
-          <label>{ru ? 'Количество номеров' : 'Units'}<input type="number" min={1} max={10000} name={'stock-' + room.id} defaultValue={room.stock} required /></label>
+          <label>{ru ? 'Цена за ночь, ₽' : 'Rate per night, ₽'} *<input type="number" min={1} max={10000000} name={'price-' + room.id} defaultValue={room.price} required /></label>
+          <label>{ru ? 'Количество номеров' : 'Units'} *<input type="number" min={1} max={10000} name={'stock-' + room.id} defaultValue={room.stock} required /></label>
         </div>
         <div className="aura-admin-choices"><label><input type="checkbox" name={'closed-' + room.id} defaultChecked={room.closed} />
           {ru ? 'Закрыть для новых заявок' : 'Close to new requests'}</label></div>

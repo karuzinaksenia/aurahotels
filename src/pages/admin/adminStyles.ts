@@ -12,6 +12,11 @@ export const adminStyles = `
   .aura-admin-fields, .aura-admin-choices {
     display: grid; align-items: start; gap: 1rem; grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+  .aura-admin-city { min-width: 0; }
+  .aura-admin-section select[hidden] { display: none; }
+  .aura-admin-city [aria-invalid=true] { border-color: var(--accent); }
+  .aura-admin-city [role=alert] { font-weight: 600; }
+  .aura-admin-section .aura-form-note { margin: 0; font-size: .9rem; }
   .aura-admin-wide { grid-column: 1 / -1; }
   .aura-admin-photo-field { min-width: 0; display: grid; gap: .45rem; }
   .aura-admin-photo-field small { color: var(--muted); }

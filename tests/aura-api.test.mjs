@@ -509,3 +509,41 @@ test('published switches guard chat and the loyalty JSON reaches checkout over H
   assert.equal((await client('/accounts/session', 200)).loyalty.points, 0)
   assert.equal(reads, 1)
 })
+
+test('canonical city codes control new and existing hotels, search and persisted edits', async () => {
+  const staff = device()
+  await staff('/admin/login', 200, admin)
+  const name = { ru: 'Тест города', en: 'City test' }
+  const input = {
+    name: name.ru, stars: 4, amenities: [], photo: 'https://example.org/hotel.jpg',
+    description: name, type: 'hotel', distance: 0, rooms: [{ name, price: 1800, maxGuests: 2, amenities: [] }],
+  }
+  for (const city of [undefined, '', 'not-in-directory', 'constructor', 'Тромсё', ['paris']]) {
+    assert.equal((await staff('/admin/hotels', 400, { ...input, city })).error, 'invalid_city')
+  }
+  const broken = { cityRu: 'казань', cityEn: 'kazan', country: 'FR' }
+  await staff('/admin/hotels', 400, { ...input, ...broken })
+  const created = await staff('/admin/hotels', 201, { ...input, city: 'tromso', ...broken })
+  assert.deepEqual([created.city, created.cityEn, created.cityRu, created.country], ['tromso','Tromsø','Тромсё','NO'])
+  const old = await staff('/admin/hotels', 201, { ...input, ...broken, country: 'ru' })
+  assert.equal(old.cityRu, 'Казань')
+  assert.equal(old.cityEn, 'Kazan')
+  const inventory = async () => (await staff('/hotels/inventory', 200)).find(h => h.id === created.id)
+  const item = await inventory()
+  assert.equal(item.city, 'tromso')
+  const edit = '/admin/hotels/' + created.id
+  await staff(edit, 400, { ...item, city: 'unknown' }, 'PUT')
+  const matching = async value => (await staff('/hotels/search?ids=' + created.id + '&destination=' + value, 200)).items
+  assert.equal((await matching('tromso')).length, 1)
+  await staff(edit, 200, { ...item, city: 'kazan' }, 'PUT')
+  await staff(edit, 409, { ...item, city: 'paris' }, 'PUT')
+  assert.equal((await matching('tromso')).length, 0)
+  assert.equal((await matching('country:NO')).length, 0)
+  assert.equal((await matching('country:RU'))[0].cityRu, 'Казань')
+  assert.equal((await matching('kazan'))[0].cityEn, 'Kazan')
+  await stop()
+  await start()
+  assert.equal((await inventory()).city, 'kazan')
+  assert.equal((await staff('/hotels/details/' + created.id, 200)).country, 'RU')
+  assert.equal((await staff('/hotels/added', 200)).find(h => h.id === created.id).city, 'kazan')
+})

@@ -9,15 +9,18 @@ type Props = {
   name?: string
   value?: string
   defaultValue?: string
+  required?: boolean
+  validationMessage?: string
   onChange?: (value: string) => void
 }
 
-export function ChoiceField({ label, options, name, value, defaultValue, onChange }: Props) {
+export function ChoiceField({ label, options, name, value, defaultValue, onChange, required, validationMessage }: Props) {
   const id = useId()
   const button = useRef<HTMLButtonElement>(null)
   const list = useRef<HTMLDivElement>(null)
   const search = useRef({ text: '', time: 0 })
   const [local, setLocal] = useState(defaultValue ?? options[0]?.value)
+  const [invalid, setInvalid] = useState(false)
   const [active, setActive] = useState<number | null>(null)
   const selected = Math.max(0, options.findIndex(item => item.value === (value ?? local)))
   const current = options[selected]
@@ -26,7 +29,7 @@ export function ChoiceField({ label, options, name, value, defaultValue, onChang
   useEffect(() => {
     const form = button.current?.form
     if (!name || !form) return
-    const reset = () => { setLocal(defaultValue ?? options[0]?.value); setActive(null) }
+    const reset = () => { setLocal(defaultValue ?? options[0]?.value); setActive(null); setInvalid(false) }
     form.addEventListener('reset', reset)
     return () => form.removeEventListener('reset', reset)
   }, [name, defaultValue, options])
@@ -71,6 +74,7 @@ export function ChoiceField({ label, options, name, value, defaultValue, onChang
   function choose(index: number) {
     const item = options[index]
     if (!item) return
+    setInvalid(false)
     setLocal(item.value)
     onChange?.(item.value)
     setActive(null)
@@ -97,14 +101,24 @@ export function ChoiceField({ label, options, name, value, defaultValue, onChang
   }
 
   return <div className="aura-choice">
-    <label htmlFor={id}>{label}</label>
-    {name && <input type="hidden" name={name} value={current?.value ?? ''} />}
+    <label htmlFor={id}>{label}{required && <span aria-hidden="true"> *</span>}</label>
+    {name && (required
+      ? <select hidden name={name} required onInvalid={event => {
+        event.preventDefault()
+        setInvalid(true)
+        button.current?.focus()
+      }}>
+        <option value={current?.value ?? ''}>{current?.label}</option>
+      </select>
+      : <input type="hidden" name={name} value={current?.value ?? ''} />)}
     <button ref={button} id={id} type="button" className="aura-choice-trigger" role="combobox" aria-expanded={open}
+      aria-required={required} aria-invalid={invalid || undefined} aria-describedby={invalid ? id + '-error' : undefined}
       aria-haspopup="listbox" aria-controls={open ? id + '-list' : undefined} disabled={!current}
       aria-activedescendant={open ? id + '-' + active : undefined} onKeyDown={keyDown}
       onClick={() => setActive(open ? null : selected)}>
       {current?.icon}<span>{current?.label}</span><LuChevronDown aria-hidden="true" />
     </button>
+    {invalid && <small id={id + '-error'} role="alert">{validationMessage}</small>}
     {open && createPortal(
       <div className="aura-choice-list" ref={list} role="listbox" id={id + '-list'} aria-label={label}>
         {options.map((item, i) => <div key={item.value} id={id + '-' + i} role="option"

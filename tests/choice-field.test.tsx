@@ -3,6 +3,7 @@ import { test, afterEach } from 'node:test'
 import assert from 'node:assert/strict'
 import { JSDOM } from 'jsdom'
 import { render, fireEvent, cleanup } from '@testing-library/react'
+import { CityField } from '../src/pages/admin/CityField'
 import { ChoiceField } from '../src/shared/ChoiceField'
 
 const { window } = new JSDOM('<!doctype html><html><body></body></html>')
@@ -39,4 +40,30 @@ test('Escape dismisses without changing the selection, Enter commits the highlig
   fireEvent.keyDown(trigger, { key: 'А' })
   fireEvent.keyDown(trigger, { key: 'Enter' })
   assert.deepEqual(changes, ['apartments'])
+})
+
+
+test('city is a required choice, submits a stable code and resets after saving', () => {
+  const view = render(<form><CityField language="ru" /></form>)
+  const form = view.container.querySelector('form')
+  const trigger = view.getByRole('combobox', { name: 'Город' })
+  assert.equal(trigger.getAttribute('aria-required'), 'true')
+  assert.equal(form.checkValidity(), false)
+  assert.equal(new window.FormData(form).get('city'), '')
+  fireEvent.click(trigger)
+  fireEvent.click(view.getByRole('option', { name: 'Тромсё, Норвегия' }))
+  assert.equal(form.checkValidity(), true)
+  assert.deepEqual([...new window.FormData(form)], [['city','tromso']])
+  view.rerender(<form><CityField language="en" /></form>)
+  assert.match(trigger.textContent, /Tromsø, Norway/)
+  assert.equal(new window.FormData(form).get('city'), 'tromso')
+  fireEvent.reset(form)
+  assert.equal(new window.FormData(form).get('city'), '')
+})
+
+test('an existing city is preselected and an unknown legacy city requires a correction', () => {
+  const view = render(<form><CityField language="ru" initial="kazan" /></form>)
+  assert.match(view.getByRole('combobox').textContent, /Казань, Россия/)
+  view.rerender(<form><CityField key="different" language="ru" initial="bad-code" /></form>)
+  assert.equal(new window.FormData(view.container.querySelector('form')).get('city'), '')
 })

@@ -3,7 +3,6 @@ const { db, atomic, postgres } = require('./database')
 const { builtInHotels, applySettings } = require('./catalogue-source')
 const { readHotels } = require('./hotels-store')
 const { reviews, summarizeRatings } = require('./review-store')
-const countries = require('../../src/aura-city-countries.json')
 const amenities = Object.values(require('../../src/aura-amenity-groups.json')).flat()
 const mask = list => amenities.reduce((n, a, i) => list.includes(a) ? n | (1 << i) : n, 0)
 const normalize = value => value.trim().toLowerCase().replace(/ё/g, 'е')
@@ -49,9 +48,9 @@ async function writeHotels(hotels, ratings, first) {
   const cities = new Map(), cards = [], rooms = []
   for (const h of hotels) {
     const { id, name, city, cityRu, cityEn, type, stars, distance, demo, photo, description, maxGuests } = h
-    const country = h.country ?? countries[city] ?? ''
+    const country = h.country ?? ''
     cities.set(city, [city, cityRu, cityEn, country, normalize(cityRu), normalize(cityEn)])
-    const card = { id, name, city, cityRu, cityEn, type, stars, distance, demo, photo, description, maxGuests,
+    const card = { id, name, city, cityRu, cityEn, country, type, stars, distance, demo, photo, description, maxGuests,
       price: h.price, illustrative: false }
     const base = h.catalogueRating ?? 0
     const { rating = base, reviewCount = 0 } = ratings[id] ?? {}
@@ -62,12 +61,13 @@ async function writeHotels(hotels, ratings, first) {
         mask([...h.amenities, ...room.amenities]), room.closed ? 0 : room.stock])
     })
   }
-  const codes = [...new Set(hotels.map(h => h.country ?? countries[h.city]).filter(Boolean))]
+  const codes = [...new Set(hotels.map(h => h.country).filter(Boolean))]
   await insertRows('catalogue_countries', ['code'], codes.map(code => [code]), 'ON CONFLICT DO NOTHING')
-  await insertRows('catalogue_cities', ['city','ru','en','country','ru_key','en_key'], [...cities.values()], 'ON CONFLICT DO NOTHING')
+  await insertRows('catalogue_cities', ['city','ru','en','country','ru_key','en_key'], [...cities.values()],
+    'ON CONFLICT(city) DO UPDATE SET ru=excluded.ru,en=excluded.en,country=excluded.country,ru_key=excluded.ru_key,en_key=excluded.en_key')
   await insertRows('catalogue_hotels', ['id','name_key','city','country','category','stars','distance','base_rating','rating',
     'reviews','card','details', ...(postgres ? [] : ['position'])], cards,
-    `ON CONFLICT(id) DO UPDATE SET name_key=excluded.name_key, stars=excluded.stars, card=excluded.card, details=excluded.details,
+    `ON CONFLICT(id) DO UPDATE SET name_key=excluded.name_key, city=excluded.city, country=excluded.country, stars=excluded.stars, card=excluded.card, details=excluded.details,
        rating=excluded.rating, reviews=excluded.reviews, base_rating=excluded.base_rating`)
   await insertRows('catalogue_rooms', ['hotel','id','seq','title','price','guests','amenities','stock'], rooms,
     `ON CONFLICT(hotel,id) DO UPDATE SET price=excluded.price, stock=excluded.stock, guests=excluded.guests,
@@ -79,7 +79,7 @@ async function writeHotels(hotels, ratings, first) {
 async function install() {
   if (postgres) await db.prepare('SELECT pg_advisory_xact_lock(810, 0)').get()
   for (const statement of schema) await db.prepare(statement).run()
-  if (postgres && await db.prepare('SELECT 1 FROM catalogue_versions WHERE version=1').get()) return
+  if (postgres && await db.prepare('SELECT 1 FROM catalogue_versions WHERE version=2').get()) return
   const localReviews = postgres ? [] : await reviews.read()
   let position = 1
   async function seed(entries) {
@@ -111,7 +111,7 @@ async function install() {
       await seed(rows.map(row => row.details))
       last = rows.at(-1).created
     }
-    await db.prepare('INSERT INTO catalogue_versions VALUES(1)').run()
+    await db.prepare('INSERT INTO catalogue_versions VALUES(2)').run()
   } else await seed(readHotels())
 }
 

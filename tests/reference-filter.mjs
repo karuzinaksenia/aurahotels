@@ -1,5 +1,5 @@
 // Frozen pre-migration behaviour for comparison with the SQL implementation.
-import countries from '../src/aura-city-countries.json' with { type: 'json' }
+import countries from './reference-countries.json' with { type: 'json' }
 const cityCountries = countries
 const compare = {
   cheapFirst: (first, second) => first.price - second.price,

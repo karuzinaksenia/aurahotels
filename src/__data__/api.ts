@@ -18,7 +18,7 @@ export type Loyalty = {
 export type Account = Profile & {
   id: string, email: string, favorites: string[], loyalty: Loyalty, today: string, birthdayLocked: boolean,
 }
-export type Inventory = Pick<Hotel, 'id' | 'name' | 'stars' | 'description' | 'price'> & {
+export type Inventory = Pick<Hotel, 'id' | 'name' | 'city' | 'stars' | 'description' | 'price'> & {
   revision: number, rooms: Required<Room>[],
 }
 export type Reservation = Booking & { status: Status, name: string, email: string, actions: Status[] }
@@ -39,8 +39,7 @@ type ReviewSummary = { count: number, highlights: string, considerations: string
 export type ReviewInput = { id: string, rating: number, message: string, images: string[] }
 export type Review = ReviewInput & { hotelId: string, createdAt: string, reply?: { text: string, createdAt: string } }
 export type AdminReview = Omit<Review, 'images'> & { hotelName: string }
-export type NewHotel = Pick<Hotel, 'name' | 'cityRu' | 'cityEn' | 'photo' | 'gallery' | 'stars' | 'description' | 'type' | 'distance' | 'amenities'> & {
-  country: string
+export type NewHotel = Pick<Hotel, 'name' | 'city' | 'photo' | 'gallery' | 'stars' | 'description' | 'type' | 'distance' | 'amenities'> & {
   rooms: Omit<Room, 'id'>[]
 }
 

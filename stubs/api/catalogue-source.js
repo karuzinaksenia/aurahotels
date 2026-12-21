@@ -1,5 +1,6 @@
 const { existsSync } = require('node:fs')
 const { join } = require('node:path')
+const { canonicalCity } = require('./cities')
 const { readHotels } = require('./hotels-store')
 const { sampleRooms } = require('../../src/aura-sample-rooms.cjs')
 
@@ -29,8 +30,13 @@ function applySettings(hotel, patch) {
     ...room, ...patch?.rooms.find(item => item.id === room.id),
   }))
   const open = rooms.filter(r => !r.closed)
-  return { ...hotel, ...patch, revision: patch?.revision ?? 0, rooms,
+  return { ...canonicalCity({ ...hotel, ...patch }), revision: patch?.revision ?? 0, rooms,
     price: Math.min(...(open.length ? open : rooms).map(r => r.price)) }
+}
+
+async function readAddedHotels() {
+  const edits = await settings()
+  return (await readHotels()).map(hotel => applySettings(hotel, edits.get(hotel.id)))
 }
 
 async function readCatalogue() {
@@ -38,4 +44,4 @@ async function readCatalogue() {
   return [...builtInHotels, ...await readHotels()].map(hotel => applySettings(hotel, edits.get(hotel.id)))
 }
 
-module.exports = { readCatalogue, builtInHotels, applySettings }
+module.exports = { readAddedHotels, readCatalogue, builtInHotels, applySettings }

@@ -1,7 +1,9 @@
 const { randomUUID } = require('node:crypto')
 const Router = require('./async-router')
 const { z } = require('zod')
-const { readHotels, addHotel, photoDirectory, photoName } = require('./hotels-store')
+const { legacyCode, canonicalCity, cityCode } = require('./cities')
+const { readAddedHotels } = require('./catalogue-source')
+const { addHotel, photoDirectory, photoName } = require('./hotels-store')
 const { credentials, hasAdmins, verifyAdmin, addAdmin } = require('./admin-accounts')
 const amenityGroups = require('../../src/aura-amenity-groups.json')
 
@@ -29,9 +31,7 @@ const photoSource = z.union([
 ])
 const hotelDetails = z.object({
   name: text(120),
-  cityRu: text(80),
-  cityEn: text(80),
-  country: z.string().trim().toUpperCase().regex(/^[A-Z]{2}$/),
+  city: cityCode,
   photo: photoSource,
   gallery: z.array(photoSource).max(3).default([]),
   amenities: z.array(z.enum(propertyAmenities)).max(propertyAmenities.length),
@@ -53,7 +53,7 @@ async function requireAdmin(request, response, next) {
 }
 
 router.get('/hotels/added', async (_request, response) => {
-  response.set('Cache-Control', 'no-store').json(await readHotels())
+  response.set('Cache-Control', 'no-store').json(await readAddedHotels())
 })
 
 router.get(['/hotels/photos/:id', '/hotels/photos/:id/:index'], async (request, response) => {
@@ -125,10 +125,12 @@ router.post('/admin/logout', async (req, res) => {
 
 router.post('/admin/hotels', async (request, response) => {
   if (!await isAdmin(request)) return response.status(401).json({ error: 'admin_required' })
-  const parsed = hotelDetails.safeParse(request.body)
+  const input = request.body ?? {}
+  const city = input.city === undefined ? legacyCode(input) : input.city
+  if (!cityCode.safeParse(city).success) return response.status(400).json({ error: 'invalid_city' })
+  const parsed = hotelDetails.safeParse({ ...input, city })
   if (!parsed.success) return response.status(400).json({ error: 'invalid_hotel' })
   const { photo, gallery, rooms, amenities, ...details } = parsed.data
-  const city = details.cityEn.toLowerCase().replace(/\s+/g, '-')
   const id = 'added-' + randomUUID()
   const sources = [photo, ...gallery]
   const images = []
@@ -151,7 +153,7 @@ router.post('/admin/hotels', async (request, response) => {
     links.push(index ? base + '/' + index : base)
   }
   const hotel = await addHotel({
-    ...details, city, id, photo: links[0], gallery: links.slice(1),
+    ...canonicalCity(details), id, photo: links[0], gallery: links.slice(1),
     price: Math.min(...rooms.map(room => room.price)),
     maxGuests: Math.max(...rooms.map(room => room.maxGuests)),
     rooms: rooms.map(room => ({ ...room, id: randomUUID(), amenities: [...new Set(room.amenities)] })),

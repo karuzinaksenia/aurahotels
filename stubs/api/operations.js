@@ -4,11 +4,13 @@ const { db, atomic } = require('./database')
 const { today } = require('./loyalty')
 const { getHotel, saveHotel } = require('./catalogue-index')
 const { readCatalogue, applySettings } = require('./catalogue-source')
+const { cityCode } = require('./cities')
 const stays = require('./stays')
 const router = require('./async-router')()
 
 const text = max => z.string().trim().min(1).max(max)
 const settings = z.object({
+  city: cityCode.optional(),
   revision: z.number().int().nonnegative(), name: text(120), stars: z.union([z.literal(0), z.number().int().min(3).max(5)]),
   description: z.object({ ru: text(4000), en: text(4000) }),
   rooms: z.array(z.object({
@@ -18,7 +20,7 @@ const settings = z.object({
 
 router.get('/hotels/inventory', async (_req, res) => {
   const hotels = await readCatalogue()
-  res.json(hotels.map(({ id, name, stars, description, rooms, revision, price }) => ({ id, name, stars, description, rooms, revision, price })))
+  res.json(hotels.map(({ id, name, city, stars, description, rooms, revision, price }) => ({ id, name, city, stars, description, rooms, revision, price })))
 })
 
 router.get('/availability', async (req, res) => {
@@ -51,6 +53,8 @@ router.put('/admin/hotels/:id', requireAdmin, async (req, res) => {
       const edit = patch.rooms.find(r => r.id === room.id)
       if (edit.stock < room.stock && edit.stock < stays.peak(active, id, room, from)) return 'occupied'
     }
+    // Older clients omit the city when updating room prices.
+    patch.city ??= hotel.city
     patch.revision++
     await db.prepare('INSERT INTO hotel_settings(id,settings) VALUES(?,?) ON CONFLICT(id) DO UPDATE SET settings=excluded.settings')
       .run(id, JSON.stringify(patch))

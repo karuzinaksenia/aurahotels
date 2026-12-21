@@ -133,6 +133,8 @@ router.get('/hotels/search', async (req, res) => {
   res.json(page)
 })
 
+// A correction can move the last hotel away. Only suggest destinations still in use.
+const usedCity = 'EXISTS (SELECT 1 FROM catalogue_hotels h WHERE h.city=catalogue_cities.city)'
 const cityFields = 'city,ru AS "cityRu",en AS "cityEn",country'
 router.get('/hotels/cities', async (req, res) => {
   const prefix = z.string().trim().min(1).max(100).safeParse(req.query.prefix)
@@ -140,13 +142,13 @@ router.get('/hotels/cities', async (req, res) => {
   const low = normalize(prefix.data)
   const high = low + String.fromCodePoint(0x10ffff)
   const rows = await db.prepare(`SELECT ${cityFields} FROM catalogue_cities
-    WHERE (ru_key>=? AND ru_key<?) OR (en_key>=? AND en_key<?) OR city=? LIMIT 24`).all(low, high, low, high, low)
+    WHERE ((ru_key>=? AND ru_key<?) OR (en_key>=? AND en_key<?) OR city=?) AND ${usedCity} LIMIT 24`).all(low, high, low, high, low)
   res.json(rows)
 })
 
 router.get('/hotels/options', async (_req, res) => {
-  const cities = await db.prepare(`SELECT ${cityFields} FROM catalogue_cities ORDER BY city LIMIT 65`).all()
-  const countries = await db.prepare('SELECT code FROM catalogue_countries ORDER BY code LIMIT 676').all()
+  const cities = await db.prepare(`SELECT ${cityFields} FROM catalogue_cities WHERE ${usedCity} ORDER BY city LIMIT 65`).all()
+  const countries = await db.prepare('SELECT code FROM catalogue_countries WHERE EXISTS (SELECT 1 FROM catalogue_hotels h WHERE h.country=code) ORDER BY code LIMIT 676').all()
   const { price, distance } = await db.prepare(`SELECT (SELECT MAX(price) FROM catalogue_rooms) AS price,
     (SELECT COALESCE(distance,0) FROM catalogue_hotels WHERE distance IS NOT NULL
       ORDER BY COALESCE(distance,1000000) DESC LIMIT 1) AS distance`).get()

@@ -1,3 +1,4 @@
+import { CityField } from './CityField'
 import { ChoiceField } from '../../shared/ChoiceField'
 import { Management } from './Management'
 import { supportCopy } from '../../shared/supportCopy'
@@ -123,7 +124,7 @@ export function AdminPage({ language }: { language: Language }) {
     }
     try {
       const hotel = await add({
-        name: field('name'), cityRu: field('cityRu'), cityEn: field('cityEn'), country: field('country'),
+        name: field('name'), city: field('city'),
         photo, gallery, amenities: amenities('amenities'),
         rooms: rooms.map(id => ({
           name: { ru: field(`room-ru-${id}`), en: field(`room-en-${id}`) },
@@ -143,6 +144,9 @@ export function AdminPage({ language }: { language: Language }) {
       switch (errorCode(error)) {
         case 'invalid_photo':
           setMessage(photoError)
+          break
+        case 'invalid_city':
+          setMessage(ru ? 'Выберите город из списка и повторите попытку.' : 'Select a listed city and try again.')
           break
         case 'invalid_hotel':
           setMessage(ru ? 'Проверьте поля формы. Если загружаете фото по ссылке, она должна начинаться с https://.' : 'Check the form fields. A photo link must start with https://.')
@@ -179,34 +183,40 @@ export function AdminPage({ language }: { language: Language }) {
             {section === 'support' && (features.supportChat ? <AdminSupport language={language} />
               : <p role="status">{supportCopy[language].unavailable}</p>)}
             {features.hotelReviews && section === 'reviews' && <AdminReviews language={language} />}
-            <form className="aura-account-form" hidden={section !== 'hotel'} onSubmit={saveHotel}>
+            <form className="aura-account-form" hidden={section !== 'hotel'} onSubmit={saveHotel} onInput={event => {
+              const input = event.target
+              if (input instanceof HTMLTextAreaElement || (input instanceof HTMLInputElement && input.type === 'text')) {
+                input.setCustomValidity(input.value && !input.value.trim()
+                  ? (ru ? 'Поле не может состоять только из пробелов.' : 'This field cannot contain only spaces.') : '')
+              }
+            }}>
+              <p className="aura-form-note">{ru ? '* Обязательные поля. Остальные можно пропустить.' : '* Required fields. Other fields are optional.'}</p>
               <fieldset className="aura-admin-group">
                 <legend>{ru ? 'Об отеле' : 'Hotel details'}</legend>
                 <div className="aura-admin-fields">
-                  <label className="aura-admin-wide">{ru ? 'Название отеля' : 'Hotel name'}<input name="name" required maxLength={120} /></label>
-                  <label>{ru ? 'Город по-русски' : 'City in Russian'}<input name="cityRu" required maxLength={80} /></label>
-                  <label>{ru ? 'Город по-английски' : 'City in English'}<input name="cityEn" required maxLength={80} /></label>
-                  <label>{ru ? 'Код страны (например, FR)' : 'Country code (e.g. FR)'}<input name="country" required pattern="[A-Za-z]{2}" maxLength={2} /></label>
-                  <ChoiceField label={ru ? 'Звёзды' : 'Stars'} name="stars" defaultValue="5"
+                  <label>{ru ? 'Название отеля' : 'Hotel name'} *<input name="name" required maxLength={120} /></label>
+                  <CityField language={language} />
+                  <ChoiceField label={ru ? 'Звёзды' : 'Stars'} name="stars" required defaultValue="5"
                     options={[5,4,3].map(n => ({ value: String(n), label: n + ' ★' }))} />
-                  <ChoiceField label={ru ? 'Тип размещения' : 'Property type'} name="type"
+                  <ChoiceField label={ru ? 'Тип размещения' : 'Property type'} name="type" required
                     options={Object.entries(propertyTypes).map(([value, name]) => ({ value, label: name[language] }))} />
-                  <label>{ru ? 'Расстояние от центра, км' : 'Distance from centre, km'}<input name="distance" type="number" min={0} max={500} step="any" required /></label>
+                  <label>{ru ? 'Расстояние от центра, км' : 'Distance from centre, km'} *<input name="distance" type="number" min={0} max={500} step="any" placeholder={ru ? 'От 0 до 500' : '0 to 500'} required /></label>
                   <HotelPhotos language={language} photos={photos} change={setPhotos} disabled={saving}
                     setBusy={setPreparingPhoto} error={setMessage} />
-                  <label>{ru ? 'Описание по-русски' : 'Description in Russian'}<textarea name="descriptionRu" required maxLength={1000} rows={3} /></label>
-                  <label>{ru ? 'Описание по-английски' : 'Description in English'}<textarea name="descriptionEn" required maxLength={1000} rows={3} /></label>
+                  <label>{ru ? 'Описание по-русски' : 'Description in Russian'} *<textarea name="descriptionRu" required maxLength={1000} rows={3} /></label>
+                  <label>{ru ? 'Описание по-английски' : 'Description in English'} *<textarea name="descriptionEn" required maxLength={1000} rows={3} /></label>
                 </div>
               </fieldset>
               <fieldset className="aura-admin-group">
-                <legend>{ru ? 'Удобства и условия отеля' : 'Hotel amenities and policies'}</legend>
+                <legend>{ru ? 'Удобства и условия отеля' : 'Hotel amenities and policies'} · {ru ? 'необязательно' : 'optional'}</legend>
                 <AmenityChoices language={language} name="amenities" options={[...amenityGroups.hotel, ...amenityGroups.location]} title={ru ? 'В отеле и рядом' : 'At the hotel and nearby'} />
                 <AmenityChoices language={language} name="amenities" options={amenityGroups.policy} title={ru ? 'Условия размещения' : 'Guest policies'} />
               </fieldset>
               <fieldset className="aura-admin-group">
-                <legend>{ru ? 'Категории номеров' : 'Room categories'}</legend>
+                <legend>{ru ? 'Категории номеров' : 'Room categories'} *</legend>
+                <small>{ru ? 'Добавьте от 1 до 12 категорий.' : 'Add 1 to 12 room categories.'}</small>
                 <div className="aura-admin-fields">
-                  <ChoiceField label={ru ? 'Валюта цен номеров' : 'Room rate currency'} value={rateCurrency}
+                  <ChoiceField label={ru ? 'Валюта цен номеров' : 'Room rate currency'} value={rateCurrency} required
                     onChange={code => setRateCurrency(readCurrency(code))} options={currencies.map(value => ({ value, label: value }))} />
                 </div>
                 {rateCurrency !== 'RUB' && <p>{ru ? 'Цены пересчитываются по условному курсу сайта.' : 'Prices are converted at the site’s exchange rates.'}</p>}
@@ -214,15 +224,16 @@ export function AdminPage({ language }: { language: Language }) {
                   <fieldset key={id} className="aura-admin-room">
                     <legend>{ru ? 'Категория' : 'Category'} {index + 1}</legend>
                     <div className="aura-admin-fields">
-                      <label>{ru ? 'Название номера по-русски' : 'Room name in Russian'}<input name={`room-ru-${id}`} required maxLength={80} /></label>
-                      <label>{ru ? 'Название номера по-английски' : 'Room name in English'}<input name={`room-en-${id}`} required maxLength={80} /></label>
-                      <label>{ru ? 'Цена за ночь' : 'Price per night'}, {rateCurrency}
+                      <label>{ru ? 'Название номера по-русски' : 'Room name in Russian'} *<input name={`room-ru-${id}`} required maxLength={80} /></label>
+                      <label>{ru ? 'Название номера по-английски' : 'Room name in English'} *<input name={`room-en-${id}`} required maxLength={80} /></label>
+                      <label>{ru ? 'Цена за ночь' : 'Price per night'}, {rateCurrency} *
                         <input name={`room-price-${id}`} type="number" min={rateCurrency === 'RUB' ? 1 : 0.01} max={fromRub(10000000, rateCurrency)} step={rateCurrency === 'RUB' ? 1 : 0.01} required />
                       </label>
-                      <label>{ru ? 'Количество номеров' : 'Units'}<input name={`room-stock-${id}`} type="number" min={1} max={10000} required defaultValue={5} /></label>
-                      <label>{ru ? 'Гостей в номере' : 'Guests per room'}<input name={`room-guests-${id}`} type="number" min={1} max={6} required defaultValue={2} /></label>
+                      <label>{ru ? 'Количество номеров' : 'Units'} *<input name={`room-stock-${id}`} type="number" min={1} max={10000} required defaultValue={5} /></label>
+                      <ChoiceField label={ru ? 'Гостей в номере' : 'Guests per room'} name={`room-guests-${id}`} required defaultValue="2"
+                        options={[1,2,3,4,5,6].map(n => ({ value: String(n), label: String(n) }))} />
                     </div>
-                    <AmenityChoices language={language} name={`room-amenities-${id}`} options={amenityGroups.room} title={ru ? 'Удобства в номере' : 'Room amenities'} />
+                    <AmenityChoices language={language} name={`room-amenities-${id}`} options={amenityGroups.room} title={ru ? 'Удобства в номере · необязательно' : 'Room amenities · optional'} />
                     {rooms.length > 1 && <button className="aura-quiet-button" type="button" disabled={saving} onClick={() => setRooms(rooms.filter(roomId => roomId !== id))}>{ru ? 'Убрать категорию' : 'Remove category'}</button>}
                   </fieldset>
                 ))}

@@ -1,4 +1,4 @@
-import React, { useId, useRef, useState } from 'react'
+import React, { useEffect, useId, useRef, useState } from 'react'
 import { LuImagePlus, LuX } from 'react-icons/lu'
 import { imageTypes, preparePhoto } from '../../aura-photo'
 import type { Language } from '../../aura-catalog'
@@ -19,7 +19,16 @@ export function HotelPhotos({ language, photos, change, disabled, setBusy, error
   const help = useId()
   const fileInput = useRef<HTMLInputElement>(null)
   const [problem, setProblem] = useState('')
-  const remaining = limit - photos.length
+  const [hasLink, setHasLink] = useState(false)
+  const count = photos.length + Number(hasLink)
+  const remaining = limit - count
+
+  useEffect(() => {
+    const form = fileInput.current?.form
+    const reset = () => { setHasLink(false); setProblem('') }
+    form?.addEventListener('reset', reset)
+    return () => form?.removeEventListener('reset', reset)
+  }, [])
 
   function update(next: string[]) {
     setProblem('')
@@ -58,9 +67,9 @@ export function HotelPhotos({ language, photos, change, disabled, setBusy, error
   }
 
   return <section className="aura-admin-photo-field aura-admin-wide" aria-labelledby={help}>
-    <strong id={help}>{ru ? 'Фотографии отеля' : 'Hotel photos'} · {photos.length} / {limit}</strong>
-    <small>{ru ? 'До 4 фото, включая обложку. JPG, PNG или WebP до 5 МБ каждое.'
-      : 'Up to 4 photos including the cover. JPG, PNG or WebP up to 5 MB each.'}</small>
+    <strong id={help}>{ru ? 'Фотографии отеля' : 'Hotel photos'} * · {count} / {limit}</strong>
+    <small>{ru ? 'Нужно от 1 до 4 фото. Первое станет обложкой. JPG, PNG или WebP до 5 МБ каждое.'
+      : 'Add 1 to 4 photos. The first is the cover. JPG, PNG or WebP up to 5 MB each.'}</small>
     <div className="aura-photo-grid">
       {photos.map((src, index) => <div key={src} className="aura-photo-tile">
         <img src={src} alt={(ru ? 'Фото отеля ' : 'Hotel photo ') + (index + 1)} referrerPolicy="no-referrer" />
@@ -79,8 +88,10 @@ export function HotelPhotos({ language, photos, change, disabled, setBusy, error
     <input type="file" hidden ref={fileInput} multiple accept={imageTypes.join(',')} disabled={disabled || !remaining}
       aria-label={ru ? 'Загрузить фото с устройства' : 'Upload photos from your device'} onChange={pick} />
     {problem && <small role="alert">{problem}</small>}
-    {remaining > 0 && <label>{ru ? 'Или вставьте HTTPS-ссылку на фото' : 'Or paste an HTTPS photo link'}
-      <input name="photo" type="url" pattern="https://.+" placeholder="https://…" required={!photos.length} disabled={disabled} maxLength={2048} />
+    {photos.length < limit && <label>{photos.length
+      ? (ru ? 'HTTPS-ссылка на дополнительное фото · необязательно' : 'Extra HTTPS photo link · optional')
+      : (ru ? 'Или вставьте HTTPS-ссылку вместо загрузки' : 'Or enter an HTTPS link instead of uploading')}
+    <input name="photo" type="url" onChange={event => { setHasLink(!!event.target.value.trim()); setProblem('') }} pattern="https://.+" placeholder="https://…" required={!photos.length} disabled={disabled} maxLength={2048} />
     </label>}
   </section>
 }
