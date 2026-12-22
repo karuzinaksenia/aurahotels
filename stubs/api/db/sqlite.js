@@ -6,6 +6,7 @@ const { resolve } = require('node:path')
 const directory = resolve(process.env.AURA_DATA_DIR || resolve(__dirname, '../../../.aura-data'))
 mkdirSync(directory, { recursive: true, mode: 0o700 })
 const db = new DatabaseSync(resolve(directory, 'aura.sqlite'))
+;(native ? db : db.connection).function('aura_lower', value => String(value).toLowerCase())
 
 function atomic(callback) {
   db.exec('BEGIN IMMEDIATE')

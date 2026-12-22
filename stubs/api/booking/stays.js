@@ -10,7 +10,7 @@ function unpack(row, date = today()) {
   const b = JSON.parse(row.details)
   let status = b.status
   if (row.cancelled || released.has(status)) {
-    status = status === 'rejected' ? 'rejected' : 'cancelled'
+    status = 'cancelled'
   } else if (!status || holds.has(status)) {
     status = b.checkOut <= date ? 'completed' : 'confirmed'
   }

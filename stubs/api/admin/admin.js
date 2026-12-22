@@ -1,7 +1,7 @@
 const { randomUUID } = require('node:crypto')
 const Router = require('../platform/async-router')
 const { z } = require('zod')
-const { legacyCode, canonicalCity, cityCode } = require('../catalog/cities')
+const { legacyCode, resolveCity } = require('../catalog/cities')
 const { readAddedHotels } = require('../catalog/catalogue-source')
 const { addHotel, photoDirectory, photoName } = require('../catalog/hotels-store')
 const { credentials, hasAdmins, verifyAdmin, addAdmin } = require('./admin-accounts')
@@ -31,7 +31,7 @@ const photoSource = z.union([
 ])
 const hotelDetails = z.object({
   name: text(120),
-  city: cityCode,
+  city: text(100),
   photo: photoSource,
   gallery: z.array(photoSource).max(3).default([]),
   amenities: z.array(z.enum(propertyAmenities)).max(propertyAmenities.length),
@@ -127,7 +127,8 @@ router.post('/admin/hotels', async (request, response) => {
   if (!await isAdmin(request)) return response.status(401).json({ error: 'admin_required' })
   const input = request.body ?? {}
   const city = input.city === undefined ? legacyCode(input) : input.city
-  if (!cityCode.safeParse(city).success) return response.status(400).json({ error: 'invalid_city' })
+  const location = await resolveCity(city, input.newCity)
+  if (!location) return response.status(400).json({ error: 'invalid_city' })
   const parsed = hotelDetails.safeParse({ ...input, city })
   if (!parsed.success) return response.status(400).json({ error: 'invalid_hotel' })
   const { photo, gallery, rooms, amenities, ...details } = parsed.data
@@ -153,7 +154,7 @@ router.post('/admin/hotels', async (request, response) => {
     links.push(index ? base + '/' + index : base)
   }
   const hotel = await addHotel({
-    ...canonicalCity(details), id, photo: links[0], gallery: links.slice(1),
+    ...details, ...location, id, photo: links[0], gallery: links.slice(1),
     price: Math.min(...rooms.map(room => room.price)),
     maxGuests: Math.max(...rooms.map(room => room.maxGuests)),
     rooms: rooms.map(room => ({ ...room, id: randomUUID(), amenities: [...new Set(room.amenities)] })),

@@ -25,23 +25,26 @@ async function settings() {
 }
 
 function applySettings(hotel, patch) {
-  const rooms = (hotel.rooms ?? sampleRooms(hotel)).map(room => ({
+  // Old edits only contain prices and stock. New edits own the full list of room categories.
+  const source = patch?.fullRooms ? patch.rooms : (hotel.rooms ?? sampleRooms(hotel))
+  const rooms = source.map(room => ({
     stock: ({ standard: 20, deluxe: 10, suite: 5 })[room.id] ?? 5, closed: false,
     ...room, ...patch?.rooms.find(item => item.id === room.id),
   }))
   const open = rooms.filter(r => !r.closed)
   return { ...canonicalCity({ ...hotel, ...patch }), revision: patch?.revision ?? 0, rooms,
+    maxGuests: Math.max(...(open.length ? open : rooms).map(r => r.maxGuests)),
     price: Math.min(...(open.length ? open : rooms).map(r => r.price)) }
 }
 
 async function readAddedHotels() {
   const edits = await settings()
-  return (await readHotels()).map(hotel => applySettings(hotel, edits.get(hotel.id)))
+  return (await readHotels()).filter(hotel => !edits.get(hotel.id)?.deleted).map(hotel => applySettings(hotel, edits.get(hotel.id)))
 }
 
 async function readCatalogue() {
   const edits = await settings()
-  return [...builtInHotels, ...await readHotels()].map(hotel => applySettings(hotel, edits.get(hotel.id)))
+  return [...builtInHotels, ...await readHotels()].filter(hotel => !edits.get(hotel.id)?.deleted).map(hotel => applySettings(hotel, edits.get(hotel.id)))
 }
 
 module.exports = { readAddedHotels, readCatalogue, builtInHotels, applySettings }

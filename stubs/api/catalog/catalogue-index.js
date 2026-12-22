@@ -67,10 +67,10 @@ async function writeHotels(hotels, ratings, first) {
     'ON CONFLICT(city) DO UPDATE SET ru=excluded.ru,en=excluded.en,country=excluded.country,ru_key=excluded.ru_key,en_key=excluded.en_key')
   await insertRows('catalogue_hotels', ['id','name_key','city','country','category','stars','distance','base_rating','rating',
     'reviews','card','details', ...(postgres ? [] : ['position'])], cards,
-    `ON CONFLICT(id) DO UPDATE SET name_key=excluded.name_key, city=excluded.city, country=excluded.country, stars=excluded.stars, card=excluded.card, details=excluded.details,
+    `ON CONFLICT(id) DO UPDATE SET name_key=excluded.name_key, city=excluded.city, country=excluded.country, category=excluded.category, stars=excluded.stars, card=excluded.card, details=excluded.details,
        rating=excluded.rating, reviews=excluded.reviews, base_rating=excluded.base_rating`)
   await insertRows('catalogue_rooms', ['hotel','id','seq','title','price','guests','amenities','stock'], rooms,
-    `ON CONFLICT(hotel,id) DO UPDATE SET price=excluded.price, stock=excluded.stock, guests=excluded.guests,
+    `ON CONFLICT(hotel,id) DO UPDATE SET seq=excluded.seq, title=excluded.title, price=excluded.price, stock=excluded.stock, guests=excluded.guests,
        amenities=excluded.amenities`)
 }
 
@@ -88,7 +88,7 @@ async function install() {
     const keys = ids.map(() => '?').join(',')
     const patches = await db.prepare(`SELECT id,settings FROM hotel_settings WHERE id IN (${keys})`).all(...ids)
     const edits = new Map(patches.map(row => [row.id, JSON.parse(row.settings)]))
-    const hotels = entries.map(h => applySettings(h, edits.get(h.id)))
+    const hotels = entries.filter(h => !edits.get(h.id)?.deleted).map(h => applySettings(h, edits.get(h.id)))
     const ratings = summarizeRatings(localReviews, hotels)
     if (postgres) {
       const rows = await db.prepare(`SELECT payload->>'hotelId' AS hotel, sum((payload->>'rating')::int) AS total,
@@ -122,6 +122,7 @@ function ready() {
 
 async function saveHotel(hotel) {
   const first = postgres ? 0 : (await db.prepare('SELECT COALESCE(MAX(position),0)+1 AS n FROM catalogue_hotels').get()).n
+  await db.prepare('DELETE FROM catalogue_rooms WHERE hotel=?').run(hotel.id)
   await writeHotels([hotel], { [hotel.id]: hotel }, first)
 }
 

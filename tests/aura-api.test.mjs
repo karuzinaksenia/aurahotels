@@ -722,7 +722,7 @@ test('departure closes old and new bookings by date without restoring cancelled 
     assert.equal(read(status, '2026-12-15', 1).status, 'cancelled')
   }
   for (const status of ['cancelled', 'rejected']) {
-    assert.equal(read(status, '2026-12-20', 1).status, status)
+    assert.equal(read(status, '2026-12-20', 1).status, 'cancelled')
     assert.equal(read(status, '2026-12-20').cancelled, true)
   }
 })
@@ -782,4 +782,81 @@ test('a live off switch blocks generation even immediately after a successful en
   }
   assert.equal((await client('/features', 200)).policy.chatAvailable, false)
   assert.equal(upstream, 0)
+})
+
+test('admin pages have bounded cursors, aggregate all bookings and exclude cancellations from top five', async () => {
+  const anonymous = device(), staff = device()
+  for (const path of ['analytics','occupancy','hotels']) await anonymous('/admin/'+path,401)
+  await staff('/admin/login',200,admin)
+  const summary = await staff('/admin/analytics',200)
+  assert.ok(summary.popular.length <= 5 && !summary.bookings)
+  assert.ok(summary.counts.cancelled > 0 && !('rejected' in summary.counts))
+  for (const key of ['hotels','occupancy']) {
+    const path = '/admin/' + key
+    const first = await staff(path,200)
+    assert.equal(first.items.length,10)
+    const second = await staff(path+'?cursor='+first.nextCursor,200)
+    assert.equal(new Set([...first.items,...second.items].map(r=>r.id)).size,20)
+    await staff(path+'?cursor=abc',400)
+  }
+  const records = await staff('/admin/bookings?status=cancelled',200)
+  assert.ok(records.bookings.length <= 10 && records.bookings.every(r=>r.status==='cancelled'))
+  const search = await staff('/admin/bookings?q='+encodeURIComponent(records.bookings[0].hotelName.toUpperCase()),200)
+  assert.ok(search.bookings.some(b=>b.hotelId===records.bookings[0].hotelId))
+})
+
+test('custom city, category edits, inventory limits and soft deletion survive restart', async () => {
+  const staff = device(), user = device()
+  await staff('/admin/login',200,admin)
+  const title = { ru: 'У озера', en: 'Lake view' }
+  const input = {
+    name: 'Hotel Evergreen', stars: 4, amenities: [], photo: 'https://example.org/hotel.jpg',
+    city: 'new', newCity: { country: 'RU', cityRu: 'Зеленодольск', cityEn: 'Zelenodolsk' },
+    description: title, type: 'hotel', distance: 0, rooms: [{ name: title, price: 1800, maxGuests: 2, amenities: [] }],
+  }
+  await staff('/admin/hotels',400,{ ...input,newCity: { cityRu: ' ', country:'XX' } })
+  const created = await staff('/admin/hotels',201,input)
+  const path = '/admin/hotels/'+created.id
+  const get = () => staff('/hotels/details/'+created.id,200)
+  const old = await get()
+  assert.match(old.city,/^custom-/)
+  assert.equal((await staff('/hotels/cities?prefix=Zeleno',200))[0].city,old.city)
+  const suite = { ...old.rooms[0], id:undefined, name:{ru:'Люкс',en:'Suite'},price:950,maxGuests:5 }
+  const patch = { ...old,type:'villa', rooms:[{ ...old.rooms[0], name:{ru:'С видом',en:'View'} },suite] }
+  await staff(path,200,patch,'PUT')
+  let updated = await get()
+  assert.equal(updated.rooms.length,2)
+  assert.equal(updated.rooms[0].name.ru,'С видом')
+  assert.equal(updated.price,950)
+  const find = async () => (await staff('/hotels/search?types=villa&guests=5&destination='+old.city,200)).items
+  assert.equal((await find()).length,1)
+  await staff(path,400,{...updated,rooms:[]},'PUT')
+  await staff(path,400,{...updated,rooms:[updated.rooms[0],updated.rooms[0]]},'PUT')
+  const account = await user('/accounts/register',201,{ ...guest,email:'hotel-removal@example.org' })
+  const d = n => new Date(Date.parse(account.today)+86400000*n).toISOString().slice(0,10)
+  const active = await user('/accounts/bookings',201,{ id:randomUUID(),hotelId:created.id,roomId:updated.rooms[1].id,
+    guests:4,checkIn:d(5),checkOut:d(6),points:0,total:950 })
+  const remove = { ...updated,rooms:[updated.rooms[0]] }
+  await staff(path,409,remove,'PUT')
+  await staff(path,409,{ ...updated,rooms:[updated.rooms[0],{...updated.rooms[1],maxGuests:2}] },'PUT')
+  await user(path,401,{revision:1},'DELETE')
+  assert.equal((await staff(path,409,{revision:1},'DELETE')).error,'occupied')
+  await staff('/admin/bookings/'+active.id,200,{status:'cancelled'})
+  await staff(path,200,remove,'PUT')
+  assert.equal((await find()).length,0)
+  await stop()
+  await start()
+  updated = await get()
+  assert.equal(updated.rooms.length,1)
+  assert.equal(updated.rooms[0].name.ru,'С видом')
+  assert.equal(updated.cityRu,'Зеленодольск')
+  assert.equal(updated.price,1800)
+  await staff(path,409,{revision:1},'DELETE')
+  await staff(path,200,{revision:updated.revision},'DELETE')
+  await stop()
+  await start()
+  await staff('/hotels/details/'+created.id,404)
+  assert.equal((await staff('/admin/hotels?q=Evergreen',200)).items.length,0)
+  assert.equal((await staff('/hotels/added',200)).some(h=>h.id===created.id),false)
+  assert.equal((await user('/accounts/bookings',200))[0].status,'cancelled')
 })
