@@ -27,7 +27,7 @@ async function browserKey(): Promise<CryptoKey> {
   })
 }
 
-export type Scope = 'admin' | 'accounts'
+export type Scope = 'admin' | 'accounts' | 'support'
 
 export function tabSession(base: URL, getKey = browserKey) {
   const name = (scope: Scope) => 'aura:tab:v1:' + base.origin + base.pathname + ':' + scope

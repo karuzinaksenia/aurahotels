@@ -30,17 +30,21 @@ export function createSessionFetch(base: URL, transport: typeof fetch = fetch, s
       || !url.pathname.startsWith(prefix)) return transport(original)
 
     const [scope, action] = url.pathname.slice(prefix.length).split('/')
-    if (scope !== 'admin' && scope !== 'accounts') return transport(original)
-    const signingIn = original.method === 'POST' && (action === 'login' || action === 'register')
+    if (scope !== 'admin' && scope !== 'accounts' && scope !== 'support') return transport(original)
+    const support = scope === 'support'
+    const signingIn = !support && original.method === 'POST' && (action === 'login' || action === 'register')
     const headers = new Headers(original.headers)
     await restore(scope)
     const token = tokens.get(scope)
-    if (token) headers.set('Authorization', 'Bearer ' + token)
+    if (token) headers.set('Authorization', (support ? 'Support ' : 'Bearer ') + token)
+    // An anonymous chat has no login request. Bootstrap its tab on the first read.
+    const startChat = support && !token && !action && original.method === 'GET'
+    if (startChat) headers.set('X-Aura-Session', 'support-if-blocked')
     if (signingIn) headers.set('X-Aura-Session', 'tab-if-blocked')
     const response = await transport(new Request(original, { headers, redirect: 'error' }))
-    if (response.ok && signingIn) {
+    if (response.ok && (signingIn || startChat)) {
       const issued = response.headers.get('X-Aura-Session')
-      clear(scope)
+      if (signingIn) clear(scope)
       if (issued && /^[a-f0-9]{64}$/.test(issued)) {
         tokens.set(scope, issued)
         if (!await storage.save(scope, issued)) memoryOnly.add(scope)

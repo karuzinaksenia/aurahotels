@@ -2,7 +2,8 @@ import { useFeatures } from '../../app/config/features'
 import { supportCopy } from './supportCopy'
 import React, { useEffect, useRef, useState } from 'react'
 import { isDisabled } from '../../app/api/baseApi'
-import { useHandoffSupportMutation, useSendSupportMutation, useSupportQuery } from './api'
+import { useAppDispatch } from '../../app/api/store'
+import { supportApi, useHandoffSupportMutation, useSendSupportMutation, useSupportQuery } from './api'
 import type { Ticket } from './api'
 import type { Language } from '../../shared/hotel/catalog'
 
@@ -56,9 +57,17 @@ function Unavailable({ language }: { language: Language }) {
 
 function ActiveChat({ language }: { language: Language }) {
   const t = copy[language]
-  const { data: ticket, isLoading, isError, error: loadError, refetch } = useSupportQuery(undefined, { pollingInterval: 3000, refetchOnMountOrArgChange: true })
+  const dispatch = useAppDispatch()
   const [send, sendState] = useSendSupportMutation()
   const [handoff, handoffState] = useHandoffSupportMutation()
+  const busy = sendState.isLoading || handoffState.isLoading
+  const { data: ticket, isLoading, isError, error: loadError, refetch } = useSupportQuery(undefined, {
+    pollingInterval: busy ? 0 : 3000, refetchOnMountOrArgChange: true,
+  })
+  // Both POSTs return the whole conversation. Show it without waiting for the next poll.
+  function show(updated: Ticket) {
+    dispatch(supportApi.util.updateQueryData('support', undefined, () => updated))
+  }
   const [text, setText] = useState('')
   const [error, setError] = useState(false)
   const draftId = useRef<string>()
@@ -67,11 +76,11 @@ function ActiveChat({ language }: { language: Language }) {
 
   async function submit(event: React.FormEvent) {
     event.preventDefault()
-    if (!text.trim() || sendState.isLoading || handoffState.isLoading) return
+    if (!text.trim() || busy) return
     setError(false)
     try {
       draftId.current ??= crypto.randomUUID()
-      await send({ id: draftId.current, text: text.trim(), language }).unwrap()
+      show(await send({ id: draftId.current, text: text.trim(), language }).unwrap())
       setText('')
       draftId.current = undefined
     } catch {
@@ -82,7 +91,7 @@ function ActiveChat({ language }: { language: Language }) {
   async function requestHuman() {
     setError(false)
     try {
-      await handoff().unwrap()
+      show(await handoff().unwrap())
     } catch {
       setError(true)
     }
@@ -106,10 +115,10 @@ function ActiveChat({ language }: { language: Language }) {
           </label>
           {error && <p role="alert" className="aura-booking-error">{t.failed}</p>}
           <div className="aura-support-actions">
-            <button type="submit" className="aura-button" disabled={isLoading || (isError && ticket === undefined) || sendState.isLoading || handoffState.isLoading}>
+            <button type="submit" className="aura-button" disabled={isLoading || (isError && ticket === undefined) || busy}>
               {sendState.isLoading ? t.sending : t.send}
             </button>
-            {(!status || status === 'ai') && <button type="button" className="aura-quiet-button" disabled={isLoading || (isError && ticket === undefined) || handoffState.isLoading} onClick={requestHuman}>{t.handoff}</button>}
+            {(!status || status === 'ai') && <button type="button" className="aura-quiet-button" disabled={isLoading || (isError && ticket === undefined) || busy} onClick={requestHuman}>{t.handoff}</button>}
           </div>
         </form>
       </div>

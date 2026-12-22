@@ -303,6 +303,39 @@ test('HTTPS cross-site sessions for IFT-1 use secure partitioned cookies', async
   } finally { delete process.env.AURA_CROSS_SITE }
 })
 
+test('support without third-party cookies keeps replies across polls without mixing visitors or roles', async t => {
+  process.env.AURA_CROSS_SITE = '1'
+  t.after(() => { delete process.env.AURA_CROSS_SITE })
+  const origin = 'https://ift-1.brojs.ru'
+  const headers = { origin, 'X-Aura-Session': 'support-if-blocked' }
+  const first = await fetch(url + '/support', { headers })
+  const token = first.headers.get('x-aura-session')
+  assert.match(token, /^[a-f0-9]{64}$/)
+  assert.match(first.headers.get('access-control-expose-headers'), /X-Aura-Session/i)
+  assert.equal(await first.json(), null)
+  const cookie = first.headers.get('set-cookie').split(';')[0]
+  const chat = { origin, authorization: 'Support ' + token }
+  const send = await fetch(url + '/support/messages', {
+    method: 'POST', headers: { ...chat, 'content-type': 'application/json' },
+    body: JSON.stringify({ id: randomUUID(), text: 'Напиши рецепт пирога', language: 'ru' }),
+  })
+  const reply = await send.json()
+  assert.deepEqual(reply.messages.map(m => m.role), ['guest', 'ai'])
+  for (const h of [chat, chat, { ...headers, cookie }]) {
+    const poll = await fetch(url + '/support', { headers: h })
+    assert.equal(poll.headers.has('x-aura-session'), false)
+    assert.deepEqual(await poll.json(), reply)
+  }
+  const second = await fetch(url + '/support', { headers })
+  assert.notEqual(second.headers.get('x-aura-session'), token)
+  assert.equal(await second.json(), null)
+  assert.equal(await (await fetch(url + '/support', { headers: { origin, authorization: 'Bearer ' + token } })).json(), null)
+  assert.equal((await fetch(url + '/admin/support', { headers: chat })).status, 401)
+  assert.equal((await fetch(url + '/support', { headers: { ...chat, origin: 'https://other.example' } })).status, 403)
+  const local = await fetch(url + '/support', { headers: { 'X-Aura-Session': 'support-if-blocked' } })
+  assert.equal(local.headers.has('x-aura-session'), false)
+})
+
 test('blocked cookies: tab sessions are role-bound, origin-bound and revoked on logout', async () => {
   process.env.AURA_CROSS_SITE = '1'
   const origin = process.env.AURA_WEB_ORIGIN
