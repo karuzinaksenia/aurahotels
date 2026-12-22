@@ -1,5 +1,5 @@
 require('dotenv').config()
-const { adminEmail, invite } = require('../stubs/api/admin-accounts')
+const { adminEmail, invite } = require('../stubs/api/admin/admin-accounts')
 const email = adminEmail.safeParse(process.argv[2])
 if (!email.success || process.argv.length !== 3) {
   console.error('npm run admin:invite -- admin@example.com')

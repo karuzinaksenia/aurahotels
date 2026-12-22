@@ -6,7 +6,7 @@ COPY server.js ./
 COPY src/features/ src/features/
 COPY scripts/ scripts/
 COPY stubs/api/ stubs/api/
-COPY src/aura-*.json src/aura-sample-rooms.cjs src/
+
 ENV NODE_ENV=production AURA_DATA_DIR=/data PORT=8080
 VOLUME ["/data"]
 USER node

@@ -1,6 +1,6 @@
 require('dotenv').config()
-const { checkModels, config, errorCode, gigaCredentials } = require('../stubs/api/gigachat-client')
-const { gigaDispatcher } = require('../stubs/api/gigachat-tls')
+const { checkModels, config, errorCode, gigaCredentials } = require('../stubs/api/ai/gigachat-client')
+const { gigaDispatcher } = require('../stubs/api/ai/gigachat-tls')
 
 async function check() {
   const dispatcher = gigaDispatcher()

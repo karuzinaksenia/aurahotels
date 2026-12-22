@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { parseStand } from '../stubs/api/stand-policy.js'
+import { parseStand } from '../stubs/api/platform/stand-policy.js'
 
 const stand = new URL(process.env.AURA_STAND || 'https://ift-1.brojs.ru/she-wolves')
 const live = process.argv.includes('--ai')

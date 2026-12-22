@@ -3,10 +3,10 @@ import { afterEach, expect } from '@jest/globals'
 import { act, cleanup, render } from '@testing-library/react'
 import { Provider } from 'react-redux'
 import { MemoryRouter } from 'react-router-dom'
-import { store } from '../src/__data__/store'
-import { api } from '../src/__data__/api'
-import { FeatureProvider } from '../src/__data__/features'
-import { initialFeatures } from '../src/__data__/brojs'
+import { store } from '../src/app/api/store'
+import { api } from '../src/app/api/baseApi'
+import { FeatureProvider } from '../src/app/config/features'
+import { initialFeatures } from '../src/app/config/brojs'
 
 export const hotel = {
   id: 'test', name: 'Grand Test', illustrative: false, type: 'hotel' as const, description: { ru: 'У моря', en: 'Waterfront' },

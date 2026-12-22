@@ -1,5 +1,5 @@
 import React from 'react'
-import type { Language } from '../aura-catalog'
+import type { Language } from '../shared/hotel/catalog'
 
 export type CatalogToolProps = {
   aiEnabled: boolean, language: Language, search: string, hotelUrl: (id: string) => string

@@ -1,9 +1,9 @@
 import React, { useEffect, useId, useRef, useState } from 'react'
 import { LuChevronDown } from 'react-icons/lu'
 
-import type { Language } from '../../aura-catalog'
-import type { City, SearchOptions } from '../../aura-filter'
-import { useCitiesQuery } from '../../__data__/api'
+import type { Language } from '../hotel/catalog'
+import type { City, SearchOptions } from '../../features/catalog/filters/filters'
+import { useCitiesQuery } from '../../features/catalog/api'
 
 type Destination = { id: string, label: string, aliases: string[], kind: 'city' | 'country' | 'all' }
 const commonNames: Record<string, string[]> = {

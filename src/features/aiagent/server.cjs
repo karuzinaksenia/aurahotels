@@ -1,11 +1,11 @@
 const { Router } = require('express')
 const { z } = require('zod')
-const { ready, amenities, normalize } = require('../../../stubs/api/catalogue-index')
-const { db } = require('../../../stubs/api/database')
-const { search } = require('../../../stubs/api/catalogue-search')
-const { gigaCredentials, callGigaTool, toolArguments } = require('../../../stubs/api/gigachat-client')
+const { ready, amenities, normalize } = require('../../../stubs/api/catalog/catalogue-index')
+const { db } = require('../../../stubs/api/db/database')
+const { search } = require('../../../stubs/api/catalog/catalogue-search')
+const { gigaCredentials, callGigaTool, toolArguments } = require('../../../stubs/api/ai/gigachat-client')
 
-const { outsideScope } = require('../../../stubs/api/ai-scope')
+const { outsideScope } = require('../../../stubs/api/ai/ai-scope')
 const unavailable = 'unlisted'
 const sortOptions = ['rating', 'price_low', 'price_high']
 const intentOptions = ['search', 'clarify', 'unrelated']

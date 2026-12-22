@@ -29,7 +29,7 @@ async function start() {
 }
 async function stop() {
   await new Promise(resolve => server.close(resolve))
-  await require('../stubs/api/database').db.close()
+  await require('../stubs/api/db/database').db.close()
   for (const key of Object.keys(require.cache)) if (key.includes('/stubs/api/') || key === require.resolve('../server')) delete require.cache[key]
 }
 before(start)
@@ -51,9 +51,19 @@ function device() {
   }
 }
 
+test('booking availability is public, personal bookings and favorites require a guest session', async () => {
+  const request = device()
+  await request('/availability?checkIn=2099-01-03&checkOut=2099-01-06', 200)
+  await request('/accounts/bookings', 401)
+  await request('/accounts/bookings', 401, {})
+  await request('/accounts/bookings/example/cancel', 401, {})
+  await request('/accounts/favorites/import', 401, {})
+  await request('/accounts/favorites/example', 401, {}, 'PUT')
+})
+
 test('catalogue pages are bounded, stable on ties and cover every hotel once for all sorts', async () => {
   const request = device()
-  const catalogue = await require('../stubs/api/catalogue-source').readCatalogue()
+  const catalogue = await require('../stubs/api/catalog/catalogue-source').readCatalogue()
   const first = await request('/hotels/search', 200)
   assert.equal(first.items.length, 12)
   assert.ok(first.nextCursor)
@@ -89,9 +99,9 @@ test('catalogue pages are bounded, stable on ties and cover every hotel once for
 
 test('SQL search matches the original filters including country, capacity and cheapest matching room', async () => {
   const request = device()
-  const { searchHotels } = await import('./reference-filter.mjs')
-  const { searchParams, initialFilters } = await import('../src/aura-filter.ts')
-  const catalogue = (await require('../stubs/api/catalogue-source').readCatalogue()).map(h => ({ ...h, rating: h.catalogueRating ?? 0 }))
+  const { searchHotels } = await import('./catalog/reference-filter.mjs')
+  const { searchParams, initialFilters } = await import('../src/features/catalog/filters/filters.ts')
+  const catalogue = (await require('../stubs/api/catalog/catalogue-source').readCatalogue()).map(h => ({ ...h, rating: h.catalogueRating ?? 0 }))
   for (const q of [
     { destination: 'Париж', guests: 2, amenities: ['spa','pool'], stars: [4,5], minRating: 4.5, maxPrice: 160000 },
     { destination: 'country:AU', types: ['hotel','resort'], minPrice: 50000, guests: 3 },
@@ -175,7 +185,7 @@ test('admin invitation is bound to email, consumed once and isolated from guest 
   const a = device(), b = device()
   await a('/accounts/login', 200, guest)
   await a('/admin/hotels', 401, {})
-  const code = await require('../stubs/api/admin-accounts').invite(admin.email)
+  const code = await require('../stubs/api/admin/admin-accounts').invite(admin.email)
   await a('/admin/register', 403, { ...guest, code })
   await a('/admin/register', 201, { ...admin, code })
   await b('/admin/register', 403, { ...admin, code })
@@ -304,7 +314,7 @@ test('blocked cookies: tab sessions are role-bound, origin-bound and revoked on 
     const preflight = await fetch(url + '/admin/login', { method: 'OPTIONS', headers: { origin } })
     assert.match(preflight.headers.get('access-control-allow-headers'), /Authorization, X-Aura-Session/i)
     const account = { ...admin, email: 'tab-test@example.org' }
-    const code = await require('../stubs/api/admin-accounts').invite(account.email)
+    const code = await require('../stubs/api/admin/admin-accounts').invite(account.email)
     const registered = await fetch(url + '/admin/register', { method: 'POST', headers, body: JSON.stringify({ ...account, code }) })
     assert.equal(registered.status, 201)
     const first = registered.headers.get('x-aura-session')
@@ -414,8 +424,8 @@ test('one room, simultaneous guests, automatic confirmation, same-day turnover a
 })
 
 test('existing stays survive upgrade, stock cannot be cut below peak, exceptional cancellation restores points', async () => {
-  const { db } = require('../stubs/api/database')
-  const stays = require('../stubs/api/stays')
+  const { db } = require('../stubs/api/db/database')
+  const stays = require('../stubs/api/booking/stays')
   const a = device(), staff = device()
   const profile = await a('/accounts/register', 201, { ...guest, email: 'legacy-stay@example.org' })
   await staff('/admin/login', 200, admin)
@@ -568,8 +578,8 @@ test('canonical city codes control new and existing hotels, search and persisted
 })
 
 test('confirmation mail is queued once, retried independently and skipped after cancellation', async t => {
-  const database = require('../stubs/api/database')
-  const mail = require('../stubs/api/booking-mail')
+  const database = require('../stubs/api/db/database')
+  const mail = require('../stubs/api/booking/booking-mail')
   const user = device()
   const email = 'mail-guest@example.org'
   const { today } = await user('/accounts/register', 201, { ...guest, email })
@@ -619,7 +629,7 @@ test('confirmation mail is queued once, retried independently and skipped after 
 })
 
 test('old holds become confirmed without a new booking, cancellation and arrival rules still apply', () => {
-  const stays = require('../stubs/api/stays')
+  const stays = require('../stubs/api/booking/stays')
   const old = { id: 'old', checkIn: '2090-05-04', checkOut: '2090-05-05', status: 'pending' }
   const read = cancelled => stays.unpack({ details: JSON.stringify(old), cancelled }, '2026-01-01')
   assert.equal(read(0).status, 'confirmed')
@@ -645,14 +655,14 @@ test('the mail worker resumes a queued confirmation after an API restart', async
   process.env.AURA_MAIL_FROM = 'from@example.org'
   t.after(() => { process.env.RESEND_API_KEY = ''; process.env.AURA_MAIL_FROM = '' })
   // Simulate shutdown between commit and the first attempt.
-  t.mock.method(require('../stubs/api/booking-mail'), 'wake', () => {})
+  t.mock.method(require('../stubs/api/booking/booking-mail'), 'wake', () => {})
   const path = '/accounts/bookings'
   const booking = await client(path, 201, { id: randomUUID(), hotelId: 'ritz-paris', roomId: 'standard',
     checkIn: day(60), checkOut: day(61), guests: 1, total: 156000, points: 0 })
   assert.equal(booking.confirmationEmail, 'queued')
   await stop()
   await start()
-  require('../stubs/api/booking-mail').wake()
+  require('../stubs/api/booking/booking-mail').wake()
   let restored
   for (let i = 0; i < 80; i++) {
     await new Promise(resolve => setTimeout(resolve, 25))
@@ -667,7 +677,7 @@ test('the mail worker resumes a queued confirmation after an API restart', async
 })
 
 test('departure closes old and new bookings by date without restoring cancelled or declined ones', () => {
-  const stays = require('../stubs/api/stays')
+  const stays = require('../stubs/api/booking/stays')
   const read = (status, date, cancelled = 0) => stays.unpack({
     details: JSON.stringify({ status, checkIn: '2026-12-10', checkOut: '2026-12-15' }), cancelled,
   }, date)

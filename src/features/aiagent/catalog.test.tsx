@@ -2,7 +2,7 @@ import React from 'react'
 import { expect, test } from '@jest/globals'
 import { fireEvent, screen, waitFor } from '@testing-library/react'
 import { hotel, page, policy, requests, refresh } from '../../../tests/ui'
-import { useFeatures } from '../../__data__/features'
+import { useFeatures } from '../../app/config/features'
 import Agent from './catalog'
 
 function Tool() {

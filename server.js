@@ -13,6 +13,6 @@ app.use((error, _req, res, _next) => {
 })
 if (require.main === module) app.listen(Number(process.env.PORT || 8080), () => {
   console.log('Aura API ready')
-  require('./stubs/api/booking-mail').wake()
+  require('./stubs/api/booking/booking-mail').wake()
 })
 module.exports = app

@@ -1,4 +1,4 @@
-import { dateTimestamp, dayMs } from '../../aura-booking-data'
+import { dateTimestamp, dayMs } from '../../features/booking/bookingData'
 
 export type Dates = { checkIn: string, checkOut: string }
 export type End = keyof Dates

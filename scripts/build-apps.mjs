@@ -12,7 +12,7 @@ for (const [page, name] of Object.entries(targets)) {
   if (selected && page !== selected) continue
   const config = await broConfig()
   const version = process.env.VERSION || pkg.version
-  config.entry = { index: path.resolve('src/apps', page + '.tsx') }
+  config.entry = { index: path.resolve('src/app/entries', page + '.tsx') }
   config.output.path = path.resolve('dist/apps', name)
   config.output.publicPath = '/static/' + name + '/' + version + '/'
   config.output.uniqueName = name

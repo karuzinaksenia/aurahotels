@@ -6,7 +6,7 @@
     "scripts": {
         "test": "npm run test:front && npm run test:api",
         "test:front": "jest --runInBand",
-        "test:api": "node --disable-warning=ExperimentalWarning --import tsx --test \"tests/*.test.mjs\" \"src/features/**/*.test.mjs\"",
+        "test:api": "node --disable-warning=ExperimentalWarning --import tsx --test \"tests/**/*.test.mjs\" \"stubs/api/**/*.test.mjs\" \"src/features/**/*.test.mjs\"",
         "coverage": "jest --runInBand --coverage",
         "admin:add": "node scripts/add-admin.js",
         "start": "brojs server --port=8099 --with-open-browser",
