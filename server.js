@@ -11,5 +11,8 @@ app.use((error, _req, res, _next) => {
   console.error('Aura API', error.code || error.name)
   res.status(error.status === 413 ? 413 : error.status === 400 ? 400 : 500).json({ error: 'request_failed' })
 })
-if (require.main === module) app.listen(Number(process.env.PORT || 8080), () => console.log('Aura API ready'))
+if (require.main === module) app.listen(Number(process.env.PORT || 8080), () => {
+  console.log('Aura API ready')
+  require('./stubs/api/booking/booking-mail').wake()
+})
 module.exports = app

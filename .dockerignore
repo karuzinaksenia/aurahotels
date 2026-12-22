@@ -3,7 +3,11 @@
 !deploy/package*.json
 !.npmrc
 !scripts/*.js
-!stubs/api/*.js
-!src/aura-*.json
-!src/aura-sample-rooms.cjs
-!stubs/api/certs/russian-trusted-root-ca.pem
+!stubs/api/index.js
+!stubs/api/*/*.js
+!src/features/catalog/data/aura-*.json
+!src/features/catalog/data/aura-sample-rooms.cjs
+!stubs/api/ai/certs/russian-trusted-root-ca.pem
+
+!src/features/CatalogTools.tsx
+!src/features/*/server.cjs

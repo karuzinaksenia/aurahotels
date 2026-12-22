@@ -34,7 +34,9 @@ pipeline {
             parallel {
                 stage('tests') {
                     steps {
-                        sh 'npm test'
+                        sh 'npm run coverage'
+                        archiveArtifacts artifacts: 'coverage/**', onlyIfSuccessful: true
+                        sh 'npm run test:api'
                     }
                 }
 

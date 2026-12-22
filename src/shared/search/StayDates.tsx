@@ -1,6 +1,6 @@
 import React, { useEffect, useId, useRef, useState } from 'react'
 import { LuArrowRight, LuCalendarDays, LuChevronLeft, LuChevronRight, LuMoon, LuX } from 'react-icons/lu'
-import type { Language } from '../../aura-catalog'
+import type { Language } from '../hotel/catalog'
 import { chooseDate, dateText, duration, emptyDates, maskDate, monthGrid, parseDateText, shiftDay, shiftMonth, validDates } from './calendar'
 import type { Dates, End } from './calendar'
 

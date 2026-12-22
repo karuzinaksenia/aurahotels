@@ -55,4 +55,6 @@ export default [
       '@stylistic/indent': ['error', 2],
     },
   },
+  { files: ['src/features/**/server.cjs'], rules: { '@typescript-eslint/no-require-imports': 'off' } },
+  { files: ['src/features/**/*.test.mjs'], languageOptions: { globals: globals.node } },
 ]

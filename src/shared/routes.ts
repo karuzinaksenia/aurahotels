@@ -1,5 +1,5 @@
-import { getAuraConfig } from '../__data__/brojs'
-import { URLs } from '../__data__/urls'
+import { getAuraConfig } from '../app/config/brojs'
+import { URLs } from '../app/config/urls'
 
 export const base = URLs.baseUrl
 export const catalogUrl = base + '/hotels'

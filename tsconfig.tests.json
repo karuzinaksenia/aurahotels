@@ -1,0 +1,6 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": { "noEmit": true, "types": ["node", "webpack-env", "jest"] },
+  "include": ["types.d.ts", "src/**/*.ts", "src/**/*.tsx", "tests/ui.tsx"],
+  "exclude": ["node_modules"]
+}

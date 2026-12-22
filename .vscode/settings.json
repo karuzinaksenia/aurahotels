@@ -1,0 +1,17 @@
+{
+  "files.exclude": {
+    "**/node_modules": true,
+    "**/.brojs": true,
+    "**/coverage": true,
+    "**/dist": true,
+    "**/artifacts": true
+  },
+  "explorer.fileNesting.enabled": true,
+  "explorer.fileNesting.patterns": {
+    "*.tsx": "${capture}.test.tsx",
+    "*.ts": "${capture}.test.ts",
+    "*.js": "${capture}.test.mjs",
+    "*.cjs": "${capture}.test.mjs",
+    "package.json": "package-lock.json"
+  }
+}

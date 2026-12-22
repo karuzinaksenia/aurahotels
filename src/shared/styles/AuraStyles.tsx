@@ -1,18 +1,18 @@
-import { choiceStyles } from './choice'
+import { choiceStyles } from '../fields/choice'
 import { calendarStyles } from '../search/calendarStyles'
-import { continentStyles } from '../../pages/home/continentStyles'
-import { motionStyles } from '../../pages/home/motionStyles'
-import { profileStyles } from '../../pages/profile/styles'
+import { continentStyles } from '../../features/home/continents/continentStyles'
+import { motionStyles } from '../../features/home/hero/motionStyles'
+import { profileStyles } from '../../features/profile/styles'
 import React from 'react'
 import { Global, css } from '@emotion/react'
 import latin from '../../assets/fonts/onest-latin.woff2'
 import cyrillic from '../../assets/fonts/onest-cyrillic.woff2'
 
-import { adminStyles } from '../../pages/admin/adminStyles'
-import { catalogCardStyles, catalogFilterStyles, catalogHeadingStyles, catalogToolsStyles } from '../../pages/catalog/catalogStyles'
-import { homeCollectionStyles, homeHeroStyles, homeSearchContainerStyles, homeSearchFieldStyles } from '../../pages/home/homeStyles'
-import { hotelStyles } from '../../pages/hotel/hotelStyles'
-import { supportStyles } from '../../pages/support/supportStyles'
+import { adminStyles } from '../../features/admin/adminStyles'
+import { catalogCardStyles, catalogFilterStyles, catalogHeadingStyles, catalogToolsStyles } from '../../features/catalog/catalogStyles'
+import { homeCollectionStyles, homeHeroStyles, homeSearchContainerStyles, homeSearchFieldStyles } from '../../features/home/homeStyles'
+import { hotelStyles } from '../../features/hotel/hotelStyles'
+import { supportStyles } from '../../features/support/supportStyles'
 import { themeStyles } from './theme'
 
 const styles = css`
@@ -124,11 +124,11 @@ const styles = css`
     width: min(20rem, calc(100vw - 2rem)); overflow: hidden; border: 1px solid var(--line);
     border-radius: var(--radius); background: var(--surface); box-shadow: 0 .7rem 2rem rgb(23 17 12 / 18%);
   }
-  .aura-support-menu a {
+  .aura-support-menu > span, .aura-support-menu a {
     display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .35rem .7rem;
     align-items: center; padding: .8rem 1rem; color: var(--accent); font-weight: 650;
   }
-  .aura-support-menu a + a { border-top: 1px solid var(--line); }
+  .aura-support-menu > * + a { border-top: 1px solid var(--line); }
   .aura-support-menu a:hover { background: var(--accent-bg); text-decoration: none; }
   .aura-support-menu a:focus-visible { outline-offset: -3px; }
   .aura-support-menu small { grid-column: 1 / -1; color: var(--muted); font-weight: 500; }
@@ -232,6 +232,9 @@ const styles = css`
   .aura-booking-form, .aura-booking-success, .aura-bookings-list { margin-top: .85rem; }
   .aura-booking-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .aura-booking-fields > label:last-child { grid-column: 1 / -1; }
+  .aura-confirmation { display: grid; gap: .45rem; border-inline-start: 2px solid var(--accent); padding-inline-start: .8rem; }
+  .aura-confirmation small { color: var(--muted); line-height: 1.5; }
+  .aura-confirmation button { justify-self: start; max-width: 100%; white-space: normal; }
   .aura-booking-total { display: grid; gap: .3rem; border-block: 1px solid var(--line); padding-block: .65rem; }
   .aura-review-notice { color: var(--muted); font-size: .9rem; }
   .aura-bookings-list, .aura-review-list, .aura-review-images { list-style: none; }
@@ -329,7 +332,6 @@ const styles = css`
   }
   @media (max-width: 32rem) {
     .aura-grid, .aura-booking-fields { grid-template-columns: 1fr; }
-    .aura-ai-agent-form { flex-direction: column; align-items: stretch; }
   }
   @media (max-width: 29rem) {
     .aura-trip-grid { grid-template-columns: 1fr; }

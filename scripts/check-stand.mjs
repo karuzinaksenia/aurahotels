@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { parseStand } from '../stubs/api/stand-policy.js'
+import { parseStand } from '../stubs/api/platform/stand-policy.js'
 
 const stand = new URL(process.env.AURA_STAND || 'https://ift-1.brojs.ru/she-wolves')
 const live = process.argv.includes('--ai')
@@ -37,6 +37,7 @@ async function check() {
   }
   const health = await json('health')
   assert.equal(health.status, 'ok')
+  assert.deepEqual((await json('features')).policy, health.policy, 'Обновите API и проверьте настройки BroJS')
   if (base.hostname.endsWith('.onrender.com')) {
     assert.equal(health.database, 'postgres')
     assert.equal(health.policySource, 'brojs', 'API не получил текущую конфигурацию BroJS')
@@ -45,7 +46,11 @@ async function check() {
   }
   assert.equal(await json('accounts/session'), null)
   assert.equal((await json('admin/session')).signedIn, false)
-  assert.ok(Array.isArray(await json('hotels/added')))
+  const first = await json('hotels/search?limit=2')
+  assert.equal(first.items.length, 2)
+  assert.ok(first.nextCursor && first.items.every(h => h.matchingRoomId && !h.rooms && !h.gallery))
+  const next = await json('hotels/search?limit=2&cursor=' + encodeURIComponent(first.nextCursor))
+  assert.ok(next.items.every(h => !first.items.some(old => old.id === h.id)))
   assert.ok(health.aiConfigured, 'Нет серверного ключа GigaChat')
   if (!live) return console.log('Ключ задан. Для запроса к модели запустите npm run check:stand -- --ai')
   assert.notEqual(health.policy?.aiagent, false, 'Фича aiagent выключена')

@@ -2,7 +2,7 @@ require('dotenv').config()
 const { stdin, stdout } = require('node:process')
 const { createInterface } = require('node:readline/promises')
 const { Writable } = require('node:stream')
-const { addAdmin, adminEmail, adminPassword } = require('../stubs/api/admin-accounts')
+const { addAdmin, adminEmail, adminPassword } = require('../stubs/api/admin/admin-accounts')
 
 async function main() {
   const email = adminEmail.safeParse(process.argv[2])
