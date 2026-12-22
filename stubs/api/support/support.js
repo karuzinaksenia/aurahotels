@@ -5,6 +5,7 @@ const { requireAdmin } = require('../admin/admin')
 const { collection } = require('../db/json-collection')
 const { gigaCredentials, callGigaTool, toolArguments } = require('../ai/gigachat-client')
 
+const { crossSiteApp, cookieOptions } = require('../platform/origin')
 const router = Router()
 const tickets = collection('support')
 const activeReplies = new Set()
@@ -24,10 +25,17 @@ const supportTool = {
 const resultSchema = z.object({ topic: z.enum(topics) }).strict()
 
 function visitor(request, response) {
-  let token = request.cookies?.[cookie]
+  const trusted = crossSiteApp(request)
+  const tab = trusted && /^Support ([a-f0-9]{64})$/.exec(request.get('Authorization') || '')?.[1]
+  let token = tab || request.cookies?.[cookie]
   if (typeof token !== 'string' || !/^[a-f0-9]{64}$/.test(token)) {
     token = randomBytes(32).toString('hex')
-    response.cookie(cookie, token, { ...require('../platform/origin').cookieOptions(request, '/support'), maxAge: 30 * 24 * 60 * 60 * 1000 })
+    response.cookie(cookie, token, { ...cookieOptions(request, '/support'), maxAge: 30 * 24 * 60 * 60 * 1000 })
+    // Only expose a newly issued chat identity to the configured SPA. Never echo a cookie.
+    if (trusted && request.method === 'GET' && request.get('X-Aura-Session') === 'support-if-blocked') {
+      response.set('X-Aura-Session', token)
+      response.append('Access-Control-Expose-Headers', 'X-Aura-Session')
+    }
   }
   return createHash('sha256').update(token).digest('hex')
 }

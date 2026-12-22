@@ -8,22 +8,15 @@ export type Ticket = {
   messages: { id: string, role: 'guest' | 'ai' | 'admin', text: string, time: string }[],
 }
 
-export const {
-  useSupportQuery,
-  useSendSupportMutation,
-  useHandoffSupportMutation,
-  useAdminSupportQuery,
-  useReplySupportMutation,
-  useCloseSupportMutation,
-} = api.injectEndpoints({
+export const supportApi = api.injectEndpoints({
   endpoints: builder => ({
     support: builder.query<Ticket | null, void>({ query: () => '/support', providesTags: ['Support'], keepUnusedDataFor: 0 }),
     sendSupport: builder.mutation<Ticket, { id: string, text: string, language: Language }>({
       query: body => ({ url: '/support/messages', method: 'POST', body }),
-      invalidatesTags: ['Support', 'AdminSupport'],
+      invalidatesTags: ['AdminSupport'],
     }),
     handoffSupport: builder.mutation<Ticket, void>({
-      query: () => ({ url: '/support/handoff', method: 'POST' }), invalidatesTags: ['Support', 'AdminSupport'],
+      query: () => ({ url: '/support/handoff', method: 'POST' }), invalidatesTags: ['AdminSupport'],
     }),
     adminSupport: builder.query<Ticket[], void>({
       query: () => '/admin/support', providesTags: ['AdminSupport'], keepUnusedDataFor: 0,
@@ -37,3 +30,12 @@ export const {
     }),
   }),
 })
+
+export const {
+  useSupportQuery,
+  useSendSupportMutation,
+  useHandoffSupportMutation,
+  useAdminSupportQuery,
+  useReplySupportMutation,
+  useCloseSupportMutation,
+} = supportApi

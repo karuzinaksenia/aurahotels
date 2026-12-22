@@ -21,6 +21,8 @@ test('sends a trimmed question and hides the conversation on deactivation', asyn
   await waitFor(() => expect(send.hasAttribute('disabled')).toBe(false))
   fireEvent.click(send)
   await waitFor(() => expect(requests.find(r => r.path === '/support/messages')?.body.text).toBe('Как найти отель?'))
+  await screen.findByText('Откройте каталог')
+  expect(requests.filter(r => r.path === '/support')).toHaveLength(1)
   policy.aiagent = policy.chatAvailable = false
   await refresh()
   await screen.findByText('Чат недоступен')

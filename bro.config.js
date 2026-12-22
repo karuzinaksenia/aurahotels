@@ -22,7 +22,7 @@ module.exports = {
   features: {
     'aurahotels': {
       aiagent: { on: true, value: 'true' },
-      loyaltyProgram: { on: true, value: 'true' },
+      loyaltyProgram: { on: true, value: JSON.stringify({ birthdayBonusAmount: 3000, birthdayDaysBefore: 7, birthdayDaysAfter: 7 }) },
       birthdayBonus: { on: true, value: 'true' },
       hotelReviews: { on: true, value: 'true' },
       booking: { on: true, value: 'true' },
@@ -31,9 +31,6 @@ module.exports = {
   },
   config: {
     'aurahotels.api': '/api',
-    'aurahotels.birthdayBonusAmount': '3000',
-    'aurahotels.birthdayDaysBefore': '7',
-    'aurahotels.birthdayDaysAfter': '7',
     'aurahotels.contactEmail': ''
   },
   // Путь к кастомному HTML-шаблону prom-режима (оставьте undefined чтобы использовать дефолт)
