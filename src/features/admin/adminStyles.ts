@@ -57,12 +57,34 @@ export const adminStyles = `
   .aura-metrics div { padding: .9rem; border: 1px solid var(--line); border-radius: .7rem; display: flex; flex-direction: column-reverse; justify-content: flex-end; }
   .aura-metrics dd { font-size: 1.8rem; font-weight: 600; margin: 0; }
   .aura-metrics dt { font-size: .88rem; color: var(--muted); }
-  .aura-occupancy { padding: 0; }
+  .aura-management { grid-template-columns: minmax(0,1fr); }
+  .aura-admin-city { display: grid; gap: .9rem; }
+  .aura-pages { justify-content: center; font-variant-numeric: tabular-nums; }
+  .aura-pages button { min-height: 2.75rem; }
+  .aura-pages button:disabled { opacity: .48; }
+  .aura-admin-report { min-width: 0; padding-block: .8rem; }
+  .aura-admin-report h2 { font-size: clamp(1.25rem,3vw,1.55rem); margin: 0; line-height: 1.25; }
+  .aura-admin-report p { margin: .55rem 0 1rem; font-size: .92rem; }
+  .aura-admin-ranking, .aura-occupancy { padding: 0; margin: 0; list-style: none; }
+  .aura-admin-ranking li { display: grid; grid-template-columns: 2rem minmax(0,1fr) auto; align-items: center;
+    gap: .75rem; padding: .7rem 0; border-bottom: 1px solid var(--line); }
+  .aura-admin-ranking li > span { display: grid; place-items: center; border-radius: 50%; width: 2rem;
+    height: 2rem; background: var(--accent-bg); color: var(--accent); font-weight: 650; }
+  .aura-admin-ranking strong { font-weight: 550; }
+  .aura-admin-ranking b, .aura-occupancy { font-variant-numeric: tabular-nums; }
+  .aura-remove-hotel { justify-self: start; }
+  .aura-occupancy { margin-bottom: .6rem; }
   .aura-occupancy li { display: grid; align-items: center; grid-template-columns: 2fr 1fr 8rem; gap: .8rem; border-bottom: 1px solid var(--line); padding-block: .8rem; }
-  .aura-occupancy progress { width: 100%; accent-color: var(--accent); }
+  .aura-occupancy progress { display: block; min-width: 0; width: 100%; height: .42rem; border: 0; border-radius: 2rem;
+    overflow: hidden; appearance: none; background: var(--line); accent-color: var(--accent); }
+  .aura-occupancy progress::-webkit-progress-bar { background: transparent; }
+  .aura-occupancy progress::-webkit-progress-value { background: var(--accent); border-radius: 2rem; }
+  .aura-occupancy progress::-moz-progress-bar { background: var(--accent); }
   @media(max-width: 640px) {
+    .aura-metrics { grid-template-columns: repeat(2,minmax(0,1fr)); }
+    .aura-metrics div:first-child { grid-column: 1/-1; }
     .aura-management .aura-admin-fields, .aura-management .aura-admin-choices { grid-template-columns: minmax(0,1fr); }
-    .aura-occupancy li { grid-template-columns: 1fr auto; }
+    .aura-occupancy li { grid-template-columns: minmax(0,1fr) auto; }
     .aura-occupancy li span:first-child { grid-column: 1/-1; }
   }
 `

@@ -7,7 +7,7 @@ function origin(req, res, next) {
       'Access-Control-Allow-Origin': source,
       'Access-Control-Allow-Credentials': 'true',
       'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Aura-Session',
-      'Access-Control-Allow-Methods': 'GET, POST, PUT, OPTIONS',
+      'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
     })
     if (req.method === 'OPTIONS') return res.sendStatus(204)
   } else if (source && source !== 'https://' + req.get('host') && source !== 'http://' + req.get('host')) {

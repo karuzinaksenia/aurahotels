@@ -5,7 +5,6 @@ export const statusLabels = {
   confirmed: { ru: 'Подтверждена', en: 'Confirmed' },
   completed: { ru: 'Завершена', en: 'Completed' },
   cancelled: { ru: 'Отменена', en: 'Cancelled' },
-  rejected: { ru: 'Отклонена', en: 'Declined' },
 }
 export type Status = keyof typeof statusLabels
 export type Booking = Stay & {

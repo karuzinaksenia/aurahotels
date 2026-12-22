@@ -27,7 +27,7 @@ export const {
       providesTags: ['Inventory', 'Availability', 'HotelRatings'], keepUnusedDataFor: 15,
     }),
     cities: builder.query<City[], string>({
-      query: prefix => '/hotels/cities?prefix=' + encodeURIComponent(prefix), keepUnusedDataFor: 15,
+      query: prefix => '/hotels/cities?prefix=' + encodeURIComponent(prefix), providesTags: ['Inventory'], keepUnusedDataFor: 15,
     }),
     searchOptions: builder.query<SearchOptions, void>({
       query: () => '/hotels/options', providesTags: ['Inventory'],

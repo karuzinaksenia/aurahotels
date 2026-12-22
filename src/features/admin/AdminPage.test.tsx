@@ -17,6 +17,8 @@ test('admin adds a room category, views analytics and replies to support', async
   page(<AdminPage language="ru" />, {
     '/admin/session': () => ({ signedIn: true }),
     '/admin/bookings': () => ({ guests: 1, bookings: [], stats: [] }),
+    '/admin/analytics': () => ({ guests: 1, counts: { confirmed: 0, completed: 0, cancelled: 0 }, popular: [] }),
+    '/admin/occupancy': () => ({ date: '2026-12-22', items: [] }),
     '/admin/support': () => [{ id: 'ticket', status: 'waiting', updatedAt: '2026-01-01',
       messages: [{ id: 'one', role: 'guest', text: 'Нужна помощь' }] }],
     '/admin/support/ticket/reply': () => null,

@@ -1,4 +1,4 @@
-import { CityField } from './hotels/CityField'
+import { ManagedCity, cityInput } from './hotels/CityField'
 import { ChoiceField } from '../../shared/fields/ChoiceField'
 import { Management } from './hotels/Management'
 import { supportCopy } from '../support/supportCopy'
@@ -125,7 +125,7 @@ export function AdminPage({ language }: { language: Language }) {
     }
     try {
       const hotel = await add({
-        name: field('name'), city: field('city'),
+        name: field('name'), ...cityInput(values),
         photo, gallery, amenities: amenities('amenities'),
         rooms: rooms.map(id => ({
           name: { ru: field(`room-ru-${id}`), en: field(`room-en-${id}`) },
@@ -147,7 +147,7 @@ export function AdminPage({ language }: { language: Language }) {
           setMessage(photoError)
           break
         case 'invalid_city':
-          setMessage(ru ? 'Выберите город из списка и повторите попытку.' : 'Select a listed city and try again.')
+          setMessage(ru ? 'Проверьте название города и страну.' : 'Check the city and country.')
           break
         case 'invalid_hotel':
           setMessage(ru ? 'Проверьте поля формы. Если загружаете фото по ссылке, она должна начинаться с https://.' : 'Check the form fields. A photo link must start with https://.')
@@ -196,7 +196,7 @@ export function AdminPage({ language }: { language: Language }) {
                 <legend>{ru ? 'Об отеле' : 'Hotel details'}</legend>
                 <div className="aura-admin-fields">
                   <label>{ru ? 'Название отеля' : 'Hotel name'} *<input name="name" required maxLength={120} /></label>
-                  <CityField language={language} />
+                  <ManagedCity language={language} />
                   <ChoiceField label={ru ? 'Звёзды' : 'Stars'} name="stars" required defaultValue="5"
                     options={[5,4,3].map(n => ({ value: String(n), label: n + ' ★' }))} />
                   <ChoiceField label={ru ? 'Тип размещения' : 'Property type'} name="type" required

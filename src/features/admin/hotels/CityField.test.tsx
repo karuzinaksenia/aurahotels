@@ -31,3 +31,18 @@ test('an existing city is preselected and an unknown legacy city requires a corr
   view.rerender(<form><CityField key="different" language="ru" initial="bad-code" /></form>)
   assert.equal(new window.FormData(view.container.querySelector('form')).get('city'), '')
 })
+
+test('adding a city requires its name and country and resets on form reset', () => {
+  const view = render(<form><CityField language="ru" /></form>)
+  const form = view.container.querySelector('form')
+  fireEvent.click(view.getByRole('combobox', { name: 'Город' }))
+  fireEvent.click(view.getByRole('option', { name: '+ Добавить город' }))
+  act(() => { expect(form.checkValidity()).toBe(false) })
+  fireEvent.change(view.getByLabelText(/Название города/), { target: { value: 'Суздаль' } })
+  fireEvent.click(view.getByRole('combobox', { name: 'Страна' }))
+  fireEvent.click(view.getByRole('option', { name: 'Россия' }))
+  expect(form.checkValidity()).toBe(true)
+  expect(Object.fromEntries(new FormData(form))).toMatchObject({ city: 'new', cityRu: 'Суздаль', country: 'RU' })
+  fireEvent.reset(form)
+  expect(new FormData(form).has('country')).toBe(false)
+})
