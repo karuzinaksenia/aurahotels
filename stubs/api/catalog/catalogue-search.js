@@ -61,6 +61,8 @@ async function search({ cursor, ...q }, withReviews = true) {
   const filters = []
   const rating = withReviews ? 'h.rating' : 'h.base_rating'
   const destination = normalize(q.destination || '')
+  // The assistant can supply a country alongside a city with an ambiguous name.
+  if (q.country) filters.push(`h.country=${bind(q.country)}`)
   if (destination.startsWith('country:')) filters.push(`h.country=${bind(destination.slice(8).toUpperCase())}`)
   else if (destination) filters.push(`h.city IN (SELECT city FROM catalogue_cities WHERE city=${bind(destination)}
     OR ru_key=${bind(destination)} OR en_key=${bind(destination)})`)

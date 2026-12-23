@@ -140,3 +140,45 @@ test('out-of-domain classification returns only the hotel scope notice', async t
   assert.match(body.reply, /только с подбором отелей/)
   assert.deepEqual(body.hotelIds, [])
 })
+
+test('Курорт в России searches resorts across cities through the catalogue tool', async t => {
+  const mock = mockGigaChat(t, { intent: 'search', country: 'RU', propertyType: 'resort' })
+  const { status, body } = await requestAssistant('Курорт в России')
+  assert.equal(status, 200)
+  assert.deepEqual(body.hotelIds.sort(), ['altay-resort', 'manzherok-resort', 'park-hotel-manzherok'])
+  const tool = JSON.parse(mock.mock.calls.at(-1).arguments[1].body).functions[0]
+  assert.equal(tool.parameters.properties.country.type, 'string')
+  assert.ok(tool.parameters.properties.propertyType.enum.includes('resort'))
+})
+
+test('generic country search includes different cities and boutique properties', async t => {
+  mockGigaChat(t, { intent: 'search', country: 'Турция' })
+  const { body } = await requestAssistant('Найди отель в Турции')
+  assert.deepEqual(body.hotelIds.sort(), ['dere-suites', 'el-puente-cave', 'sacred-house'])
+})
+
+test('the country constraint applies before price sorting and limiting', async t => {
+  mockGigaChat(t, { intent: 'search', country: 'ru', sort: 'price_low' })
+  const { body } = await requestAssistant('Самые дешёвые отели в России')
+  assert.deepEqual(body.hotelIds, ['baikal-chalet', 'mayak-listvyanka', 'park-hotel-manzherok', 'legend-baikal', 'altay-resort'])
+})
+
+test('a country in the old city field still respects budget and lodging type', async t => {
+  mockGigaChat(t, { intent: 'search', city: 'Russia', propertyType: 'resort', maxPrice: 20000 })
+  const { body } = await requestAssistant('Курорт в России до 20000')
+  assert.deepEqual(body.hotelIds, ['park-hotel-manzherok'])
+})
+
+test('a city and a country are intersected', async t => {
+  mockGigaChat(t, { intent: 'search', city: 'Paris', country: 'France' })
+  const { body } = await requestAssistant('Париж, Франция')
+  assert.deepEqual(body.hotelIds, ['ritz-paris'])
+})
+
+for (const filters of [{ country: 'RU', city: 'Paris' }, { country: 'ZZ' }, { country: 'AQ' }]) {
+  test('no global fallback for ' + JSON.stringify(filters), async t => {
+    mockGigaChat(t, { intent: 'search', ...filters })
+    const { body } = await requestAssistant('Найди отель в этой стране')
+    assert.deepEqual(body.hotelIds, [])
+  })
+}

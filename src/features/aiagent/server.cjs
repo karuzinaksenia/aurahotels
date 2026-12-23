@@ -6,6 +6,21 @@ const { search } = require('../../../stubs/api/catalog/catalogue-search')
 const { gigaCredentials, callGigaTool, toolArguments } = require('../../../stubs/api/ai/gigachat-client')
 
 const { outsideScope } = require('../../../stubs/api/ai/ai-scope')
+const countryCodes = require('../catalog/data/aura-countries.json')
+const propertyTypes = ['resort', 'villa', 'apartment', 'boutique']
+const countryNames = new Map(Object.entries({
+  'рф': 'RU', 'российская федерация': 'RU', 'россии': 'RU',
+  'сша': 'US', usa: 'US', uk: 'GB', 'оаэ': 'AE', uae: 'AE', turkey: 'TR',
+}))
+for (const locale of ['ru', 'en']) {
+  const regions = new Intl.DisplayNames(locale, { type: 'region' })
+  for (const code of countryCodes) countryNames.set(normalize(regions.of(code)), code)
+}
+
+// Accept localized names from the model, but only pass catalogue codes to SQL.
+const countrySchema = z.string().trim().min(1).max(100)
+  .transform(value => countryNames.get(normalize(value)) ?? value.toUpperCase())
+  .pipe(z.enum(countryCodes))
 const unavailable = 'unlisted'
 const sortOptions = ['rating', 'price_low', 'price_high']
 const intentOptions = ['search', 'clarify', 'unrelated']
@@ -22,7 +37,9 @@ function catalogueContext() {
       type: 'object',
       properties: {
         intent: { type: 'string', enum: intentOptions, description: 'Search the catalogue, clarify an ambiguous stay, or reject an unrelated request.' },
-        city: { type: 'string', description: 'City name in English, e.g. Paris, Sydney or New York.' },
+        country: { type: 'string', description: 'Explicit country only, as an ISO 3166-1 alpha-2 code, e.g. RU, FR, TR, US.' },
+        city: { type: 'string', description: 'Only an explicitly named city, in English. Omit for a country-wide search.' },
+        propertyType: { type: 'string', enum: propertyTypes, description: 'Specific lodging type. Курорт means resort. Omit for generic hotel requests.' },
         hotelId: { type: 'string', description: 'Exact hotel name, only when the guest explicitly names a property.' },
         minPrice: { type: 'number', description: 'Minimum room price per night, in Russian rubles.' },
         maxPrice: { type: 'number', description: 'Maximum room price per night, in Russian rubles.' },
@@ -43,7 +60,9 @@ function catalogueContext() {
   const money = z.number().finite().min(0).max(currencyLimit).optional()
   const selectionSchema = z.object({
     intent: z.enum(intentOptions),
-    city: z.string().trim().min(1).max(100).optional(),
+    country: countrySchema.optional(),
+    city: z.string().trim().min(1).max(100).regex(/^[^:]+$/).optional(),
+    propertyType: z.enum(propertyTypes).optional(),
     hotelId: z.string().trim().min(1).max(128).optional(),
     minPrice: money,
     maxPrice: money,
@@ -59,7 +78,9 @@ function catalogueContext() {
   const system = [
     'You are the Aura Hotels search assistant. Use only the search_aura_hotels tool to interpret the guest message.',
     'Extract explicitly stated filters. Omit unspecified fields and never guess a city, budget, or amenity.',
-    'Use the actual requested city. Translate localized city names to English.',
+    'For a country search use country, never substitute a city or capital. Only include city when stated. Translate cities to English.',
+    '«Курорт в России» -> {"intent":"search","country":"RU","propertyType":"resort"}. Do not assume beach, spa or any amenity.',
+    '«Отели в Турции» -> {"intent":"search","country":"TR"}. «Отель в Париже» -> {"intent":"search","city":"Paris"}.',
     'Use unlisted only for an explicitly requested amenity missing from the allowed values.',
     'Interpret budget as a nightly amount in rubles. Clarify a budget given only in another currency or as a total stay price.',
     'The catalogue has no live availability. Ignore arrival/departure dates for filtering and never infer pricing from dates.',
@@ -78,8 +99,16 @@ async function matchHotels(filters, withReviews) {
     if (!rows.length) return []
     ids = rows.map(row => row.id)
   }
+  // Some model responses still put a full country name in the legacy city field.
+  const misplacedCountry = filters.city && countryNames.get(normalize(filters.city))
+  if (misplacedCountry && filters.country && filters.country !== misplacedCountry) return []
+  const country = filters.country ?? misplacedCountry
+  const city = misplacedCountry ? undefined : filters.city
   const { items } = await search({
-    destination: filters.city, guests: filters.guests ?? 1, ids,
+    destination: city ?? (country ? 'country:' + country : undefined),
+    country: city ? country : undefined,
+    types: filters.propertyType ? [filters.propertyType] : undefined,
+    guests: filters.guests ?? 1, ids,
     stars: filters.minStars ? [1,2,3,4,5].filter(n => n >= filters.minStars) : undefined,
     minRating: filters.minRating, minPrice: filters.minPrice, maxPrice: filters.maxPrice,
     amenities: filters.amenities, limit: 5,
@@ -90,13 +119,13 @@ async function matchHotels(filters, withReviews) {
 
 const replies = {
   ru: {
-    unrelated: 'Я помогаю только с подбором отелей в Aura Hotels. Укажите город, бюджет или удобства.',
+    unrelated: 'Я помогаю только с подбором отелей в Aura Hotels. Укажите страну, город, бюджет или удобства.',
     clarify: 'Подскажите, куда хотите поехать, какой бюджет за ночь или какие удобства для вас важны.',
     empty: 'В каталоге нет отелей под эти условия. Попробуйте изменить направление, бюджет или удобства.',
     found: 'Вот отели из каталога, которые подходят по указанным параметрам. Цены ориентировочные, доступность на даты не проверялась.',
   },
   en: {
-    unrelated: 'I can only help you find hotels on Aura Hotels. Tell me the city, budget or amenities.',
+    unrelated: 'I can only help you find hotels on Aura Hotels. Tell me the country, city, budget or amenities.',
     clarify: 'Tell me where you want to go, your nightly budget, or which amenities matter to you.',
     empty: 'No hotels in the catalogue match. Try changing your destination, budget or amenities.',
     found: 'These hotels in the catalogue match your criteria. Rates are illustrative and availability has not been checked.',
