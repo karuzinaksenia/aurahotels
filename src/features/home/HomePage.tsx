@@ -199,9 +199,13 @@ function FeaturedHotels({ language, labels, featuredHotels }: { language: Langua
 export function HomePage({ language, labels }: { language: Language, labels: Text }) {
   const { data: featuredHotels = [] } = useHotelCardsQuery(featuredIds)
   const root = useHomeMotion(featuredHotels.length > 0)
+  // Keep the intro off after focus leaves the destination field, including between pointerdown and click.
+  const [interacted, setInteracted] = useState(false)
+  const stopIntro = () => setInteracted(true)
   return (
     <div className="aura-home" ref={root}>
-      <div className="aura-welcome">
+      <div className="aura-welcome" data-interacted={interacted}
+        onFocusCapture={stopIntro} onPointerDownCapture={stopIntro}>
         <Carousel language={language} labels={labels} />
         <StaySearch language={language} labels={labels} home />
       </div>

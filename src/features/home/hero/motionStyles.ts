@@ -104,7 +104,7 @@ export const motionStyles = `
     @media (max-width: 62rem) {
       .aura-welcome .aura-home-search { animation-name: aura-lift; animation-delay: .4s; }
     }
-    .aura-welcome :is(.aura-home-search,.aura-slide-controls):has(:focus-visible) { animation: none; }
+    .aura-welcome[data-interacted='true'] :is(.aura-home-search,.aura-slide-controls) { animation: none; }
     .aura-motion .aura-featured-story:not(:focus-within) .aura-featured-media { transition: clip-path 1.1s var(--ease); clip-path: inset(0 round 1.4rem); }
     .aura-motion .aura-featured-story:not(.aura-revealed,:focus-within) .aura-featured-media { clip-path: inset(100% 0 0 round 1.4rem); }
     .aura-motion .aura-featured-story:not(.aura-revealed,:focus-within) .aura-featured-info { opacity: 0; }
